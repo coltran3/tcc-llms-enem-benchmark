@@ -1,3 +1,6 @@
+# Metadados do macOS (Finder) — lixo do SO, específico da máquina
+.DS_Store
+
 # Ambiente Python
 .venv/
 venv/
