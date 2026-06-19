@@ -48,6 +48,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
+from urllib.parse import urlparse
 
 import requests
 from requests.adapters import HTTPAdapter
@@ -73,6 +74,10 @@ DIAS = (1, 2)
 
 # --- Bases de URL no servidor download.inep.gov.br ---------------------------
 
+# Única fonte aceita: todo PDF (fórmula ou override) tem de vir daqui. Documenta
+# a intenção e impede que um override aponte acidentalmente para outra origem.
+DOMINIO_PERMITIDO = "download.inep.gov.br"
+
 BASE_NOVO = "https://download.inep.gov.br/enem/provas_e_gabaritos"
 BASE_PROVAS_ANTIGO = "https://download.inep.gov.br/educacao_basica/enem/provas/{ano}"
 
@@ -83,13 +88,27 @@ TAMANHO_MINIMO_BYTES = 50_000  # PDFs de prova têm vários MB; abaixo disso é 
 CHUNK = 64 * 1024
 
 
-class UrlNaoCadastrada(Exception):
+class UrlInvalida(Exception):
+    """Falha ao resolver a URL de um arquivo — registrada por arquivo, não aborta o lote."""
+
+
+class UrlNaoCadastrada(UrlInvalida):
     """A URL do arquivo não tem fórmula e não está nos overrides."""
 
     def __init__(self, ano: int, tipo: str, dia: int):
         super().__init__(
             f"URL não cadastrada para {ano}/{tipo}/d{dia}. "
             f"Adicione a URL em overrides_urls.json e rode de novo."
+        )
+
+
+class OverrideForaDoDominio(UrlInvalida):
+    """Override aponta para um host fora de DOMINIO_PERMITIDO."""
+
+    def __init__(self, ano: int, tipo: str, dia: int, host: str):
+        super().__init__(
+            f"override de {ano}/{tipo}/d{dia} aponta para host não permitido "
+            f"({host!r}); só {DOMINIO_PERMITIDO} é aceito."
         )
 
 
@@ -129,6 +148,9 @@ def resolver_url(ano: int, tipo: str, dia: int, overrides: dict) -> str:
     """Override explícito > fórmula da época > erro."""
     url = overrides.get(str(ano), {}).get(tipo, {}).get(str(dia))
     if url:
+        host = urlparse(url).netloc.lower()
+        if host != DOMINIO_PERMITIDO:
+            raise OverrideForaDoDominio(ano, tipo, dia, host)
         return url
     url = _url_formula(ano, tipo, dia)
     if url:
@@ -146,7 +168,7 @@ def montar_arquivos(anos: list[int], tipos: list[str], overrides: dict) -> tuple
                 try:
                     url = resolver_url(ano, tipo, dia, overrides)
                     arquivos.append(Arquivo(ano, tipo, dia, url))
-                except UrlNaoCadastrada as exc:
+                except UrlInvalida as exc:
                     erros.append(str(exc))
     return arquivos, erros
 
@@ -187,7 +209,7 @@ def baixar(arquivo: Arquivo, destino: Path, sessao: requests.Session, timeout: i
     tmp = destino.with_suffix(destino.suffix + ".part")
     sha = hashlib.sha256()
     total = 0
-    LOG.info("↓ %s", arquivo.url)
+    LOG.info("GET %s", arquivo.url)
     try:
         with sessao.get(arquivo.url, stream=True, timeout=timeout) as resp:
             resp.raise_for_status()
@@ -233,6 +255,24 @@ def carregar_manifesto(caminho: Path) -> dict:
         return json.load(fh)
 
 
+def escrever_json_atomico(caminho: Path, dados: dict) -> None:
+    """Grava num .tmp e renomeia — mesmo padrão atômico dos PDFs (.part + replace).
+
+    O manifesto é o artefato de reprodutibilidade; uma interrupção no meio do
+    json.dump não pode deixá-lo truncado.
+    """
+    caminho.parent.mkdir(parents=True, exist_ok=True)
+    tmp = caminho.with_suffix(caminho.suffix + ".tmp")
+    try:
+        with tmp.open("w", encoding="utf-8") as fh:
+            json.dump(dados, fh, ensure_ascii=False, indent=2, sort_keys=True)
+            fh.write("\n")
+    except Exception:
+        tmp.unlink(missing_ok=True)
+        raise
+    tmp.replace(caminho)
+
+
 def entrada_manifesto(arquivo: Arquivo, tamanho: int, sha256: str) -> dict:
     return {
         "ano": arquivo.ano,
@@ -262,7 +302,7 @@ def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
                    help="anos a baixar")
     p.add_argument("--kinds", choices=TIPOS, nargs="+", default=TIPOS,
                    help="o que baixar")
-    p.add_argument("--out", type=Path, default=Path("data/raw"),
+    p.add_argument("--out", type=Path, default=raiz.parent / "data" / "raw",
                    help="diretório de saída")
     p.add_argument("--overrides", type=Path, default=raiz / "overrides_urls.json",
                    help="JSON com URLs explícitas (anos sem fórmula)")
@@ -292,27 +332,31 @@ def main(argv: Optional[list[str]] = None) -> int:
         try:
             if destino.exists() and not args.overwrite:
                 tamanho, sha256 = _hash_arquivo(destino)
+                anterior = manifesto.get(arquivo.caminho_relativo, {}).get("sha256")
+                if anterior and anterior != sha256:
+                    raise ValueError(
+                        f"sha256 local ({sha256[:12]}...) difere do manifesto "
+                        f"({anterior[:12]}...); arquivo possivelmente corrompido. "
+                        f"Use --overwrite para rebaixar."
+                    )
                 existentes += 1
-                LOG.info("• já existe: %s", arquivo.caminho_relativo)
+                LOG.info("-- ja existe: %s", arquivo.caminho_relativo)
             else:
                 tamanho, sha256 = baixar(arquivo, destino, sessao, args.timeout)
                 baixados += 1
-                LOG.info("✓ %s (%.1f MB)", arquivo.caminho_relativo, tamanho / 1e6)
+                LOG.info("OK %s (%.1f MB)", arquivo.caminho_relativo, tamanho / 1e6)
             manifesto[arquivo.caminho_relativo] = entrada_manifesto(arquivo, tamanho, sha256)
         except Exception as exc:  # noqa: BLE001 — registra e segue para os demais
             falhas.append(f"{arquivo.caminho_relativo}: {exc}")
-            LOG.error("✗ %s: %s", arquivo.caminho_relativo, exc)
+            LOG.error("ERRO %s: %s", arquivo.caminho_relativo, exc)
 
     if baixados or existentes:
-        out.mkdir(parents=True, exist_ok=True)
-        with (out / "manifest.json").open("w", encoding="utf-8") as fh:
-            json.dump(manifesto, fh, ensure_ascii=False, indent=2, sort_keys=True)
-            fh.write("\n")
+        escrever_json_atomico(out / "manifest.json", manifesto)
 
     LOG.info("\n— Resumo: %d baixado(s), %d já existia(m), %d falha(s) —",
              baixados, existentes, len(falhas))
     for f in falhas:
-        LOG.info("  ✗ %s", f)
+        LOG.info("  ERRO %s", f)
     return 1 if falhas else 0
 
 
