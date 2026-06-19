@@ -1,0 +1,215 @@
+-- =============================================================================
+-- Schema do banco de dados — Benchmark de LLMs no ENEM
+-- SGBD alvo: PostgreSQL 14+
+-- Normalização: 3FN (sem atributos derivados/redundantes persistidos)
+--
+-- Entidades da task:
+--   area (matriz)  prova/edicao  questao  gabarito  modelo  execucao  resposta
+--
+-- Requisito de particionamento por matriz:
+--   "matriz" == "área da Matriz de Referência" (4: LC, CH, CN, MT).
+--   A matriz de uma questão é determinada por: questao -> prova -> area.
+--   A entrega particionada por matriz é um filtro: prova.area_id = :area.
+-- =============================================================================
+
+BEGIN;
+
+-- ----------------------------------------------------------------------------
+-- Tipos enumerados (domínios fechados e estáveis)
+-- ----------------------------------------------------------------------------
+CREATE TYPE tipo_aplicacao  AS ENUM ('regular', 'reaplicacao', 'digital', 'ppl');
+CREATE TYPE fase_execucao   AS ENUM ('inicial', 'reavaliacao');
+CREATE TYPE status_execucao AS ENUM ('pendente', 'concluida', 'erro');
+CREATE TYPE categoria_erro  AS ENUM ('factual', 'logica', 'semantica');
+CREATE TYPE autor_anotacao  AS ENUM ('llm_auxiliar', 'pesquisador');
+
+-- ----------------------------------------------------------------------------
+-- area  (Matriz de Referência) — unidade de particionamento das questões
+-- ----------------------------------------------------------------------------
+CREATE TABLE area (
+    id     smallint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    codigo text     NOT NULL UNIQUE,   -- 'LC', 'CH', 'CN', 'MT'
+    nome   text     NOT NULL UNIQUE    -- 'Linguagens, Códigos e suas Tecnologias' ...
+);
+COMMENT ON TABLE area IS
+    'Área do conhecimento do ENEM (Linguagens, Ciências Humanas, Ciências da Natureza, Matemática), definida na Matriz de Referência. Unidade de particionamento das questões entregues às LLMs.';
+
+-- ----------------------------------------------------------------------------
+-- edicao  (o "ano"/aplicação do exame)
+-- Separada de prova para não repetir metadados da edição entre as 4 áreas.
+-- ----------------------------------------------------------------------------
+CREATE TABLE edicao (
+    id        smallint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    ano       smallint       NOT NULL CHECK (ano BETWEEN 2009 AND 2100),
+    aplicacao tipo_aplicacao NOT NULL DEFAULT 'regular',
+    UNIQUE (ano, aplicacao)
+);
+COMMENT ON TABLE edicao IS 'Edição do ENEM (ano + tipo de aplicação).';
+
+-- ----------------------------------------------------------------------------
+-- prova  = combinação edição × área ("Matemática 2020", "Linguagens 2015")
+-- ----------------------------------------------------------------------------
+CREATE TABLE prova (
+    id          integer  GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    edicao_id   smallint NOT NULL REFERENCES edicao(id),
+    area_id     smallint NOT NULL REFERENCES area(id),
+    caderno_cor text,   -- cor do caderno-fonte (azul, amarelo, ...); define a ordenação a que questao.numero se refere
+    UNIQUE (edicao_id, area_id)
+);
+COMMENT ON TABLE prova IS 'Prova de uma área numa edição do ENEM.';
+COMMENT ON COLUMN prova.caderno_cor IS
+    'Cor do caderno usado como fonte. Só uma cor por prova; as cores apenas alternam a ordem das questões, então registra-se a proveniência da numeração. NULL se não registrado.';
+
+-- ----------------------------------------------------------------------------
+-- questao
+-- A matriz/área e o ano são derivados via prova (não duplicados aqui).
+-- ----------------------------------------------------------------------------
+CREATE TABLE questao (
+    id              integer  GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    prova_id        integer  NOT NULL REFERENCES prova(id),
+    numero          smallint NOT NULL,           -- número do item na prova, conforme a cor do caderno em prova.caderno_cor
+    lingua          text     CHECK (lingua IN ('ingles', 'espanhol')),  -- só itens de Língua Estrangeira; NULL caso contrário
+    enunciado       text     NOT NULL,
+    anulada         boolean  NOT NULL DEFAULT false,  -- anulada pelo INEP
+    incluida_corpus boolean  NOT NULL DEFAULT true,   -- false = excluída (ex.: depende de elemento visual)
+    motivo_exclusao text,
+    CHECK (incluida_corpus OR motivo_exclusao IS NOT NULL)
+);
+-- Número é único na prova; itens de LE (inglês/espanhol) compartilham número.
+CREATE UNIQUE INDEX questao_prova_numero_lingua_uniq
+    ON questao (prova_id, numero, COALESCE(lingua, ''));
+CREATE INDEX questao_prova_idx ON questao (prova_id);
+COMMENT ON COLUMN questao.lingua IS
+    'Idioma do item de Língua Estrangeira (Linguagens). NULL para os demais itens.';
+
+-- ----------------------------------------------------------------------------
+-- alternativa  (as 5 opções A–E de cada questão)
+-- ----------------------------------------------------------------------------
+CREATE TABLE alternativa (
+    questao_id integer NOT NULL REFERENCES questao(id) ON DELETE CASCADE,
+    letra      char(1) NOT NULL CHECK (letra IN ('A', 'B', 'C', 'D', 'E')),
+    texto      text    NOT NULL,
+    PRIMARY KEY (questao_id, letra)
+);
+
+-- ----------------------------------------------------------------------------
+-- gabarito  (resposta oficial — 1:1 com questao)
+-- FK composta garante que a letra correta existe entre as alternativas.
+-- ----------------------------------------------------------------------------
+CREATE TABLE gabarito (
+    questao_id    integer PRIMARY KEY REFERENCES questao(id) ON DELETE CASCADE,
+    letra_correta char(1) NOT NULL,
+    fonte         text,   -- ex.: 'INEP 2020 — gabarito oficial'
+    FOREIGN KEY (questao_id, letra_correta) REFERENCES alternativa(questao_id, letra)
+);
+COMMENT ON TABLE gabarito IS 'Gabarito oficial do INEP, referência para marcação de acerto/erro.';
+
+-- ----------------------------------------------------------------------------
+-- modelo  (LLM avaliada)
+-- ----------------------------------------------------------------------------
+CREATE TABLE modelo (
+    id                       smallint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    nome                     text    NOT NULL,        -- 'GPT-4o mini'
+    provedor                 text    NOT NULL,        -- 'OpenAI'
+    identificador_api        text    NOT NULL UNIQUE, -- 'gpt-4o-mini-2024-07-18'
+    expoe_logprobs           boolean NOT NULL DEFAULT false,
+    custo_entrada_por_milhao numeric(10,4),           -- USD por 1M tokens (opcional)
+    custo_saida_por_milhao   numeric(10,4)
+);
+COMMENT ON TABLE modelo IS 'LLM avaliada, com identificador exato de versão para reprodutibilidade.';
+
+-- ----------------------------------------------------------------------------
+-- execucao  (uma "tentativa" do desenho experimental)
+-- Grão: (questao, modelo, fase, numero_execucao). 5 execuções por questão/modelo.
+-- ----------------------------------------------------------------------------
+CREATE TABLE execucao (
+    id              bigint   GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    questao_id      integer  NOT NULL REFERENCES questao(id),
+    modelo_id       smallint NOT NULL REFERENCES modelo(id),
+    fase            fase_execucao   NOT NULL DEFAULT 'inicial',
+    numero_execucao smallint NOT NULL CHECK (numero_execucao BETWEEN 1 AND 5),
+    temperatura     numeric(4,3),
+    status          status_execucao NOT NULL DEFAULT 'pendente',
+    iniciada_em     timestamptz,
+    finalizada_em   timestamptz,
+    UNIQUE (questao_id, modelo_id, fase, numero_execucao)
+);
+CREATE INDEX execucao_questao_idx ON execucao (questao_id);
+CREATE INDEX execucao_modelo_idx  ON execucao (modelo_id);
+COMMENT ON TABLE execucao IS
+    'Tentativa independente de submeter uma questão a um modelo (5 por questão/modelo na fase inicial; reavaliação para itens errados).';
+
+-- ----------------------------------------------------------------------------
+-- resposta  (resposta da LLM — 1:1 com execucao)
+-- Separa o EVENTO (execucao) do CONTEÚDO observado (resposta).
+-- 'acerto' NÃO é persistido: é derivável de letra_escolhida × gabarito.
+-- ----------------------------------------------------------------------------
+CREATE TABLE resposta (
+    execucao_id         bigint  PRIMARY KEY REFERENCES execucao(id) ON DELETE CASCADE,
+    letra_escolhida     char(1) CHECK (letra_escolhida IN ('A', 'B', 'C', 'D', 'E')), -- NULL se nenhuma alternativa válida
+    cadeia_raciocinio   text,            -- CoT extraída pelo parser
+    texto_bruto         text    NOT NULL,-- saída integral do modelo
+    tokens_entrada      integer CHECK (tokens_entrada >= 0),
+    tokens_saida        integer CHECK (tokens_saida >= 0),
+    logprob_escolhida   double precision,-- prob./logprob da alternativa escolhida (quando a API expõe)
+    num_reapresentacoes smallint NOT NULL DEFAULT 0,  -- reprompts até obter alternativa válida
+    respondida_em       timestamptz
+);
+CREATE INDEX resposta_letra_idx ON resposta (letra_escolhida);
+COMMENT ON TABLE resposta IS 'Resultado parseado de uma execução: alternativa escolhida, raciocínio, tokens e logprob.';
+
+-- ----------------------------------------------------------------------------
+-- classificacao_erro  (extensão — taxonomia de erros de Zhang2025)
+-- Permite dupla anotação (LLM auxiliar + pesquisador) para o kappa de Cohen.
+-- ----------------------------------------------------------------------------
+CREATE TABLE classificacao_erro (
+    id               bigint   GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    execucao_id      bigint   NOT NULL REFERENCES resposta(execucao_id) ON DELETE CASCADE,
+    categoria        categoria_erro  NOT NULL,
+    classificado_por autor_anotacao  NOT NULL,
+    observacao       text,
+    UNIQUE (execucao_id, classificado_por)
+);
+COMMENT ON TABLE classificacao_erro IS
+    'Categorização do erro a partir da cadeia de raciocínio (factual/lógica/semântica).';
+
+-- ============================================================================
+-- Views de conveniência (atributos derivados ficam aqui, não nas tabelas)
+-- ============================================================================
+
+-- Questão com sua matriz/área, edição e flags de corpus já resolvidos.
+CREATE VIEW vw_questao AS
+SELECT q.id           AS questao_id,
+       e.ano,
+       e.aplicacao,
+       a.id           AS area_id,
+       a.codigo       AS area_codigo,
+       a.nome         AS area_nome,
+       q.numero,
+       q.lingua,
+       q.anulada,
+       q.incluida_corpus
+FROM   questao q
+JOIN   prova  p ON p.id = q.prova_id
+JOIN   edicao e ON e.id = p.edicao_id
+JOIN   area   a ON a.id = p.area_id;
+
+-- Resposta já avaliada (acerto = letra_escolhida × gabarito).
+CREATE VIEW vw_resposta_avaliada AS
+SELECT ex.id              AS execucao_id,
+       ex.questao_id,
+       ex.modelo_id,
+       ex.fase,
+       ex.numero_execucao,
+       r.letra_escolhida,
+       g.letra_correta,
+       (r.letra_escolhida = g.letra_correta) AS acerto,
+       r.cadeia_raciocinio,
+       r.tokens_entrada,
+       r.tokens_saida,
+       r.logprob_escolhida
+FROM   execucao  ex
+JOIN   resposta  r ON r.execucao_id = ex.id
+JOIN   gabarito  g ON g.questao_id  = ex.questao_id;
+
+COMMIT;
