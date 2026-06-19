@@ -1,0 +1,9 @@
+# Ambiente Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# PDFs baixados do INEP (grandes; reproduzíveis via scripts/download_provas.py).
+# O manifest.json é mantido versionado para rastreabilidade/reprodutibilidade.
+data/**/*.pdf
