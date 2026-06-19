@@ -34,6 +34,14 @@ CREATE TABLE area (
 COMMENT ON TABLE area IS
     'Área do conhecimento do ENEM (Linguagens, Ciências Humanas, Ciências da Natureza, Matemática), definida na Matriz de Referência. Unidade de particionamento das questões entregues às LLMs.';
 
+-- As 4 áreas são um domínio fixo da Matriz de Referência; semeadas aqui para o
+-- schema ser autossuficiente e reprodutível (id é IDENTITY, não fixado).
+INSERT INTO area (codigo, nome) VALUES
+    ('LC', 'Linguagens, Códigos e suas Tecnologias'),
+    ('CH', 'Ciências Humanas e suas Tecnologias'),
+    ('CN', 'Ciências da Natureza e suas Tecnologias'),
+    ('MT', 'Matemática e suas Tecnologias');
+
 -- ----------------------------------------------------------------------------
 -- edicao  (o "ano"/aplicação do exame)
 -- Separada de prova para não repetir metadados da edição entre as 4 áreas.
@@ -59,6 +67,9 @@ CREATE TABLE prova (
 COMMENT ON TABLE prova IS 'Prova de uma área numa edição do ENEM.';
 COMMENT ON COLUMN prova.caderno_cor IS
     'Cor do caderno usado como fonte. Só uma cor por prova; as cores apenas alternam a ordem das questões, então registra-se a proveniência da numeração. NULL se não registrado.';
+-- Filtro de particionamento por área (prova.area_id = :area); o UNIQUE
+-- (edicao_id, area_id) lidera por edicao_id e não cobre esse acesso.
+CREATE INDEX prova_area_idx ON prova (area_id);
 
 -- ----------------------------------------------------------------------------
 -- questao
@@ -128,7 +139,7 @@ CREATE TABLE execucao (
     modelo_id       smallint NOT NULL REFERENCES modelo(id),
     fase            fase_execucao   NOT NULL DEFAULT 'inicial',
     numero_execucao smallint NOT NULL CHECK (numero_execucao BETWEEN 1 AND 5),
-    temperatura     numeric(4,3),
+    temperatura     numeric(4,3)    CHECK (temperatura >= 0),
     status          status_execucao NOT NULL DEFAULT 'pendente',
     iniciada_em     timestamptz,
     finalizada_em   timestamptz,
@@ -195,6 +206,9 @@ JOIN   edicao e ON e.id = p.edicao_id
 JOIN   area   a ON a.id = p.area_id;
 
 -- Resposta já avaliada (acerto = letra_escolhida × gabarito).
+-- COALESCE para false: quando o modelo não dá alternativa válida (letra_escolhida
+-- NULL), a comparação seria NULL e AVG(acerto::int) descartaria a linha, inflando
+-- a acurácia. Sem resposta válida conta como ERRO.
 CREATE VIEW vw_resposta_avaliada AS
 SELECT ex.id              AS execucao_id,
        ex.questao_id,
@@ -203,7 +217,7 @@ SELECT ex.id              AS execucao_id,
        ex.numero_execucao,
        r.letra_escolhida,
        g.letra_correta,
-       (r.letra_escolhida = g.letra_correta) AS acerto,
+       COALESCE(r.letra_escolhida = g.letra_correta, false) AS acerto,
        r.cadeia_raciocinio,
        r.tokens_entrada,
        r.tokens_saida,
