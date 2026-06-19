@@ -1,0 +1,320 @@
+#!/usr/bin/env python3
+"""
+Download das provas e gabaritos do ENEM em PDF (fonte: INEP).
+
+Etapa inicial da POC do benchmark de LLMs no ENEM: baixa os PDFs oficiais do
+INEP que servirão de fonte para a extração das questões (tabelas `prova`,
+`questao`, `gabarito` do schema).
+
+Estrutura dos PDFs do INEP
+--------------------------
+Cada exame regular tem dois dias de aplicação; cada dia é um PDF:
+    Dia 1 (D1): Linguagens e Códigos (LC) + Ciências Humanas (CH)  [+ Redação]
+    Dia 2 (D2): Ciências da Natureza (CN) + Matemática (MT)
+Ou seja, um PDF de prova cobre DUAS áreas da Matriz de Referência.
+
+As cores dos cadernos só alternam a ordem das questões; baixamos sempre o
+caderno AZUL (CD1 no dia 1, CD5 no dia 2) e registramos a cor no manifesto
+(corresponde a `prova.caderno_cor`).
+
+Resolução de URL (fórmula + overrides)
+--------------------------------------
+A URL de cada arquivo é resolvida em cascata por `resolver_url()`:
+    1. OVERRIDES — URL explícita cadastrada em overrides_urls.json
+       (é onde vivem os arquivos sem fórmula: gabaritos <= 2019).
+    2. FÓRMULA por época:
+         ano >= 2020         -> base nova, PV e GB
+         2014 <= ano <= 2019 -> base antiga, somente PV (prova)
+    3. Caso nenhum resolva -> UrlNaoCadastrada (falha só daquele arquivo).
+
+Assim `--years` é iterável: anos novos "se montam sozinhos" pela fórmula; anos
+antigos exigem uma entrada no overrides_urls.json (uma vez por ano).
+
+Uso
+---
+    python scripts/download_provas.py                  # anos da POC (2015, 2025)
+    python scripts/download_provas.py --years 2023 2024
+    python scripts/download_provas.py --kinds prova    # só provas
+    python scripts/download_provas.py --overwrite      # re-baixa o que já existe
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import logging
+import sys
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Optional
+
+import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
+
+LOG = logging.getLogger("download_provas")
+
+# --- Constantes do domínio ENEM ---------------------------------------------
+
+ANOS_POC = [2015, 2025]
+
+# Caderno da cor AZUL por dia (numeração contínua: dia 1 = CD1-4, dia 2 = CD5-8).
+CD_AZUL = {1: 1, 2: 5}
+CADERNO_COR = "azul"
+
+# Áreas da Matriz de Referência cobertas por cada dia (vide schema: tabela `area`).
+DIA_AREAS = {1: ["LC", "CH"], 2: ["CN", "MT"]}
+
+# tipo lógico -> sigla usada nos nomes de arquivo do INEP
+SIGLA = {"prova": "PV", "gabarito": "GB"}
+TIPOS = list(SIGLA)
+DIAS = (1, 2)
+
+# --- Bases de URL no servidor download.inep.gov.br ---------------------------
+
+BASE_NOVO = "https://download.inep.gov.br/enem/provas_e_gabaritos"
+BASE_PROVAS_ANTIGO = "https://download.inep.gov.br/educacao_basica/enem/provas/{ano}"
+
+# --- Validação de download ---------------------------------------------------
+
+PDF_MAGIC = b"%PDF"
+TAMANHO_MINIMO_BYTES = 50_000  # PDFs de prova têm vários MB; abaixo disso é erro/HTML
+CHUNK = 64 * 1024
+
+
+class UrlNaoCadastrada(Exception):
+    """A URL do arquivo não tem fórmula e não está nos overrides."""
+
+    def __init__(self, ano: int, tipo: str, dia: int):
+        super().__init__(
+            f"URL não cadastrada para {ano}/{tipo}/d{dia}. "
+            f"Adicione a URL em overrides_urls.json e rode de novo."
+        )
+
+
+@dataclass(frozen=True)
+class Arquivo:
+    """Um PDF a baixar: prova ou gabarito de um dia de uma edição."""
+
+    ano: int
+    tipo: str  # 'prova' | 'gabarito'
+    dia: int  # 1 | 2
+    url: str
+
+    @property
+    def nome_local(self) -> str:
+        return f"{self.ano}_{self.tipo}_d{self.dia}_{CADERNO_COR}.pdf"
+
+    @property
+    def caminho_relativo(self) -> str:
+        return f"{self.ano}/{self.nome_local}"
+
+
+# --- Resolução de URL --------------------------------------------------------
+
+
+def _url_formula(ano: int, tipo: str, dia: int) -> Optional[str]:
+    """URL derivada por fórmula, ou None se a época/tipo não tem fórmula."""
+    cd = CD_AZUL[dia]
+    if ano >= 2020:
+        return f"{BASE_NOVO}/{ano}_{SIGLA[tipo]}_impresso_D{dia}_CD{cd}.pdf"
+    if tipo == "prova" and ano >= 2014:
+        base = BASE_PROVAS_ANTIGO.format(ano=ano)
+        return f"{base}/{ano}_PV_impresso_D{dia}_CD{cd}.pdf"
+    return None
+
+
+def resolver_url(ano: int, tipo: str, dia: int, overrides: dict) -> str:
+    """Override explícito > fórmula da época > erro."""
+    url = overrides.get(str(ano), {}).get(tipo, {}).get(str(dia))
+    if url:
+        return url
+    url = _url_formula(ano, tipo, dia)
+    if url:
+        return url
+    raise UrlNaoCadastrada(ano, tipo, dia)
+
+
+def montar_arquivos(anos: list[int], tipos: list[str], overrides: dict) -> tuple[list[Arquivo], list[str]]:
+    """Resolve todos os (ano, tipo, dia). Retorna (arquivos_ok, erros_de_url)."""
+    arquivos: list[Arquivo] = []
+    erros: list[str] = []
+    for ano in anos:
+        for tipo in tipos:
+            for dia in DIAS:
+                try:
+                    url = resolver_url(ano, tipo, dia, overrides)
+                    arquivos.append(Arquivo(ano, tipo, dia, url))
+                except UrlNaoCadastrada as exc:
+                    erros.append(str(exc))
+    return arquivos, erros
+
+
+# --- Download ----------------------------------------------------------------
+
+
+def criar_sessao() -> requests.Session:
+    sessao = requests.Session()
+    retry = Retry(
+        total=5,
+        backoff_factor=1.0,
+        status_forcelist=(429, 500, 502, 503, 504),
+        raise_on_status=False,
+    )
+    adapter = HTTPAdapter(max_retries=retry)
+    sessao.mount("https://", adapter)
+    sessao.mount("http://", adapter)
+    sessao.headers.update(
+        {"User-Agent": "tcc-enem-benchmark/0.1 (download de provas oficiais do INEP)"}
+    )
+    return sessao
+
+
+def _hash_arquivo(caminho: Path) -> tuple[int, str]:
+    sha = hashlib.sha256()
+    total = 0
+    with caminho.open("rb") as fh:
+        for bloco in iter(lambda: fh.read(CHUNK), b""):
+            sha.update(bloco)
+            total += len(bloco)
+    return total, sha.hexdigest()
+
+
+def baixar(arquivo: Arquivo, destino: Path, sessao: requests.Session, timeout: int) -> tuple[int, str]:
+    """Baixa para um .part e renomeia atomicamente. Retorna (bytes, sha256)."""
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    tmp = destino.with_suffix(destino.suffix + ".part")
+    sha = hashlib.sha256()
+    total = 0
+    LOG.info("↓ %s", arquivo.url)
+    try:
+        with sessao.get(arquivo.url, stream=True, timeout=timeout) as resp:
+            resp.raise_for_status()
+            ctype = resp.headers.get("Content-Type", "")
+            if "pdf" not in ctype.lower():
+                LOG.warning("  Content-Type inesperado: %r (validando pelos magic bytes)", ctype)
+            primeiro = True
+            with tmp.open("wb") as fh:
+                for chunk in resp.iter_content(chunk_size=CHUNK):
+                    if not chunk:
+                        continue
+                    if primeiro:
+                        if not chunk.startswith(PDF_MAGIC):
+                            raise ValueError("conteúdo não é PDF (magic bytes ausentes)")
+                        primeiro = False
+                    fh.write(chunk)
+                    sha.update(chunk)
+                    total += len(chunk)
+        if total < TAMANHO_MINIMO_BYTES:
+            raise ValueError(f"arquivo muito pequeno ({total} bytes), provável erro")
+    except Exception:
+        tmp.unlink(missing_ok=True)
+        raise
+    tmp.replace(destino)
+    return total, sha.hexdigest()
+
+
+# --- Manifesto ---------------------------------------------------------------
+
+
+def carregar_overrides(caminho: Path) -> dict:
+    if not caminho.exists():
+        LOG.warning("overrides não encontrado em %s — seguindo só com fórmula", caminho)
+        return {}
+    with caminho.open(encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def carregar_manifesto(caminho: Path) -> dict:
+    if not caminho.exists():
+        return {}
+    with caminho.open(encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def entrada_manifesto(arquivo: Arquivo, tamanho: int, sha256: str) -> dict:
+    return {
+        "ano": arquivo.ano,
+        "tipo": arquivo.tipo,
+        "dia": arquivo.dia,
+        "areas": DIA_AREAS[arquivo.dia],
+        "caderno_cor": CADERNO_COR,
+        "aplicacao": "regular",
+        "url": arquivo.url,
+        "arquivo": arquivo.caminho_relativo,
+        "bytes": tamanho,
+        "sha256": sha256,
+        "baixado_em": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+    }
+
+
+# --- CLI ---------------------------------------------------------------------
+
+
+def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
+    raiz = Path(__file__).resolve().parent
+    p = argparse.ArgumentParser(
+        description="Baixa provas e gabaritos do ENEM em PDF (fonte: INEP).",
+        formatter_class=argparse.ArgumentDefaultsHelpFormatter,
+    )
+    p.add_argument("--years", type=int, nargs="+", default=ANOS_POC, metavar="ANO",
+                   help="anos a baixar")
+    p.add_argument("--kinds", choices=TIPOS, nargs="+", default=TIPOS,
+                   help="o que baixar")
+    p.add_argument("--out", type=Path, default=Path("data/raw"),
+                   help="diretório de saída")
+    p.add_argument("--overrides", type=Path, default=raiz / "overrides_urls.json",
+                   help="JSON com URLs explícitas (anos sem fórmula)")
+    p.add_argument("--overwrite", action="store_true",
+                   help="re-baixa mesmo que o arquivo já exista")
+    p.add_argument("--timeout", type=int, default=60,
+                   help="timeout de conexão/leitura por requisição (s)")
+    return p.parse_args(argv)
+
+
+def main(argv: Optional[list[str]] = None) -> int:
+    args = parse_args(argv)
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
+
+    overrides = carregar_overrides(args.overrides)
+    arquivos, erros_url = montar_arquivos(args.years, args.kinds, overrides)
+
+    out: Path = args.out
+    manifesto = carregar_manifesto(out / "manifest.json")
+    sessao = criar_sessao()
+
+    baixados = existentes = 0
+    falhas: list[str] = list(erros_url)
+
+    for arquivo in arquivos:
+        destino = out / arquivo.caminho_relativo
+        try:
+            if destino.exists() and not args.overwrite:
+                tamanho, sha256 = _hash_arquivo(destino)
+                existentes += 1
+                LOG.info("• já existe: %s", arquivo.caminho_relativo)
+            else:
+                tamanho, sha256 = baixar(arquivo, destino, sessao, args.timeout)
+                baixados += 1
+                LOG.info("✓ %s (%.1f MB)", arquivo.caminho_relativo, tamanho / 1e6)
+            manifesto[arquivo.caminho_relativo] = entrada_manifesto(arquivo, tamanho, sha256)
+        except Exception as exc:  # noqa: BLE001 — registra e segue para os demais
+            falhas.append(f"{arquivo.caminho_relativo}: {exc}")
+            LOG.error("✗ %s: %s", arquivo.caminho_relativo, exc)
+
+    if baixados or existentes:
+        out.mkdir(parents=True, exist_ok=True)
+        with (out / "manifest.json").open("w", encoding="utf-8") as fh:
+            json.dump(manifesto, fh, ensure_ascii=False, indent=2, sort_keys=True)
+            fh.write("\n")
+
+    LOG.info("\n— Resumo: %d baixado(s), %d já existia(m), %d falha(s) —",
+             baixados, existentes, len(falhas))
+    for f in falhas:
+        LOG.info("  ✗ %s", f)
+    return 1 if falhas else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

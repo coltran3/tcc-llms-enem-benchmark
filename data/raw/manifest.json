@@ -1,0 +1,130 @@
+{
+  "2015/2015_gabarito_d1_azul.pdf": {
+    "ano": 2015,
+    "aplicacao": "regular",
+    "areas": [
+      "LC",
+      "CH"
+    ],
+    "arquivo": "2015/2015_gabarito_d1_azul.pdf",
+    "baixado_em": "2026-06-19T16:46:49+00:00",
+    "bytes": 261439,
+    "caderno_cor": "azul",
+    "dia": 1,
+    "sha256": "b490b4267becb240f20e524b31c9c07c1883e1977f832c118544e64f039c5091",
+    "tipo": "gabarito",
+    "url": "https://download.inep.gov.br/educacao_basica/enem/gabaritos/2015/CADERNO_1_AZUL_SABADO.pdf"
+  },
+  "2015/2015_gabarito_d2_azul.pdf": {
+    "ano": 2015,
+    "aplicacao": "regular",
+    "areas": [
+      "CN",
+      "MT"
+    ],
+    "arquivo": "2015/2015_gabarito_d2_azul.pdf",
+    "baixado_em": "2026-06-19T16:46:49+00:00",
+    "bytes": 263901,
+    "caderno_cor": "azul",
+    "dia": 2,
+    "sha256": "28aebf28e1066bfc4d382a9ccd6c56ed9912631e9057feb1cec46e4194b50bc5",
+    "tipo": "gabarito",
+    "url": "https://download.inep.gov.br/educacao_basica/enem/gabaritos/2015/CADERNO_7_AZUL_DOMINGO.pdf"
+  },
+  "2015/2015_prova_d1_azul.pdf": {
+    "ano": 2015,
+    "aplicacao": "regular",
+    "areas": [
+      "LC",
+      "CH"
+    ],
+    "arquivo": "2015/2015_prova_d1_azul.pdf",
+    "baixado_em": "2026-06-19T16:46:49+00:00",
+    "bytes": 5278795,
+    "caderno_cor": "azul",
+    "dia": 1,
+    "sha256": "4acf8c8dd0b24da5871b335b93c6cf3053d0a5f78e6cbaae28ed406bd51f3701",
+    "tipo": "prova",
+    "url": "https://download.inep.gov.br/educacao_basica/enem/provas/2015/2015_PV_impresso_D1_CD1.pdf"
+  },
+  "2015/2015_prova_d2_azul.pdf": {
+    "ano": 2015,
+    "aplicacao": "regular",
+    "areas": [
+      "CN",
+      "MT"
+    ],
+    "arquivo": "2015/2015_prova_d2_azul.pdf",
+    "baixado_em": "2026-06-19T16:46:49+00:00",
+    "bytes": 5020608,
+    "caderno_cor": "azul",
+    "dia": 2,
+    "sha256": "bee6c1933f8759a892b2ab0d01d83621b9286249af3f86f640429501c761679e",
+    "tipo": "prova",
+    "url": "https://download.inep.gov.br/educacao_basica/enem/provas/2015/2015_PV_impresso_D2_CD5.pdf"
+  },
+  "2025/2025_gabarito_d1_azul.pdf": {
+    "ano": 2025,
+    "aplicacao": "regular",
+    "areas": [
+      "LC",
+      "CH"
+    ],
+    "arquivo": "2025/2025_gabarito_d1_azul.pdf",
+    "baixado_em": "2026-06-19T16:46:49+00:00",
+    "bytes": 132331,
+    "caderno_cor": "azul",
+    "dia": 1,
+    "sha256": "583ac1950cd1927c42c971c270f96c0e33816844084fd5866a13bf94d8e08a81",
+    "tipo": "gabarito",
+    "url": "https://download.inep.gov.br/enem/provas_e_gabaritos/2025_GB_impresso_D1_CD1.pdf"
+  },
+  "2025/2025_gabarito_d2_azul.pdf": {
+    "ano": 2025,
+    "aplicacao": "regular",
+    "areas": [
+      "CN",
+      "MT"
+    ],
+    "arquivo": "2025/2025_gabarito_d2_azul.pdf",
+    "baixado_em": "2026-06-19T16:46:49+00:00",
+    "bytes": 294764,
+    "caderno_cor": "azul",
+    "dia": 2,
+    "sha256": "4feea3658a94e20fa226028824b22538cb1b7e405a6a6e547d6a7131e5c97c22",
+    "tipo": "gabarito",
+    "url": "https://download.inep.gov.br/enem/provas_e_gabaritos/2025_GB_impresso_D2_CD5.pdf"
+  },
+  "2025/2025_prova_d1_azul.pdf": {
+    "ano": 2025,
+    "aplicacao": "regular",
+    "areas": [
+      "LC",
+      "CH"
+    ],
+    "arquivo": "2025/2025_prova_d1_azul.pdf",
+    "baixado_em": "2026-06-19T16:46:49+00:00",
+    "bytes": 3306874,
+    "caderno_cor": "azul",
+    "dia": 1,
+    "sha256": "cdda0ab286292f592573089d54c4c60750b2bbaf77890035a411bcf8bbcf4fac",
+    "tipo": "prova",
+    "url": "https://download.inep.gov.br/enem/provas_e_gabaritos/2025_PV_impresso_D1_CD1.pdf"
+  },
+  "2025/2025_prova_d2_azul.pdf": {
+    "ano": 2025,
+    "aplicacao": "regular",
+    "areas": [
+      "CN",
+      "MT"
+    ],
+    "arquivo": "2025/2025_prova_d2_azul.pdf",
+    "baixado_em": "2026-06-19T16:46:49+00:00",
+    "bytes": 3122986,
+    "caderno_cor": "azul",
+    "dia": 2,
+    "sha256": "6cf3a0361035f86710be6fd8ff6b6848aa99c98fe71730d8ade1ca4ce4f1e560",
+    "tipo": "prova",
+    "url": "https://download.inep.gov.br/enem/provas_e_gabaritos/2025_PV_impresso_D2_CD5.pdf"
+  }
+}

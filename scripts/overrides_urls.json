@@ -1,0 +1,9 @@
+{
+  "2015": {
+    "_nota": "Gabaritos <= 2019 têm nomes irregulares no INEP (sem fórmula). D1 = sábado/caderno 1 azul; D2 = domingo/caderno 7 azul.",
+    "gabarito": {
+      "1": "https://download.inep.gov.br/educacao_basica/enem/gabaritos/2015/CADERNO_1_AZUL_SABADO.pdf",
+      "2": "https://download.inep.gov.br/educacao_basica/enem/gabaritos/2015/CADERNO_7_AZUL_DOMINGO.pdf"
+    }
+  }
+}
