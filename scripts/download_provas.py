@@ -15,11 +15,13 @@ passou a ser aplicado em dois domingos):
     2017+   :  D1 (domingo) = LC + CH [+ Redação]; D2 (domingo) = CN + MT
 Ver `EPOCAS_DIA_AREAS` / `areas_do_dia()`.
 
-Baixamos um caderno fixo por dia (CD1 no dia 1, CD5 no dia 2). A cor da capa NÃO
-é a mesma nos dois dias: CD1 é AZUL e CD5 é AMARELO (verificado nos cabeçalhos de
-2015 e 2025 — o rótulo "azul" para tudo era um bug). A cor real de cada arquivo é
-registrada no manifesto (`caderno_cor`) e entra no nome local; para gabaritos
-antigos (override) a cor vem do nome do arquivo na própria URL.
+Padronizamos o caderno AZUL nos dois dias: CD1 no dia 1 e CD7 no dia 2 (a cor
+NÃO segue o mesmo número entre os dias). No D2 a numeração 5-8 mapeia para
+CD5=amarelo, CD6=cinza, CD7=azul, CD8=verde (verificado nos cabeçalhos de 2015 e
+2025); o azul é o CD7. Prova e gabarito têm de ser o MESMO caderno, senão as
+respostas não batem (cadernos embaralham ordem e alternativas). A cor real de
+cada arquivo é registrada no manifesto (`caderno_cor`) e entra no nome local;
+para gabaritos antigos (override) a cor vem do nome do arquivo na própria URL.
 
 Resolução de URL (fórmula + overrides)
 --------------------------------------
@@ -66,12 +68,13 @@ LOG = logging.getLogger("download_provas")
 ANOS_POC = [2015, 2025]
 
 # Caderno baixado por dia (numeração contínua: dia 1 = CD1-4, dia 2 = CD5-8).
-# Pegamos sempre o primeiro de cada dia.
-CADERNO_POR_DIA = {1: 1, 2: 5}
+# Padronizado em AZUL: CD1 no D1, CD7 no D2 (a cor não acompanha o número).
+CADERNO_POR_DIA = {1: 1, 2: 7}
 
 # Cor da capa por número de caderno, conferida nos cabeçalhos dos PDFs (2015 e
-# 2025 concordam): CD1 = azul, CD5 = AMARELO. Tratar o D2 como "azul" era o bug.
-COR_POR_CADERNO = {1: "azul", 5: "amarelo"}
+# 2025 concordam): CD1=azul; no D2 a faixa 5-8 é amarelo/cinza/azul/verde. O azul
+# do D2 é o CD7 — assumir CD5=azul era o bug.
+COR_POR_CADERNO = {1: "azul", 5: "amarelo", 6: "cinza", 7: "azul", 8: "verde"}
 
 # Cores de capa possíveis — usadas para extrair a cor de URLs de override, cujos
 # nomes de arquivo a trazem (ex.: gabaritos <= 2019, CADERNO_7_AZUL_DOMINGO.pdf).
@@ -160,7 +163,7 @@ class Arquivo:
     tipo: str  # 'prova' | 'gabarito'
     dia: int  # 1 | 2
     url: str
-    caderno_cor: str  # cor REAL da capa (azul no D1, amarelo no D2; vide cor_do_caderno)
+    caderno_cor: str  # cor REAL da capa (padronizado azul: CD1 no D1, CD7 no D2; vide cor_do_caderno)
 
     @property
     def nome_local(self) -> str:

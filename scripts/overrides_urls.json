@@ -1,9 +1,9 @@
 {
   "2015": {
-    "_nota": "Gabaritos <= 2019 têm nomes irregulares no INEP (sem fórmula). O gabarito tem de ser do MESMO caderno (cor) da prova baixada, senão as respostas não batem (cadernos embaralham ordem e alternativas). D1: prova CD1 azul -> gabarito caderno 1 AZUL (sábado). D2: prova CD5 AMARELO -> gabarito caderno 5 AMARELO (domingo); o caderno 7 azul difere em 77/90 respostas.",
+    "_nota": "Gabaritos <= 2019 têm nomes irregulares no INEP (sem fórmula). O gabarito tem de ser do MESMO caderno (cor) da prova baixada, senão as respostas não batem (cadernos embaralham ordem e alternativas). Padronizado em AZUL: D1 = prova CD1 azul -> gabarito caderno 1 AZUL (sábado); D2 = prova CD7 azul -> gabarito caderno 7 AZUL (domingo).",
     "gabarito": {
       "1": "https://download.inep.gov.br/educacao_basica/enem/gabaritos/2015/CADERNO_1_AZUL_SABADO.pdf",
-      "2": "https://download.inep.gov.br/educacao_basica/enem/gabaritos/2015/CADERNO_5_AMARELO_DOMINGO.pdf"
+      "2": "https://download.inep.gov.br/educacao_basica/enem/gabaritos/2015/CADERNO_7_AZUL_DOMINGO.pdf"
     }
   }
 }
