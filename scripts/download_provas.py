@@ -8,14 +8,18 @@ INEP que servirão de fonte para a extração das questões (tabelas `prova`,
 
 Estrutura dos PDFs do INEP
 --------------------------
-Cada exame regular tem dois dias de aplicação; cada dia é um PDF:
-    Dia 1 (D1): Linguagens e Códigos (LC) + Ciências Humanas (CH)  [+ Redação]
-    Dia 2 (D2): Ciências da Natureza (CN) + Matemática (MT)
-Ou seja, um PDF de prova cobre DUAS áreas da Matriz de Referência.
+Cada exame regular tem dois dias de aplicação; cada dia é um PDF cobrindo DUAS
+áreas da Matriz de Referência. A ordem das áreas por dia MUDOU em 2017 (o exame
+passou a ser aplicado em dois domingos):
+    até 2016:  D1 (sábado)  = CH + CN ;            D2 (domingo) = LC + MT [+ Redação]
+    2017+   :  D1 (domingo) = LC + CH [+ Redação]; D2 (domingo) = CN + MT
+Ver `EPOCAS_DIA_AREAS` / `areas_do_dia()`.
 
-As cores dos cadernos só alternam a ordem das questões; baixamos sempre o
-caderno AZUL (CD1 no dia 1, CD5 no dia 2) e registramos a cor no manifesto
-(corresponde a `prova.caderno_cor`).
+Baixamos um caderno fixo por dia (CD1 no dia 1, CD5 no dia 2). A cor da capa NÃO
+é a mesma nos dois dias: CD1 é AZUL e CD5 é AMARELO (verificado nos cabeçalhos de
+2015 e 2025 — o rótulo "azul" para tudo era um bug). A cor real de cada arquivo é
+registrada no manifesto (`caderno_cor`) e entra no nome local; para gabaritos
+antigos (override) a cor vem do nome do arquivo na própria URL.
 
 Resolução de URL (fórmula + overrides)
 --------------------------------------
@@ -43,6 +47,7 @@ import argparse
 import hashlib
 import json
 import logging
+import re
 import sys
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -60,12 +65,47 @@ LOG = logging.getLogger("download_provas")
 
 ANOS_POC = [2015, 2025]
 
-# Caderno da cor AZUL por dia (numeração contínua: dia 1 = CD1-4, dia 2 = CD5-8).
-CD_AZUL = {1: 1, 2: 5}
-CADERNO_COR = "azul"
+# Caderno baixado por dia (numeração contínua: dia 1 = CD1-4, dia 2 = CD5-8).
+# Pegamos sempre o primeiro de cada dia.
+CADERNO_POR_DIA = {1: 1, 2: 5}
 
-# Áreas da Matriz de Referência cobertas por cada dia (vide schema: tabela `area`).
-DIA_AREAS = {1: ["LC", "CH"], 2: ["CN", "MT"]}
+# Cor da capa por número de caderno, conferida nos cabeçalhos dos PDFs (2015 e
+# 2025 concordam): CD1 = azul, CD5 = AMARELO. Tratar o D2 como "azul" era o bug.
+COR_POR_CADERNO = {1: "azul", 5: "amarelo"}
+
+# Cores de capa possíveis — usadas para extrair a cor de URLs de override, cujos
+# nomes de arquivo a trazem (ex.: gabaritos <= 2019, CADERNO_7_AZUL_DOMINGO.pdf).
+CORES = ("azul", "amarelo", "branco", "rosa", "cinza", "verde")
+_COR_RE = re.compile("(" + "|".join(CORES) + ")", re.IGNORECASE)
+
+# Áreas cobertas por (dia) conforme a época. A ordem mudou em 2017, quando o ENEM
+# passou a ser aplicado em dois domingos. Lista ordenada por ano_min decrescente:
+# usa-se o primeiro bloco cujo ano_min <= ano. Vide schema: tabela `area`.
+EPOCAS_DIA_AREAS = (
+    (2017, {1: ["LC", "CH"], 2: ["CN", "MT"]}),
+    (2009, {1: ["CH", "CN"], 2: ["LC", "MT"]}),
+)
+
+
+def areas_do_dia(ano: int, dia: int) -> list[str]:
+    """Áreas cobertas por (ano, dia), pela tabela de épocas (`EPOCAS_DIA_AREAS`)."""
+    for ano_min, mapa in EPOCAS_DIA_AREAS:
+        if ano >= ano_min:
+            return mapa[dia]
+    raise ValueError(f"sem mapeamento dia->área para o ano {ano}")
+
+
+def cor_do_caderno(dia: int, url: str) -> str:
+    """Cor real da capa do caderno do arquivo.
+
+    Overrides (gabaritos antigos) trazem a cor no nome do arquivo da URL; quando
+    a URL não a traz (fórmula), deriva-se do número do caderno baixado no dia
+    (CD1 = azul, CD5 = amarelo).
+    """
+    m = _COR_RE.search(url)
+    if m:
+        return m.group(1).lower()
+    return COR_POR_CADERNO[CADERNO_POR_DIA[dia]]
 
 # tipo lógico -> sigla usada nos nomes de arquivo do INEP
 SIGLA = {"prova": "PV", "gabarito": "GB"}
@@ -120,10 +160,11 @@ class Arquivo:
     tipo: str  # 'prova' | 'gabarito'
     dia: int  # 1 | 2
     url: str
+    caderno_cor: str  # cor REAL da capa (azul no D1, amarelo no D2; vide cor_do_caderno)
 
     @property
     def nome_local(self) -> str:
-        return f"{self.ano}_{self.tipo}_d{self.dia}_{CADERNO_COR}.pdf"
+        return f"{self.ano}_{self.tipo}_d{self.dia}_{self.caderno_cor}.pdf"
 
     @property
     def caminho_relativo(self) -> str:
@@ -135,7 +176,7 @@ class Arquivo:
 
 def _url_formula(ano: int, tipo: str, dia: int) -> Optional[str]:
     """URL derivada por fórmula, ou None se a época/tipo não tem fórmula."""
-    cd = CD_AZUL[dia]
+    cd = CADERNO_POR_DIA[dia]
     if ano >= 2020:
         return f"{BASE_NOVO}/{ano}_{SIGLA[tipo]}_impresso_D{dia}_CD{cd}.pdf"
     if tipo == "prova" and ano >= 2014:
@@ -167,7 +208,8 @@ def montar_arquivos(anos: list[int], tipos: list[str], overrides: dict) -> tuple
             for dia in DIAS:
                 try:
                     url = resolver_url(ano, tipo, dia, overrides)
-                    arquivos.append(Arquivo(ano, tipo, dia, url))
+                    cor = cor_do_caderno(dia, url)
+                    arquivos.append(Arquivo(ano, tipo, dia, url, cor))
                 except UrlInvalida as exc:
                     erros.append(str(exc))
     return arquivos, erros
@@ -278,8 +320,8 @@ def entrada_manifesto(arquivo: Arquivo, tamanho: int, sha256: str) -> dict:
         "ano": arquivo.ano,
         "tipo": arquivo.tipo,
         "dia": arquivo.dia,
-        "areas": DIA_AREAS[arquivo.dia],
-        "caderno_cor": CADERNO_COR,
+        "areas": areas_do_dia(arquivo.ano, arquivo.dia),
+        "caderno_cor": arquivo.caderno_cor,
         "aplicacao": "regular",
         "url": arquivo.url,
         "arquivo": arquivo.caminho_relativo,
