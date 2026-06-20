@@ -57,6 +57,8 @@ from typing import Iterable, Optional
 
 import fitz  # PyMuPDF
 
+from cores import CORES
+
 LOG = logging.getLogger("parse_provas")
 
 # --- Constantes do domínio ---------------------------------------------------
@@ -101,7 +103,7 @@ RANGE_RE = re.compile(r"(?i)quest[õo]es\s+de\s+(\d{1,3})\s+a\s+(\d{1,3})")
 HEADER_RANGE_RE = re.compile(
     r"(?i)^\s*quest[õo]es\s+de\s+\d{1,3}\s+a\s+\d{1,3}\s*(?:\(op[çc][ãa]o[^)]*\))?\s*$")
 OPCAO_RE = re.compile(r"(?i)\(op[çc][ãa]o\s+(ingl[êe]s|espanhol)\)")
-COR_RE = re.compile(r"(?i)\b(azul|amarelo|branco|rosa|cinza|verde)\b")
+COR_RE = re.compile(r"(?i)\b(" + "|".join(CORES) + r")\b")  # CORES compartilhada com download_provas
 BARCODE_RE = re.compile(r"^\*[0-9A-Z]+\*$")
 WATERMARK_RE = re.compile(r"(?i)^(enem\s*\d{4}){2,}")
 # Sinais de fórmula/símbolo que a extração de texto costuma corromper (CN/MT).
@@ -453,6 +455,10 @@ def parse_gabarito(doc: fitz.Document, le_faixa: Optional[tuple]) -> tuple:
                     gab[(numero, "espanhol")] = letras[1]
                     i = j
                     continue
+                if dual:
+                    LOG.warning("gabarito: questão %d de LE com %d letra(s), esperava 2 "
+                                "(inglês/espanhol); registrada como resposta única",
+                                numero, len(letras))
                 gab[(numero, None)] = letras[0]
                 i = i + 2
                 continue
@@ -461,6 +467,11 @@ def parse_gabarito(doc: fitz.Document, le_faixa: Optional[tuple]) -> tuple:
 
 
 # --- Política de corpus ------------------------------------------------------
+
+
+def _n_alts_preenchidas(q: Questao) -> int:
+    """Quantas das alternativas A–E têm texto (não vazias)."""
+    return sum(1 for L in LETRAS if q.alternativas.get(L, "").strip())
 
 
 def aplicar_politica(questoes: list, lingua_corpus: str) -> None:
@@ -474,9 +485,8 @@ def aplicar_politica(questoes: list, lingua_corpus: str) -> None:
         elif q.lingua is not None and q.lingua != lingua_corpus:
             q.incluida_corpus = False
             q.motivo_exclusao = f"língua não selecionada ({LINGUAS.get(q.lingua, q.lingua)})"
-        elif sum(1 for L in LETRAS if q.alternativas.get(L, "").strip()) != 5:
+        elif (preenchidas := _n_alts_preenchidas(q)) != 5:
             # alternativas faltando ou vazias = não textuais (imagem/fórmula)
-            preenchidas = sum(1 for L in LETRAS if q.alternativas.get(L, "").strip())
             q.incluida_corpus = False
             q.motivo_exclusao = f"alternativas não textuais ou extração incompleta ({preenchidas}/5)"
         elif q.letra_correta is None:
@@ -552,31 +562,34 @@ def processar_grupo(g: Grupo, raw: Path, lingua_corpus: str) -> list:
         return []
     prova_pdf = raw / g.prova["arquivo"]
     doc = fitz.open(prova_pdf)
-    linhas = extrair_linhas(doc)
-    faixas, le_faixa = detectar_faixas_area(linhas)
-    if not faixas:
-        LOG.error("%s/d%s: nenhuma faixa de área detectada no PDF", g.ano, g.dia)
+    try:
+        linhas = extrair_linhas(doc)
+        faixas, le_faixa = detectar_faixas_area(linhas)
+        if not faixas:
+            LOG.error("%s/d%s: nenhuma faixa de área detectada no PDF", g.ano, g.dia)
+            return []
+
+        areas_detectadas = [c for c, _, _ in faixas]
+        areas_manifesto = g.prova.get("areas")
+        if areas_manifesto and set(areas_detectadas) != set(areas_manifesto):
+            LOG.warning("%s/d%s: áreas do PDF %s ≠ manifesto %s (usando o PDF)",
+                        g.ano, g.dia, areas_detectadas, areas_manifesto)
+
+        questoes = segmentar(linhas, faixas, le_faixa)
+        marcar_figuras(doc, questoes)
+        cor = _cor_caderno(linhas, g.prova.get("caderno_cor"))
+    finally:
         doc.close()
-        return []
-
-    areas_detectadas = [c for c, _, _ in faixas]
-    areas_manifesto = g.prova.get("areas")
-    if areas_manifesto and set(areas_detectadas) != set(areas_manifesto):
-        LOG.warning("%s/d%s: áreas do PDF %s ≠ manifesto %s (usando o PDF)",
-                    g.ano, g.dia, areas_detectadas, areas_manifesto)
-
-    questoes = segmentar(linhas, faixas, le_faixa)
-    marcar_figuras(doc, questoes)
-    cor = _cor_caderno(linhas, g.prova.get("caderno_cor"))
-    doc.close()
 
     # gabarito
     gab: dict = {}
     anuladas: set = set()
     if g.gabarito:
         dg = fitz.open(raw / g.gabarito["arquivo"])
-        gab, anuladas = parse_gabarito(dg, le_faixa)
-        dg.close()
+        try:
+            gab, anuladas = parse_gabarito(dg, le_faixa)
+        finally:
+            dg.close()
     else:
         LOG.warning("%s/d%s: sem gabarito no manifesto", g.ano, g.dia)
     for q in questoes:
@@ -625,8 +638,7 @@ def montar_saida(g: Grupo, area: str, cor: Optional[str],
             "anuladas": sum(1 for q in questoes if q.anulada),
             "sem_gabarito": sum(1 for q in questoes if q.letra_correta is None and not q.anulada),
             "alternativas_incompletas": sum(
-                1 for q in questoes
-                if sum(1 for L in LETRAS if q.alternativas.get(L, "").strip()) != 5),
+                1 for q in questoes if _n_alts_preenchidas(q) != 5),
         },
         "questoes": [
             {

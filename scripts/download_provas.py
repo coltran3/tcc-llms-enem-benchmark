@@ -61,6 +61,8 @@ import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
+from cores import CORES
+
 LOG = logging.getLogger("download_provas")
 
 # --- Constantes do domínio ENEM ---------------------------------------------
@@ -76,9 +78,9 @@ CADERNO_POR_DIA = {1: 1, 2: 7}
 # do D2 é o CD7 — assumir CD5=azul era o bug.
 COR_POR_CADERNO = {1: "azul", 5: "amarelo", 6: "cinza", 7: "azul", 8: "verde"}
 
-# Cores de capa possíveis — usadas para extrair a cor de URLs de override, cujos
-# nomes de arquivo a trazem (ex.: gabaritos <= 2019, CADERNO_7_AZUL_DOMINGO.pdf).
-CORES = ("azul", "amarelo", "branco", "rosa", "cinza", "verde")
+# CORES (importada de cores.py, compartilhada com parse_provas) — usada para
+# extrair a cor de URLs de override, cujos nomes de arquivo a trazem (ex.:
+# gabaritos <= 2019, CADERNO_7_AZUL_DOMINGO.pdf).
 _COR_RE = re.compile("(" + "|".join(CORES) + ")", re.IGNORECASE)
 
 # Áreas cobertas por (dia) conforme a época. A ordem mudou em 2017, quando o ENEM
@@ -105,7 +107,7 @@ def cor_do_caderno(dia: int, url: str) -> str:
     a URL não a traz (fórmula), deriva-se do número do caderno baixado no dia
     (CD1 = azul, CD5 = amarelo).
     """
-    m = _COR_RE.search(url)
+    m = _COR_RE.search(url.rsplit("/", 1)[-1])   # só o nome do arquivo, não o path
     if m:
         return m.group(1).lower()
     return COR_POR_CADERNO[CADERNO_POR_DIA[dia]]
@@ -163,7 +165,7 @@ class Arquivo:
     tipo: str  # 'prova' | 'gabarito'
     dia: int  # 1 | 2
     url: str
-    caderno_cor: str  # cor REAL da capa (padronizado azul: CD1 no D1, CD7 no D2; vide cor_do_caderno)
+    caderno_cor: str  # cor REAL da capa; por fórmula é o azul padrão (CD1 no D1, CD7 no D2), mas um override pode trazer outra cor (vide cor_do_caderno)
 
     @property
     def nome_local(self) -> str:
@@ -203,18 +205,36 @@ def resolver_url(ano: int, tipo: str, dia: int, overrides: dict) -> str:
 
 
 def montar_arquivos(anos: list[int], tipos: list[str], overrides: dict) -> tuple[list[Arquivo], list[str]]:
-    """Resolve todos os (ano, tipo, dia). Retorna (arquivos_ok, erros_de_url)."""
+    """Resolve todos os (ano, tipo, dia). Retorna (arquivos_ok, erros_de_url).
+
+    Quando prova e gabarito do mesmo dia são pedidos, exige que tenham a MESMA
+    cor de caderno: cadernos diferentes embaralham ordem e alternativas, então um
+    gabarito de cor distinta da prova daria respostas trocadas. Um descasamento
+    — típico de override mal cadastrado — vira erro e descarta o gabarito daquele
+    dia, em vez de passar silencioso.
+    """
     arquivos: list[Arquivo] = []
     erros: list[str] = []
     for ano in anos:
+        por_dia: dict[int, dict[str, Arquivo]] = {}
         for tipo in tipos:
             for dia in DIAS:
                 try:
                     url = resolver_url(ano, tipo, dia, overrides)
                     cor = cor_do_caderno(dia, url)
-                    arquivos.append(Arquivo(ano, tipo, dia, url, cor))
+                    por_dia.setdefault(dia, {})[tipo] = Arquivo(ano, tipo, dia, url, cor)
                 except UrlInvalida as exc:
                     erros.append(str(exc))
+        for dia, do_dia in por_dia.items():
+            prova, gabarito = do_dia.get("prova"), do_dia.get("gabarito")
+            if prova and gabarito and prova.caderno_cor != gabarito.caderno_cor:
+                erros.append(
+                    f"{ano}/d{dia}: cor do gabarito ({gabarito.caderno_cor}) difere "
+                    f"da prova ({prova.caderno_cor}) — cadernos diferentes trocam as "
+                    f"respostas. Corrija a URL em overrides_urls.json. Gabarito descartado."
+                )
+                del do_dia["gabarito"]
+            arquivos.extend(do_dia.values())
     return arquivos, erros
 
 
