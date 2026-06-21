@@ -4,8 +4,11 @@ Parsing das provas e gabaritos do ENEM (PDF -> JSON estruturado).
 
 Segunda etapa da POC: lê os PDFs baixados por ``download_provas.py`` e extrai,
 para cada questão, o enunciado, as alternativas A–E e a resposta oficial do
-gabarito. A saída é um JSON intermediário por prova (edição × área); a gravação
-no banco é uma task separada — aqui só se produz o corpus em arquivo.
+gabarito. Este módulo é uma BIBLIOTECA: ``processar_grupo`` devolve as questões
+em memória (um dict por prova, edição × área) e quem grava no banco é
+``carregar_bd.py``, que consome essas estruturas direto — NÃO há JSON
+intermediário em disco. O CLI aqui só parseia e reporta; ``--dump-json DIR``
+escreve os dicts em arquivo apenas para depuração.
 
 Decisões de corpus (ver memória do projeto)
 -------------------------------------------
@@ -37,9 +40,11 @@ Estrutura dos PDFs (verificada em 2015 e 2025)
 
 Uso
 ---
-    python scripts/parse_provas.py                 # processa tudo do manifesto
+    python scripts/parse_provas.py                 # parseia tudo e reporta stats
     python scripts/parse_provas.py --lingua espanhol
     python scripts/parse_provas.py --only 2025     # só um ano
+    python scripts/parse_provas.py --dump-json /tmp/dbg   # (debug) cospe os JSON
+    # gravar no banco:  python scripts/carregar_bd.py
 """
 from __future__ import annotations
 
@@ -719,6 +724,25 @@ def montar_saida(g: Grupo, area: str, cor: Optional[str],
     }
 
 
+# --- Interface de biblioteca --------------------------------------------------
+
+
+def gerar_saidas(raw: Path, lingua_corpus: str,
+                 only: Optional[Iterable[int]] = None) -> Iterable[dict]:
+    """Itera as saídas (uma por edição × área) parseadas dos PDFs, EM MEMÓRIA.
+
+    Interface usada por ``carregar_bd.py`` para gravar direto no banco sem passar
+    por um JSON intermediário em disco. Lê o manifesto, agrupa por dia e delega a
+    ``processar_grupo``. Deixa exceções propagarem (o loader quer falhar alto)."""
+    manifesto = carregar_manifesto(raw / "manifest.json")
+    grupos = agrupar_por_dia(manifesto)
+    if only:
+        alvo = set(only)
+        grupos = [g for g in grupos if g.ano in alvo]
+    for g in grupos:
+        yield from processar_grupo(g, raw, lingua_corpus)
+
+
 # --- IO ----------------------------------------------------------------------
 
 
@@ -751,8 +775,9 @@ def parse_args(argv: Optional[list] = None) -> argparse.Namespace:
     )
     p.add_argument("--raw", type=Path, default=raiz / "data" / "raw",
                    help="diretório com os PDFs e o manifest.json")
-    p.add_argument("--out", type=Path, default=raiz / "data" / "processed",
-                   help="diretório de saída dos JSON")
+    p.add_argument("--dump-json", type=Path, default=None, metavar="DIR",
+                   help="(debug) escreve um JSON por prova nesse diretório; sem isto, "
+                        "só parseia e reporta — a gravação no BD é feita por carregar_bd.py")
     p.add_argument("--lingua", choices=list(LINGUAS), default="ingles",
                    help="língua mantida no corpus nos itens de Língua Estrangeira")
     p.add_argument("--only", type=int, nargs="+", metavar="ANO", default=None,
@@ -769,24 +794,26 @@ def main(argv: Optional[list] = None) -> int:
     if args.only:
         grupos = [g for g in grupos if g.ano in set(args.only)]
 
-    gerados = 0
+    processadas = 0
     falhas: list = []
     for g in grupos:
         try:
             for saida in processar_grupo(g, args.raw, args.lingua):
-                destino = args.out / str(g.ano) / f"{g.ano}_{g.aplicacao}_{saida['area']}.json"
-                escrever_json_atomico(destino, saida)
                 s = saida["stats"]
-                LOG.info("OK %s  [%d itens: %d corpus (%d p/ revisar) | %d img, %d língua, %d anul, %d alt≠5]",
-                         destino.relative_to(args.out.parent), s["total"], s["incluidas"],
+                LOG.info("OK %s/%s_%s  [%d itens: %d corpus (%d p/ revisar) | %d img, %d língua, %d anul, %d alt≠5]",
+                         g.ano, g.aplicacao, saida["area"], s["total"], s["incluidas"],
                          s["revisar_manual"], s["excluidas_imagem"], s["excluidas_lingua"],
                          s["anuladas"], s["alternativas_incompletas"])
-                gerados += 1
+                if args.dump_json:
+                    destino = args.dump_json / str(g.ano) / f"{g.ano}_{g.aplicacao}_{saida['area']}.json"
+                    escrever_json_atomico(destino, saida)
+                    LOG.info("   ↳ json: %s", destino)
+                processadas += 1
         except Exception as exc:  # noqa: BLE001
             falhas.append(f"{g.ano}/d{g.dia}: {exc}")
             LOG.error("ERRO %s/d%s: %s", g.ano, g.dia, exc)
 
-    LOG.info("\n— %d arquivo(s) gerado(s), %d falha(s) —", gerados, len(falhas))
+    LOG.info("\n— %d prova(s) processada(s), %d falha(s) —", processadas, len(falhas))
     for f in falhas:
         LOG.info("  %s", f)
     return 1 if falhas else 0

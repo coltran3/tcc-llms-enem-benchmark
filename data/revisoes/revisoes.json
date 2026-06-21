@@ -1,0 +1,65 @@
+{
+  "_sobre": "Revisões manuais das questões, fonte de verdade VERSIONADA do conteúdo corrigido. carregar_bd.py aplica cada entrada por cima da extração automática do parser (a revisão vence) e carimba revisado_em/revisado_por no BD, travando a linha contra sobrescrita futura. Chave da questão: (ano, aplicacao, area, numero, lingua). Campos de conteúdo (enunciado, alternativas, letra_correta, incluida_corpus, motivo_exclusao, anulada) são OPCIONAIS — o que vier sobrescreve o parser; o que faltar é herdado dele. O histórico de revisões é o git log deste arquivo.",
+  "revisoes": [
+    {
+      "ano": 2015,
+      "aplicacao": "regular",
+      "area": "CN",
+      "numero": 70,
+      "lingua": null,
+      "revisado_por": "lucassantos",
+      "revisado_em": "2026-06-21T12:00:00+00:00",
+      "observacao": "A1 (revisao_grupo_a.md): frações empilhadas no PDF quebraram a extração das alternativas (A:'4 1 .' etc.) e o ':frac' Dd/Dm achatou no enunciado. Reconstruído do caderno AZUL. Gabarito B.",
+      "incluida_corpus": true,
+      "enunciado": "Um garoto foi à loja comprar um estilingue e encontrou dois modelos: um com borracha mais “dura” e outro com borracha mais “mole”. O garoto concluiu que o mais adequado seria o que proporcionasse maior alcance horizontal, D, para as mesmas condições de arremesso, quando submetidos à mesma força aplicada. Sabe-se que a constante elástica kd (do estilingue mais “duro”) é o dobro da constante elástica km (do estilingue mais “mole”). A razão entre os alcances Dd/Dm, referentes aos estilingues com borrachas “dura” e “mole”, respectivamente, é igual a",
+      "alternativas": {
+        "A": "1/4",
+        "B": "1/2",
+        "C": "1",
+        "D": "2",
+        "E": "4"
+      },
+      "letra_correta": "B"
+    },
+    {
+      "ano": 2015,
+      "aplicacao": "regular",
+      "area": "MT",
+      "numero": 142,
+      "lingua": null,
+      "revisado_por": "lucassantos",
+      "revisado_em": "2026-06-21T12:00:00+00:00",
+      "observacao": "A1 (revisao_grupo_a.md): alternativas (frações n/100) caíram dentro do enunciado na extração. Enunciado limpo + alternativas reconstruídas do caderno AZUL. Gabarito C.",
+      "incluida_corpus": true,
+      "enunciado": "Em uma central de atendimento, cem pessoas receberam senhas numeradas de 1 até 100. Uma das senhas é sorteada ao acaso. Qual é a probabilidade de a senha sorteada ser um número de 1 a 20?",
+      "alternativas": {
+        "A": "1/100",
+        "B": "19/100",
+        "C": "20/100",
+        "D": "21/100",
+        "E": "80/100"
+      },
+      "letra_correta": "C"
+    },
+    {
+      "ano": 2015,
+      "aplicacao": "regular",
+      "area": "MT",
+      "numero": 150,
+      "lingua": null,
+      "revisado_por": "lucassantos",
+      "revisado_em": "2026-06-21T12:00:00+00:00",
+      "observacao": "A1 (revisao_grupo_a.md): a letra vinha DEPOIS do texto do intervalo no PDF, então as alternativas caíram no enunciado. Intervalos são totalmente textuais; reconstruídos do caderno AZUL. Gabarito A.",
+      "incluida_corpus": true,
+      "enunciado": "Uma padaria vende, em média, 100 pães especiais por dia e arrecada com essas vendas, em média, R$ 300,00. Constatou-se que a quantidade de pães especiais vendidos diariamente aumenta, caso o preço seja reduzido, de acordo com a equação q = 400 – 100p, na qual q representa a quantidade de pães especiais vendidos diariamente e p, o seu preço em reais. A fim de aumentar o fluxo de clientes, o gerente da padaria decidiu fazer uma promoção. Para tanto, modificará o preço do pão especial de modo que a quantidade a ser vendida diariamente seja a maior possível, sem diminuir a média de arrecadação diária na venda desse produto. O preço p, em reais, do pão especial nessa promoção deverá estar no intervalo",
+      "alternativas": {
+        "A": "R$ 0,50 ≤ p < R$ 1,50",
+        "B": "R$ 1,50 ≤ p < R$ 2,50",
+        "C": "R$ 2,50 ≤ p < R$ 3,50",
+        "D": "R$ 3,50 ≤ p < R$ 4,50",
+        "E": "R$ 4,50 ≤ p < R$ 5,50"
+      },
+      "letra_correta": "A"
+    }
+  ]
+}

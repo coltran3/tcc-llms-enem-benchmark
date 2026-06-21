@@ -62,6 +62,13 @@ CREATE TABLE prova (
     edicao_id   smallint NOT NULL REFERENCES edicao(id),
     area_id     smallint NOT NULL REFERENCES area(id),
     caderno_cor text,   -- cor do caderno-fonte (azul, amarelo, ...); define a ordenação a que questao.numero se refere
+    -- Proveniência da extração: antes vivia no JSON intermediário (data/processed/,
+    -- removido); persistida aqui para auditoria/reprodutibilidade. O sha256 fixa o
+    -- PDF-fonte exato (casado com o manifest.json), então o BD é função pura dele.
+    prova_arquivo    text,   -- caminho do PDF de prova no manifest
+    prova_sha256     text,   -- hash do PDF de prova
+    gabarito_arquivo text,
+    gabarito_sha256  text,
     UNIQUE (edicao_id, area_id)
 );
 COMMENT ON TABLE prova IS 'Prova de uma área numa edição do ENEM.';
@@ -84,7 +91,20 @@ CREATE TABLE questao (
     anulada         boolean  NOT NULL DEFAULT false,  -- anulada pelo INEP
     incluida_corpus boolean  NOT NULL DEFAULT true,   -- false = excluída (ex.: depende de elemento visual)
     motivo_exclusao text,
-    CHECK (incluida_corpus OR motivo_exclusao IS NOT NULL)
+    -- Revisão manual. O parser sinaliza extração suspeita (revisar_manual=true,
+    -- ex.: notação matemática achatada). A revisão humana — versionada em
+    -- data/revisoes/revisoes.json — carimba revisado_em/revisado_por ao ser
+    -- aplicada pelo loader. revisado_em IS NOT NULL == linha revisada == TRAVADA:
+    -- o loader nunca a sobrescreve com a extração automática do parser (a revisão
+    -- do arquivo, essa sim, vence e re-carimba). Questão flagueada ainda sem
+    -- revisão entra "pendente" (incluida_corpus=false, motivo "pendente de
+    -- revisão manual") — fica fora do benchmark até conferência humana.
+    revisar_manual  boolean  NOT NULL DEFAULT false,
+    motivo_revisao  text,
+    revisado_em     timestamptz,
+    revisado_por    text,
+    CHECK (incluida_corpus OR motivo_exclusao IS NOT NULL),
+    CHECK (revisado_em IS NOT NULL OR revisado_por IS NULL)
 );
 -- Número é único na prova; itens de LE (inglês/espanhol) compartilham número.
 CREATE UNIQUE INDEX questao_prova_numero_lingua_uniq
@@ -199,11 +219,32 @@ SELECT q.id           AS questao_id,
        q.numero,
        q.lingua,
        q.anulada,
-       q.incluida_corpus
+       q.incluida_corpus,
+       q.revisar_manual,
+       q.revisado_em,
+       (q.revisado_em IS NOT NULL) AS revisada
 FROM   questao q
 JOIN   prova  p ON p.id = q.prova_id
 JOIN   edicao e ON e.id = p.edicao_id
 JOIN   area   a ON a.id = p.area_id;
+
+-- Fila de revisão manual: itens flagueados pelo parser e ainda não revisados.
+-- É por aqui que o revisor descobre o que falta corrigir em data/revisoes/.
+CREATE VIEW vw_revisao_pendente AS
+SELECT q.id        AS questao_id,
+       e.ano,
+       e.aplicacao,
+       a.codigo     AS area,
+       q.numero,
+       q.lingua,
+       q.motivo_revisao,
+       q.enunciado
+FROM   questao q
+JOIN   prova  p ON p.id = q.prova_id
+JOIN   edicao e ON e.id = p.edicao_id
+JOIN   area   a ON a.id = p.area_id
+WHERE  q.revisar_manual AND q.revisado_em IS NULL
+ORDER  BY e.ano, a.codigo, q.numero;
 
 -- Resposta já avaliada (acerto = letra_escolhida × gabarito).
 -- COALESCE para false: quando o modelo não dá alternativa válida (letra_escolhida
