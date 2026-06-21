@@ -72,6 +72,15 @@ BANDA_RODAPE = 742.0         # y acima disto é rodapé (numeração/área corre
 # (2025 codifica figuras como raster; 2015 como vetor — ver constantes VEC abaixo.)
 IMG_FIG_ALTURA_MIN = 95.0    # pt — altura mínima para contar como figura raster
 IMG_FIG_AREA_MIN = 10000.0   # pt² — área mínima para contar como figura raster
+# Questão que NÃO rendeu 5 alternativas textuais mas tem figura na sua região é
+# visual: ou as alternativas são imagens (várias imagens pequenas empilhadas),
+# ou o enunciado depende de uma figura (que também atrapalhou a extração). A
+# fração achatada é texto (sem figura), então segue recuperável. O guard das "5
+# alternativas" é o que torna seguro relaxar aqui — questões íntegras (tabela/
+# moldura no corpo, mas 5 alternativas boas) ficam de fora. Imagem "de
+# alternativa" é menor que uma figura de enunciado — daí um limiar próprio.
+IMG_ALT_AREA_MIN = 3000.0    # pt² — área mínima p/ contar como imagem de alternativa
+IMG_ALT_QTD_MIN = 3          # nº mínimo de imagens p/ "alternativas em imagem"
 # Figuras vetoriais (gráficos/desenhos em traço, comuns nas provas até ~2019):
 # uma figura tem ao menos um traço grande (caixa de eixos/contorno) e muitos
 # segmentos; ruído (grades, barras de fração) tem só traços minúsculos.
@@ -399,20 +408,27 @@ def _questao_em(regs: list, pos: tuple):
 def marcar_figuras(doc: fitz.Document, questoes: list) -> None:
     """Marca tem_imagem nas questões cuja região contém uma FIGURA.
 
-    Cobre os dois modos de codificação observados: raster (≈2025) e vetor (≈2015).
-    Cada elemento é atribuído à questão cuja faixa (do marcador ao próximo) o
-    contém, na ordem de leitura (página, coluna, y).
+    Duas situações, ambas nos dois modos de codificação (raster ≈2025, vetor
+    ≈2015), atribuindo cada elemento à questão cuja faixa o contém na ordem de
+    leitura (página, coluna, y):
+      1. FIGURA NO ENUNCIADO — bloco raster alto/grande ou traço vetorial grande
+         e com muitos segmentos. Vale para qualquer questão.
+      2. ALTERNATIVAS EM IMAGEM / ENUNCIADO COM FIGURA — questão que NÃO rendeu
+         5 alternativas textuais e cuja região tem figura (≥3 imagens pequenas,
+         ou figura vetorial). Limiar relaxado, seguro só porque o guard das "5
+         alternativas" exclui questões íntegras com tabela/moldura no corpo.
     """
     if not questoes:
         return
     regs = _regioes(questoes)
-    vec_maior: dict = defaultdict(float)
-    vec_qtd: dict = defaultdict(int)
+    vec_maior: dict = defaultdict(float)          # maior traço por questão
+    vec_qtd: dict = defaultdict(int)              # nº de segmentos por questão
+    raster_alt: dict = defaultdict(int)           # imagens "de alternativa" por questão
     for pno in range(doc.page_count):
         pg = doc[pno]
         W, H = pg.rect.width, pg.rect.height
         pagina = pno + 1
-        # --- raster: figura = bloco alto e grande (não faixa de fórmula) ---
+        # --- raster ---
         vistos = set()
         for img in pg.get_images(full=True):
             xref = img[0]
@@ -420,15 +436,18 @@ def marcar_figuras(doc: fitz.Document, questoes: list) -> None:
                 continue
             vistos.add(xref)
             for r in pg.get_image_rects(xref):
-                if r.height < IMG_FIG_ALTURA_MIN or r.width * r.height < IMG_FIG_AREA_MIN:
-                    continue        # faixa baixa = fórmula inline, não figura
                 yc = (r.y0 + r.y1) / 2
                 if yc < BANDA_TOPO or yc > BANDA_RODAPE:
                     continue
                 q = _questao_em(regs, (pagina, _coluna(r.x0, W), yc))
-                if q is not None:
-                    q.tem_imagem = True
-        # --- vetor: acumula maior traço e nº de segmentos por questão ---
+                if q is None:
+                    continue
+                area = r.width * r.height
+                if r.height >= IMG_FIG_ALTURA_MIN and area >= IMG_FIG_AREA_MIN:
+                    q.tem_imagem = True          # figura grande no enunciado
+                elif area >= IMG_ALT_AREA_MIN:
+                    raster_alt[id(q)] += 1       # imagem do tamanho de alternativa
+        # --- vetor: maior traço e nº de segmentos por questão ---
         for d in pg.get_drawings():
             r = d["rect"]
             if r.width <= 0 or r.height <= 0:
@@ -448,8 +467,15 @@ def marcar_figuras(doc: fitz.Document, questoes: list) -> None:
                 vec_qtd[id(q)] += 1
                 vec_maior[id(q)] = max(vec_maior[id(q)], area)
     for q in questoes:
+        # 1. figura vetorial grande no enunciado (regra existente)
         if vec_maior[id(q)] >= VEC_FIG_MAIOR_MIN and vec_qtd[id(q)] >= VEC_FIG_SEG_MIN:
             q.tem_imagem = True
+        # 2. extração não rendeu 5 alternativas textuais E há figura na região
+        if not q.tem_imagem and _n_alts_preenchidas(q) < 5:
+            if (raster_alt[id(q)] >= IMG_ALT_QTD_MIN
+                    or vec_maior[id(q)] >= VEC_FIG_MAIOR_MIN
+                    or vec_qtd[id(q)] >= VEC_FIG_SEG_MIN):
+                q.tem_imagem = True
 
 
 # --- Gabarito ----------------------------------------------------------------
