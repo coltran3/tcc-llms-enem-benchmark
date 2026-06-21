@@ -102,6 +102,12 @@ RANGE_RE = re.compile(r"(?i)quest[õo]es\s+de\s+(\d{1,3})\s+a\s+(\d{1,3})")
 # para não casar prosa de instrução ("ATENÇÃO: as questões de 91 a 95 são…").
 HEADER_RANGE_RE = re.compile(
     r"(?i)^\s*quest[õo]es\s+de\s+\d{1,3}\s+a\s+\d{1,3}\s*(?:\(op[çc][ãa]o[^)]*\))?\s*$")
+# Cabeçalho de TEXTO-BASE compartilhado por várias questões: "Texto para as
+# Questões de X a Y." O texto que segue (até o 1º marcador "Questão X") serve a
+# todo o intervalo e não se repete por item; é capturado e repetido em cada
+# questão de [X, Y] para que nenhuma fique incompleta.
+TEXTO_BASE_RE = re.compile(
+    r"(?i)^\s*textos?\s+para\s+(?:as?\s+)?quest[õo]es\s+de\s+(\d{1,3})\s+a\s+(\d{1,3})\b")
 OPCAO_RE = re.compile(r"(?i)\(op[çc][ãa]o\s+(ingl[êe]s|espanhol)\)")
 COR_RE = re.compile(r"(?i)\b(" + "|".join(CORES) + r")\b")  # CORES compartilhada com download_provas
 BARCODE_RE = re.compile(r"^\*[0-9A-Z]+\*$")
@@ -270,12 +276,18 @@ def segmentar(linhas: list, faixas: list, le_faixa: Optional[tuple]) -> list:
     """Quebra o fluxo de linhas em questões pelos marcadores "Questão NN".
 
     Mantém o contexto de língua dos subcabeçalhos "(opção …)" e o aplica só aos
-    itens dentro da faixa de LE (os demais ficam com lingua=None).
+    itens dentro da faixa de LE (os demais ficam com lingua=None). Blocos de
+    TEXTO-BASE ("Texto para as Questões de X a Y") são capturados à parte e
+    repetidos no enunciado de cada questão do intervalo (senão Q-X..Y, que só
+    trazem o comando, ficariam incompletas — sem o texto que devem interpretar).
     """
     questoes: list = []
     atual: Optional[Questao] = None
     corpo: list = []
     ctx_lingua: Optional[str] = None
+    bases: dict = {}                 # (lo, hi) -> texto-base já limpo
+    cap_base: Optional[tuple] = None  # intervalo do texto-base sendo capturado
+    base_buf: list = []
 
     def fechar():
         nonlocal atual, corpo
@@ -296,17 +308,32 @@ def segmentar(linhas: list, faixas: list, le_faixa: Optional[tuple]) -> list:
             chave = "ingles" if op.group(1).lower().startswith("ingl") else "espanhol"
             ctx_lingua = chave
             continue
+        mb = TEXTO_BASE_RE.match(ln.texto.strip())
+        if mb:                       # início de um bloco de texto-base
+            fechar()                 # o texto-base não pertence à questão anterior
+            cap_base = (int(mb.group(1)), int(mb.group(2)))
+            base_buf = []
+            continue
         m = MARCADOR_RE.match(ln.texto.strip())
         if m:
             numero = int(m.group(1))
             area = _area_do_numero(numero, faixas)
             if area is None:        # marcador fora das faixas conhecidas -> ignora
                 continue
+            if cap_base is not None:  # 1º item após o texto-base encerra a captura
+                bases[cap_base] = _limpar(" ".join(base_buf))
+                cap_base, base_buf = None, []
             fechar()
             lingua = ctx_lingua if em_le(numero) else None
             atual = Questao(numero=numero, lingua=lingua, enunciado="",
                             alternativas={}, area_codigo=area, paginas=[],
                             _ordem_inicio=ln.ordem)
+            continue
+        if cap_base is not None:     # acumulando o corpo do texto-base
+            t = ln.texto.strip()
+            if _eh_ruido(t, ln.y0) or re.fullmatch(r"\d{1,3}", t):
+                continue             # ruído ou número de linha na margem do texto
+            base_buf.append(t)
             continue
         if atual is None:
             continue
@@ -314,6 +341,12 @@ def segmentar(linhas: list, faixas: list, le_faixa: Optional[tuple]) -> list:
             continue
         corpo.append(ln)
     fechar()
+    if cap_base is not None:         # texto-base sem questão seguinte (defensivo)
+        bases[cap_base] = _limpar(" ".join(base_buf))
+    for q in questoes:               # repete o texto-base em cada questão do intervalo
+        base = next((t for (lo, hi), t in bases.items() if lo <= q.numero <= hi), None)
+        if base:
+            q.enunciado = f"{base}\n\n{q.enunciado}".strip() if q.enunciado else base
     return questoes
 
 
