@@ -1,45 +1,23 @@
 #!/usr/bin/env python3
 """
-Parsing das provas e gabaritos do ENEM (PDF -> JSON estruturado).
+Etapa 2 da POC: extrai questões (enunciado, alternativas A–E, gabarito) dos PDFs.
 
-Segunda etapa da POC: lê os PDFs baixados por ``download_provas.py`` e extrai,
-para cada questão, o enunciado, as alternativas A–E e a resposta oficial do
-gabarito. Este módulo é uma BIBLIOTECA: ``processar_grupo`` devolve as questões
-em memória (um dict por prova, edição × área) e quem grava no banco é
-``carregar_bd.py``, que consome essas estruturas direto — NÃO há JSON
-intermediário em disco. O CLI aqui só parseia e reporta; ``--dump-json DIR``
-escreve os dicts em arquivo apenas para depuração.
+Este módulo é uma BIBLIOTECA: ``processar_grupo``/``gerar_saidas`` devolvem as
+questões em memória (um dict por edição × área) e ``carregar_bd.py`` as consome
+direto — não há JSON intermediário em disco. O CLI só parseia e reporta;
+``--dump-json DIR`` grava os dicts apenas para depuração.
 
-Decisões de corpus (ver memória do projeto)
--------------------------------------------
-Separa-se EXTRAÇÃO (fiel: todas as questões) de SELEÇÃO (política do corpus,
-gravada como flag reversível, espelhando ``incluida_corpus``/``motivo_exclusao``
-do schema):
-  * Questões que dependem de imagem -> incluida_corpus=False
-    (motivo "depende de elemento visual"). Detecção pela geometria do PDF.
-  * Itens de Língua Estrangeira (LC): mantém-se uma língua (--lingua, padrão
-    inglês); a outra entra com incluida_corpus=False.
+Princípios (detalhes em docs/architecture.md, ADR-003):
+  * EXTRAÇÃO fiel (todas as questões) × SELEÇÃO de corpus (flag reversível
+    incluida_corpus/motivo_exclusao): exclui questões visuais, língua não
+    escolhida, anuladas e extração incompleta — sem descartar o registro.
+  * Área, faixa de numeração e língua vêm do CABEÇALHO do PDF, não do manifesto
+    (que fixa dia->área pelo layout pós-2017, incorreto para edições antigas).
 
-Por que derivar metadados do PDF e não do manifesto
----------------------------------------------------
-O ``manifest.json`` fixa dia->área e cor pelo layout pós-2017, o que é incorreto
-para edições antigas (ex.: 2015 D1 = CH+CN, não LC+CH) e para cadernos que não
-são azuis. Logo, **área, faixa de numeração e língua são derivadas do cabeçalho
-do próprio PDF**; o manifesto só fornece ano/dia/aplicação e localiza arquivos.
-Divergências viram avisos.
+Estrutura dos PDFs (verificada em 2015 e 2025): prova em 2 colunas, marcador
+"Questão NN"; gabarito linear "nº/letra" (LE traz inglês+espanhol por número).
 
-Estrutura dos PDFs (verificada em 2015 e 2025)
----------------------------------------------
-  * Prova: 2 colunas (largura ~567pt, divisor x≈283). Ordem de leitura por
-    coluna (esquerda inteira, depois direita). Marcador de item: "Questão NN"
-    (2025) / "QUESTÃO NN" (2015). Alternativas: "A\\t...", continuação indentada.
-    Subcabeçalho "(opção inglês)"/"(opção espanhol)" identifica a língua dos
-    itens de LE; numeração contínua por dia (não reinicia por área).
-  * Gabarito: 1 página, texto linear "QUESTÃO/GABARITO/nº/letra"; em LC há
-    colunas INGLÊS e ESPANHOL para os itens de LE (duas respostas por número).
-
-Uso
----
+Uso:
     python scripts/parse_provas.py                 # parseia tudo e reporta stats
     python scripts/parse_provas.py --lingua espanhol
     python scripts/parse_provas.py --only 2025     # só um ano
@@ -71,24 +49,19 @@ LOG = logging.getLogger("parse_provas")
 COLUNA_DIVISOR_FRAC = 0.5      # fração da largura que separa as 2 colunas
 BANDA_TOPO = 115.0            # y abaixo disto é cabeçalho (logo/título/barcode)
 BANDA_RODAPE = 742.0         # y acima disto é rodapé (numeração/área corrente)
-# Distinguir FIGURA (gráfico/foto/desenho — exclui a questão) de FÓRMULA inline
-# renderizada como imagem (faixa baixa, da altura de uma linha — NÃO é figura).
-# Figuras reais têm altura >= ~95pt; fórmulas/equações ficam abaixo disso.
-# (2025 codifica figuras como raster; 2015 como vetor — ver constantes VEC abaixo.)
+# Limiares de detecção de FIGURA (que exclui a questão do corpus) vs. fórmula
+# inline renderizada como imagem. 2025 codifica figuras como raster, 2015 como
+# vetor — daí dois conjuntos de constantes. Calibração detalhada em
+# docs/architecture.md (ADR-003).
 IMG_FIG_ALTURA_MIN = 95.0    # pt — altura mínima para contar como figura raster
 IMG_FIG_AREA_MIN = 10000.0   # pt² — área mínima para contar como figura raster
-# Questão que NÃO rendeu 5 alternativas textuais mas tem figura na sua região é
-# visual: ou as alternativas são imagens (várias imagens pequenas empilhadas),
-# ou o enunciado depende de uma figura (que também atrapalhou a extração). A
-# fração achatada é texto (sem figura), então segue recuperável. O guard das "5
-# alternativas" é o que torna seguro relaxar aqui — questões íntegras (tabela/
-# moldura no corpo, mas 5 alternativas boas) ficam de fora. Imagem "de
-# alternativa" é menor que uma figura de enunciado — daí um limiar próprio.
+# "Alternativas em imagem": questão sem 5 alternativas textuais E com figura na
+# região. Limiar próprio (imagem de alternativa é menor que figura de enunciado),
+# seguro porque o guard das "5 alternativas" preserva questões íntegras.
 IMG_ALT_AREA_MIN = 3000.0    # pt² — área mínima p/ contar como imagem de alternativa
 IMG_ALT_QTD_MIN = 3          # nº mínimo de imagens p/ "alternativas em imagem"
-# Figuras vetoriais (gráficos/desenhos em traço, comuns nas provas até ~2019):
-# uma figura tem ao menos um traço grande (caixa de eixos/contorno) e muitos
-# segmentos; ruído (grades, barras de fração) tem só traços minúsculos.
+# Figura vetorial: ao menos um traço grande (caixa/contorno) e muitos segmentos;
+# ruído (grades, barras de fração) tem só traços minúsculos.
 VEC_SEG_AREA_MIN = 50.0      # pt² — ignora segmentos/pontos triviais
 VEC_FIG_MAIOR_MIN = 6000.0   # pt² — maior traço da região p/ contar como figura
 VEC_FIG_SEG_MIN = 8          # nº mínimo de segmentos não-triviais na região
@@ -116,10 +89,9 @@ RANGE_RE = re.compile(r"(?i)quest[õo]es\s+de\s+(\d{1,3})\s+a\s+(\d{1,3})")
 # para não casar prosa de instrução ("ATENÇÃO: as questões de 91 a 95 são…").
 HEADER_RANGE_RE = re.compile(
     r"(?i)^\s*quest[õo]es\s+de\s+\d{1,3}\s+a\s+\d{1,3}\s*(?:\(op[çc][ãa]o[^)]*\))?\s*$")
-# Cabeçalho de TEXTO-BASE compartilhado por várias questões: "Texto para as
-# Questões de X a Y." O texto que segue (até o 1º marcador "Questão X") serve a
-# todo o intervalo e não se repete por item; é capturado e repetido em cada
-# questão de [X, Y] para que nenhuma fique incompleta.
+# Cabeçalho de TEXTO-BASE compartilhado ("Texto para as Questões de X a Y"): o
+# texto que segue serve a todo o intervalo e é repetido em cada questão de [X,Y]
+# para nenhuma ficar incompleta.
 TEXTO_BASE_RE = re.compile(
     r"(?i)^\s*textos?\s+para\s+(?:as?\s+)?quest[õo]es\s+de\s+(\d{1,3})\s+a\s+(\d{1,3})\b")
 OPCAO_RE = re.compile(r"(?i)\(op[çc][ãa]o\s+(ingl[êe]s|espanhol)\)")
@@ -185,11 +157,9 @@ def _normalizar(s: str) -> str:
 
 
 def _coluna(x0: float, largura: float) -> int:
-    """Coluna pela BORDA ESQUERDA, não pelo centro: linhas de largura cheia
-    (passagens de leitura, x0 pequeno) e elementos centralizados ficam na coluna
-    esquerda; só conteúdo que começa após o divisor (x0≈286) vai para a direita.
-    Classificar pelo centro jogaria linhas largas para a direita e embaralharia
-    a ordem de leitura."""
+    """Coluna pela BORDA ESQUERDA (não pelo centro): linhas de largura cheia e
+    elementos centralizados ficam na esquerda; só o que começa após o divisor vai
+    para a direita. Classificar pelo centro embaralharia a ordem de leitura."""
     return 0 if x0 < largura * COLUNA_DIVISOR_FRAC else 1
 
 
@@ -289,11 +259,9 @@ def _area_do_numero(numero: int, faixas: list) -> Optional[str]:
 def segmentar(linhas: list, faixas: list, le_faixa: Optional[tuple]) -> list:
     """Quebra o fluxo de linhas em questões pelos marcadores "Questão NN".
 
-    Mantém o contexto de língua dos subcabeçalhos "(opção …)" e o aplica só aos
-    itens dentro da faixa de LE (os demais ficam com lingua=None). Blocos de
-    TEXTO-BASE ("Texto para as Questões de X a Y") são capturados à parte e
-    repetidos no enunciado de cada questão do intervalo (senão Q-X..Y, que só
-    trazem o comando, ficariam incompletas — sem o texto que devem interpretar).
+    Aplica o contexto de língua ("(opção …)") só aos itens da faixa de LE; blocos
+    de texto-base são capturados à parte e repetidos no enunciado de cada questão
+    do intervalo (senão as que só trazem o comando ficariam incompletas).
     """
     questoes: list = []
     atual: Optional[Questao] = None
@@ -411,17 +379,12 @@ def _questao_em(regs: list, pos: tuple):
 
 
 def marcar_figuras(doc: fitz.Document, questoes: list) -> None:
-    """Marca tem_imagem nas questões cuja região contém uma FIGURA.
-
-    Duas situações, ambas nos dois modos de codificação (raster ≈2025, vetor
-    ≈2015), atribuindo cada elemento à questão cuja faixa o contém na ordem de
-    leitura (página, coluna, y):
-      1. FIGURA NO ENUNCIADO — bloco raster alto/grande ou traço vetorial grande
-         e com muitos segmentos. Vale para qualquer questão.
-      2. ALTERNATIVAS EM IMAGEM / ENUNCIADO COM FIGURA — questão que NÃO rendeu
-         5 alternativas textuais e cuja região tem figura (≥3 imagens pequenas,
-         ou figura vetorial). Limiar relaxado, seguro só porque o guard das "5
-         alternativas" exclui questões íntegras com tabela/moldura no corpo.
+    """Marca tem_imagem nas questões cuja região contém uma FIGURA, em raster
+    (≈2025) e vetor (≈2015), atribuindo cada elemento à questão pela ordem de
+    leitura (página, coluna, y). Dois casos:
+      1. Figura no enunciado — raster alto/grande ou traço vetorial grande.
+      2. Alternativas em imagem — questão sem 5 alternativas textuais com figura
+         na região (limiar relaxado, seguro pelo guard das "5 alternativas").
     """
     if not questoes:
         return
@@ -729,11 +692,8 @@ def montar_saida(g: Grupo, area: str, cor: Optional[str],
 
 def gerar_saidas(raw: Path, lingua_corpus: str,
                  only: Optional[Iterable[int]] = None) -> Iterable[dict]:
-    """Itera as saídas (uma por edição × área) parseadas dos PDFs, EM MEMÓRIA.
-
-    Interface usada por ``carregar_bd.py`` para gravar direto no banco sem passar
-    por um JSON intermediário em disco. Lê o manifesto, agrupa por dia e delega a
-    ``processar_grupo``. Deixa exceções propagarem (o loader quer falhar alto)."""
+    """Itera as saídas (uma por edição × área) EM MEMÓRIA — interface consumida
+    por ``carregar_bd.py``. Deixa exceções propagarem (o loader quer falhar alto)."""
     manifesto = carregar_manifesto(raw / "manifest.json")
     grupos = agrupar_por_dia(manifesto)
     if only:

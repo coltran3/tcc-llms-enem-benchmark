@@ -1,40 +1,19 @@
 #!/usr/bin/env python3
 """
-Carga das provas parseadas no banco (questões + alternativas + gabarito + área).
+Etapa 3 da POC: persiste no Postgres as questões parseadas em memória por
+``parse_provas`` (não há JSON intermediário em disco).
 
-Terceira etapa da POC. Consome ``parse_provas`` como BIBLIOTECA: parseia os PDFs
-em memória (via ``gerar_saidas``) e grava direto no Postgres — não há JSON
-intermediário em ``data/processed/``. A única entrada versionada além dos PDFs
-(pinados por sha256 no manifest) e do código é ``data/revisoes/revisoes.json``.
+O BD é uma FUNÇÃO PURA de (PDFs pinados por sha256, código do parser,
+revisoes.json). A carga é IDEMPOTENTE e terminal: rodar N vezes converge no
+mesmo estado. Precedência por questão e reprodutibilidade em docs/architecture.md
+(ADR-004); resumo:
+  1. tem revisão em revisoes.json -> grava o revisado (vence) e carimba revisado_em;
+  2. sem revisão e não flagueada  -> grava o parser, mas nunca sobre linha revisada;
+  3. sem revisão e flagueada      -> entra PENDENTE (fora do benchmark até revisar).
 
-Reprodutibilidade
------------------
-O BD é uma FUNÇÃO PURA de (PDFs, código do parser, revisões). Esta etapa é
-IDEMPOTENTE e terminal: rodar N vezes converge no mesmo estado. O caminho
-canônico de rebuild do zero é uma transação só::
-
-    python scripts/carregar_bd.py --recriar-schema
-
-(que reaplica ``db/schema.sql`` e recarrega). Sem ``--recriar-schema`` faz uma
-carga incremental sobre o BD existente.
-
-Fluxo de revisão manual (precedência por questão, chave = prova+número+língua)
-------------------------------------------------------------------------------
-1. TEM revisão em revisoes.json  -> grava o conteúdo revisado (vence sobre tudo)
-   e carimba revisado_em/revisado_por do arquivo. É a fonte de verdade da
-   revisão; editar o arquivo + recarregar ATUALIZA a linha (não precisa wipar).
-2. SEM revisão, NÃO flagueada     -> grava a extração automática do parser,
-   EXCETO se a linha no BD já está revisada (revisado_em != NULL) -> não toca
-   (a edição humana sempre vence o parser; requisito de "não sobrescrever").
-3. SEM revisão, flagueada (revisar_manual=true) -> entra PENDENTE
-   (incluida_corpus=false, motivo "pendente de revisão manual") e AVISA. Fica
-   fora do benchmark até conferência humana — não se contamina o resultado com
-   artefato de extração. Quando a revisão chega (caso 1), vira incluída.
-
-Uso
----
+Uso:
     python scripts/carregar_bd.py                      # carga incremental
-    python scripts/carregar_bd.py --recriar-schema     # rebuild do zero
+    python scripts/carregar_bd.py --recriar-schema     # rebuild do zero (1 transação)
     python scripts/carregar_bd.py --only 2025
     DATABASE_URL=postgresql://... python scripts/carregar_bd.py
 """
@@ -177,9 +156,8 @@ def carregar_questao(cur, prova_id: int, q: dict, rev: Optional[dict], fonte_gab
     base = dict(prova_id=prova_id, numero=q["numero"], lingua=q["lingua"])
 
     if rev is not None:
-        # 1. revisão vence sobre tudo (inclusive sobre uma linha já revisada) e
-        #    re-carimba revisado_em do arquivo — permite corrigir uma revisão sem
-        #    wipar o banco. Campos ausentes na revisão são herdados do parser.
+        # 1. revisão vence sobre tudo e re-carimba revisado_em; campos ausentes
+        #    na revisão são herdados do parser.
         incluida = rev.get("incluida_corpus", True)
         motivo_exc = rev.get("motivo_exclusao") if not incluida else None
         if not incluida and motivo_exc is None:

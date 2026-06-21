@@ -1,43 +1,16 @@
 #!/usr/bin/env python3
 """
-Download das provas e gabaritos do ENEM em PDF (fonte: INEP).
+Etapa 1 da POC: baixa os PDFs oficiais do INEP (provas + gabaritos) e registra
+cada um com sha256 num manifest.json versionado.
 
-Etapa inicial da POC do benchmark de LLMs no ENEM: baixa os PDFs oficiais do
-INEP que servirão de fonte para a extração das questões (tabelas `prova`,
-`questao`, `gabarito` do schema).
+Resolução de URL em cascata (resolver_url): override explícito > fórmula da época
+> erro. Padroniza o caderno AZUL (CD1 no dia 1, CD7 no dia 2). Prova e gabarito
+de um dia têm de ser do mesmo caderno, senão as respostas não batem.
 
-Estrutura dos PDFs do INEP
---------------------------
-Cada exame regular tem dois dias de aplicação; cada dia é um PDF cobrindo DUAS
-áreas da Matriz de Referência. A ordem das áreas por dia MUDOU em 2017 (o exame
-passou a ser aplicado em dois domingos):
-    até 2016:  D1 (sábado)  = CH + CN ;            D2 (domingo) = LC + MT [+ Redação]
-    2017+   :  D1 (domingo) = LC + CH [+ Redação]; D2 (domingo) = CN + MT
-Ver `EPOCAS_DIA_AREAS` / `areas_do_dia()`.
+Decisões de design (URL, cadernos, manifesto) detalhadas em docs/architecture.md
+(ADR-001, ADR-002).
 
-Padronizamos o caderno AZUL nos dois dias: CD1 no dia 1 e CD7 no dia 2 (a cor
-NÃO segue o mesmo número entre os dias). No D2 a numeração 5-8 mapeia para
-CD5=amarelo, CD6=cinza, CD7=azul, CD8=verde (verificado nos cabeçalhos de 2015 e
-2025); o azul é o CD7. Prova e gabarito têm de ser o MESMO caderno, senão as
-respostas não batem (cadernos embaralham ordem e alternativas). A cor real de
-cada arquivo é registrada no manifesto (`caderno_cor`) e entra no nome local;
-para gabaritos antigos (override) a cor vem do nome do arquivo na própria URL.
-
-Resolução de URL (fórmula + overrides)
---------------------------------------
-A URL de cada arquivo é resolvida em cascata por `resolver_url()`:
-    1. OVERRIDES — URL explícita cadastrada em overrides_urls.json
-       (é onde vivem os arquivos sem fórmula: gabaritos <= 2019).
-    2. FÓRMULA por época:
-         ano >= 2020         -> base nova, PV e GB
-         2014 <= ano <= 2019 -> base antiga, somente PV (prova)
-    3. Caso nenhum resolva -> UrlNaoCadastrada (falha só daquele arquivo).
-
-Assim `--years` é iterável: anos novos "se montam sozinhos" pela fórmula; anos
-antigos exigem uma entrada no overrides_urls.json (uma vez por ano).
-
-Uso
----
+Uso:
     python scripts/download_provas.py                  # anos da POC (2015, 2025)
     python scripts/download_provas.py --years 2023 2024
     python scripts/download_provas.py --kinds prova    # só provas
@@ -73,19 +46,15 @@ ANOS_POC = [2015, 2025]
 # Padronizado em AZUL: CD1 no D1, CD7 no D2 (a cor não acompanha o número).
 CADERNO_POR_DIA = {1: 1, 2: 7}
 
-# Cor da capa por número de caderno, conferida nos cabeçalhos dos PDFs (2015 e
-# 2025 concordam): CD1=azul; no D2 a faixa 5-8 é amarelo/cinza/azul/verde. O azul
-# do D2 é o CD7 — assumir CD5=azul era o bug.
+# Cor da capa por nº de caderno (conferida em 2015 e 2025): no D2 a faixa 5-8 é
+# amarelo/cinza/azul/verde, logo o azul do D2 é o CD7 (não o CD5).
 COR_POR_CADERNO = {1: "azul", 5: "amarelo", 6: "cinza", 7: "azul", 8: "verde"}
 
-# CORES (importada de cores.py, compartilhada com parse_provas) — usada para
-# extrair a cor de URLs de override, cujos nomes de arquivo a trazem (ex.:
-# gabaritos <= 2019, CADERNO_7_AZUL_DOMINGO.pdf).
+# Regex p/ extrair a cor do nome de arquivo em URLs de override (gabaritos <=2019).
 _COR_RE = re.compile("(" + "|".join(CORES) + ")", re.IGNORECASE)
 
-# Áreas cobertas por (dia) conforme a época. A ordem mudou em 2017, quando o ENEM
-# passou a ser aplicado em dois domingos. Lista ordenada por ano_min decrescente:
-# usa-se o primeiro bloco cujo ano_min <= ano. Vide schema: tabela `area`.
+# Áreas por dia conforme a época (a ordem mudou em 2017). Ordenada por ano_min
+# decrescente: usa-se o primeiro bloco cujo ano_min <= ano.
 EPOCAS_DIA_AREAS = (
     (2017, {1: ["LC", "CH"], 2: ["CN", "MT"]}),
     (2009, {1: ["CH", "CN"], 2: ["LC", "MT"]}),
@@ -101,12 +70,8 @@ def areas_do_dia(ano: int, dia: int) -> list[str]:
 
 
 def cor_do_caderno(dia: int, url: str) -> str:
-    """Cor real da capa do caderno do arquivo.
-
-    Overrides (gabaritos antigos) trazem a cor no nome do arquivo da URL; quando
-    a URL não a traz (fórmula), deriva-se do número do caderno baixado no dia
-    (CD1 = azul, CD5 = amarelo).
-    """
+    """Cor real da capa: do nome do arquivo na URL (overrides) ou, se ausente,
+    derivada do número do caderno baixado no dia (COR_POR_CADERNO)."""
     m = _COR_RE.search(url.rsplit("/", 1)[-1])   # só o nome do arquivo, não o path
     if m:
         return m.group(1).lower()
@@ -119,8 +84,7 @@ DIAS = (1, 2)
 
 # --- Bases de URL no servidor download.inep.gov.br ---------------------------
 
-# Única fonte aceita: todo PDF (fórmula ou override) tem de vir daqui. Documenta
-# a intenção e impede que um override aponte acidentalmente para outra origem.
+# Allowlist: todo PDF tem de vir daqui (impede override apontar para outra origem).
 DOMINIO_PERMITIDO = "download.inep.gov.br"
 
 BASE_NOVO = "https://download.inep.gov.br/enem/provas_e_gabaritos"
@@ -165,7 +129,7 @@ class Arquivo:
     tipo: str  # 'prova' | 'gabarito'
     dia: int  # 1 | 2
     url: str
-    caderno_cor: str  # cor REAL da capa; por fórmula é o azul padrão (CD1 no D1, CD7 no D2), mas um override pode trazer outra cor (vide cor_do_caderno)
+    caderno_cor: str  # cor real da capa (azul por fórmula; override pode trazer outra)
 
     @property
     def nome_local(self) -> str:
@@ -207,11 +171,9 @@ def resolver_url(ano: int, tipo: str, dia: int, overrides: dict) -> str:
 def montar_arquivos(anos: list[int], tipos: list[str], overrides: dict) -> tuple[list[Arquivo], list[str]]:
     """Resolve todos os (ano, tipo, dia). Retorna (arquivos_ok, erros_de_url).
 
-    Quando prova e gabarito do mesmo dia são pedidos, exige que tenham a MESMA
-    cor de caderno: cadernos diferentes embaralham ordem e alternativas, então um
-    gabarito de cor distinta da prova daria respostas trocadas. Um descasamento
-    — típico de override mal cadastrado — vira erro e descarta o gabarito daquele
-    dia, em vez de passar silencioso.
+    Exige que prova e gabarito do mesmo dia tenham a MESMA cor de caderno (cores
+    diferentes embaralham ordem/alternativas); um descasamento vira erro e
+    descarta o gabarito daquele dia, em vez de passar silencioso.
     """
     arquivos: list[Arquivo] = []
     erros: list[str] = []
@@ -321,11 +283,8 @@ def carregar_manifesto(caminho: Path) -> dict:
 
 
 def escrever_json_atomico(caminho: Path, dados: dict) -> None:
-    """Grava num .tmp e renomeia — mesmo padrão atômico dos PDFs (.part + replace).
-
-    O manifesto é o artefato de reprodutibilidade; uma interrupção no meio do
-    json.dump não pode deixá-lo truncado.
-    """
+    """Grava num .tmp e renomeia (atômico): o manifesto é o artefato de
+    reprodutibilidade e não pode ficar truncado por interrupção no json.dump."""
     caminho.parent.mkdir(parents=True, exist_ok=True)
     tmp = caminho.with_suffix(caminho.suffix + ".tmp")
     try:

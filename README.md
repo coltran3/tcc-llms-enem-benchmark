@@ -1,0 +1,193 @@
+# Benchmark de LLMs no ENEM — POC
+
+Prova de conceito do pipeline que transforma as provas oficiais do ENEM (PDFs do
+INEP) num corpus de questões em PostgreSQL, base para avaliar o desempenho de
+modelos de linguagem (LLMs) no exame. Trabalho de Conclusão de Curso.
+
+O pipeline tem três etapas — **baixar → parsear → carregar** — e foi desenhado
+para ser **reprodutível**: o banco é uma função pura dos PDFs (pinados por
+sha256), do código do parser e das revisões manuais versionadas.
+
+```
+INEP (PDFs) → download_provas.py → parse_provas.py → carregar_bd.py → PostgreSQL
+                  (manifest.json)     (em memória)      (idempotente)
+```
+
+## Requisitos
+
+- Python 3.10+ (usa anotações `list[...]` / `X | None`)
+- PostgreSQL 14+ (com o cliente `psql` no PATH para `--recriar-schema`)
+- Dependências Python em `requirements.txt`: `requests`, `PyMuPDF`, `psycopg`
+
+## Setup
+
+```bash
+git clone <repo> && cd tcc-llms-enem-benchmark
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+
+# Crie o banco e aplique o schema
+createdb enem_benchmark
+psql -d enem_benchmark -f db/schema.sql
+```
+
+A conexão é configurada pela variável `DATABASE_URL` (ou pelo flag `--dsn`); o
+padrão é `dbname=enem_benchmark`.
+
+```bash
+export DATABASE_URL=postgresql://usuario:senha@localhost:5432/enem_benchmark
+```
+
+## Quick start
+
+Reconstruir o corpus dos anos da POC (2015 e 2025), do zero, em três comandos:
+
+```bash
+python scripts/download_provas.py                 # baixa PDFs + manifest.json
+python scripts/parse_provas.py                    # (opcional) confere as stats da extração
+python scripts/carregar_bd.py --recriar-schema    # reaplica o schema e carrega tudo
+```
+
+Confira o resultado:
+
+```sql
+SELECT area_codigo, count(*) FILTER (WHERE incluida_corpus) AS corpus, count(*) AS total
+FROM vw_questao GROUP BY area_codigo ORDER BY area_codigo;
+```
+
+## Uso por etapa
+
+### 1. Download — `download_provas.py`
+
+Baixa provas e gabaritos oficiais do INEP, valida (magic bytes, tamanho mínimo) e
+registra cada arquivo com sha256 em `data/raw/manifest.json`.
+
+```bash
+python scripts/download_provas.py                 # anos da POC (2015, 2025)
+python scripts/download_provas.py --years 2023 2024
+python scripts/download_provas.py --kinds prova   # só provas
+python scripts/download_provas.py --overwrite     # re-baixa o que já existe
+```
+
+As URLs são resolvidas em cascata: **override explícito** (`scripts/overrides_urls.json`,
+para anos antigos sem fórmula) **> fórmula da época > erro**. Anos ≥2020 se montam
+sozinhos pela fórmula; anos antigos exigem uma entrada no `overrides_urls.json`.
+Todo download é restrito ao domínio `download.inep.gov.br`.
+
+> Os PDFs ficam fora do git (`.gitignore`), mas são reproduzíveis pelo script. O
+> `manifest.json` é versionado — é o registro de proveniência.
+
+### 2. Parse — `parse_provas.py`
+
+Lê os PDFs e extrai, por questão, enunciado, alternativas A–E e a resposta do
+gabarito. É uma **biblioteca**: `carregar_bd.py` a consome em memória, sem JSON
+intermediário em disco. Rodar o CLI direto só reporta estatísticas.
+
+```bash
+python scripts/parse_provas.py                    # parseia tudo e reporta stats
+python scripts/parse_provas.py --only 2025        # só um ano
+python scripts/parse_provas.py --lingua espanhol  # língua mantida no corpus (LE)
+python scripts/parse_provas.py --dump-json /tmp/dbg   # (debug) grava os JSON
+```
+
+A extração é **fiel** (captura todas as questões); a inclusão no corpus é uma
+flag reversível. Saem do corpus: questões que dependem de figura, itens de língua
+estrangeira não selecionada, anuladas e extração incompleta — todas com
+`motivo_exclusao` registrado.
+
+### 3. Carga — `carregar_bd.py`
+
+Persiste tudo no Postgres de forma **idempotente** (rodar N vezes converge no
+mesmo estado) e numa única transação.
+
+```bash
+python scripts/carregar_bd.py                     # carga incremental
+python scripts/carregar_bd.py --recriar-schema    # rebuild do zero
+python scripts/carregar_bd.py --only 2025
+```
+
+## Revisão manual
+
+A extração heurística erra (frações empilhadas no PDF, texto-base ausente). As
+correções vivem em `data/revisoes/revisoes.json` — a **fonte de verdade
+versionada** do conteúdo corrigido. Precedência por questão:
+
+1. **Tem revisão no arquivo** → grava o conteúdo revisado (vence sobre tudo) e
+   carimba `revisado_em`/`revisado_por`, travando a linha.
+2. **Sem revisão, não flagueada** → grava a extração do parser, exceto se a linha
+   já estiver revisada (nunca sobrescreve edição humana).
+3. **Flagueada e ainda sem revisão** → entra **pendente** (fora do benchmark até
+   conferência humana), para não contaminar o resultado com erro de extração.
+
+Para corrigir uma questão: edite `revisoes.json` (chave `ano, aplicacao, area,
+numero, lingua`) e rode `carregar_bd.py` de novo — a linha é atualizada sem
+precisar recriar o banco. A fila do que falta revisar:
+
+```sql
+SELECT * FROM vw_revisao_pendente;
+```
+
+`revisao_grupo_a.md` é um exemplo de checklist de uma rodada de revisão.
+
+## Modelo de dados
+
+Schema em 3FN (`db/schema.sql`). Entidades principais:
+
+| Tabela | Papel |
+|---|---|
+| `area` | As 4 áreas da Matriz de Referência (LC, CH, CN, MT); unidade de particionamento |
+| `edicao` | Ano + tipo de aplicação do exame |
+| `prova` | Edição × área ("Matemática 2025"); guarda proveniência (sha256 do PDF) |
+| `questao` | Item da prova; flags de corpus e de revisão |
+| `alternativa` | As 5 opções A–E de cada questão |
+| `gabarito` | Resposta oficial (FK composta garante que a letra existe entre as alternativas) |
+| `modelo` | LLM avaliada (com identificador exato de versão) |
+| `execucao` | Tentativa de submeter uma questão a um modelo (5 por questão/modelo) |
+| `resposta` | Resposta parseada da LLM (alternativa, raciocínio, tokens, logprob) |
+| `classificacao_erro` | Taxonomia de erro (factual/lógica/semântica), com dupla anotação |
+
+Atributos derivados (ex.: `acerto`) ficam em **views**, não nas tabelas:
+`vw_questao`, `vw_revisao_pendente`, `vw_resposta_avaliada`.
+
+> As etapas de execução das LLMs (`modelo`/`execucao`/`resposta`) já estão
+> modeladas no schema, mas o código que as popula ainda não faz parte desta POC —
+> é a continuação natural do trabalho.
+
+## Estrutura do projeto
+
+```
+.
+├── scripts/
+│   ├── download_provas.py    # etapa 1: baixa PDFs + manifest
+│   ├── parse_provas.py       # etapa 2: PDF → questões (biblioteca)
+│   ├── carregar_bd.py        # etapa 3: carga idempotente no Postgres
+│   ├── cores.py              # vocabulário de cores de caderno (compartilhado)
+│   └── overrides_urls.json   # URLs explícitas (anos sem fórmula)
+├── db/
+│   └── schema.sql            # modelo relacional 3FN + views
+├── data/
+│   ├── raw/                  # PDFs (ignorados) + manifest.json (versionado)
+│   └── revisoes/revisoes.json# revisões manuais (fonte de verdade versionada)
+├── docs/
+│   ├── architecture.md       # decisões de design (ADRs) e avaliação
+│   └── code-review.md        # revisão de código
+├── revisao_grupo_a.md        # exemplo de checklist de revisão
+└── requirements.txt
+```
+
+## Reprodutibilidade
+
+O banco é uma **função pura** de três entradas, todas versionadas ou pinadas:
+
+1. **PDFs** — fixados por sha256 no `manifest.json` (troca silenciosa é detectada).
+2. **Código do parser** — versionado no git.
+3. **Revisões** — `data/revisoes/revisoes.json`, com histórico no `git log`.
+
+Logo, `carregar_bd.py --recriar-schema` reconstrói o corpus a partir das mesmas
+entradas. Decisões de arquitetura detalhadas em
+[`docs/architecture.md`](docs/architecture.md).
+
+## Documentação relacionada
+
+- [`docs/architecture.md`](docs/architecture.md) — decisões de design (ADRs).
+- [`docs/code-review.md`](docs/code-review.md) — revisão de código e pendências.

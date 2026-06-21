@@ -61,10 +61,9 @@ CREATE TABLE prova (
     id          integer  GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     edicao_id   smallint NOT NULL REFERENCES edicao(id),
     area_id     smallint NOT NULL REFERENCES area(id),
-    caderno_cor text,   -- cor do caderno-fonte (azul, amarelo, ...); define a ordenação a que questao.numero se refere
-    -- Proveniência da extração: antes vivia no JSON intermediário (data/processed/,
-    -- removido); persistida aqui para auditoria/reprodutibilidade. O sha256 fixa o
-    -- PDF-fonte exato (casado com o manifest.json), então o BD é função pura dele.
+    caderno_cor text,   -- cor do caderno-fonte; define a ordenação a que questao.numero se refere
+    -- Proveniência da extração (auditoria/reprodutibilidade): o sha256 fixa o
+    -- PDF-fonte exato casado com o manifest.json, tornando o BD função pura dele.
     prova_arquivo    text,   -- caminho do PDF de prova no manifest
     prova_sha256     text,   -- hash do PDF de prova
     gabarito_arquivo text,
@@ -91,14 +90,10 @@ CREATE TABLE questao (
     anulada         boolean  NOT NULL DEFAULT false,  -- anulada pelo INEP
     incluida_corpus boolean  NOT NULL DEFAULT true,   -- false = excluída (ex.: depende de elemento visual)
     motivo_exclusao text,
-    -- Revisão manual. O parser sinaliza extração suspeita (revisar_manual=true,
-    -- ex.: notação matemática achatada). A revisão humana — versionada em
-    -- data/revisoes/revisoes.json — carimba revisado_em/revisado_por ao ser
-    -- aplicada pelo loader. revisado_em IS NOT NULL == linha revisada == TRAVADA:
-    -- o loader nunca a sobrescreve com a extração automática do parser (a revisão
-    -- do arquivo, essa sim, vence e re-carimba). Questão flagueada ainda sem
-    -- revisão entra "pendente" (incluida_corpus=false, motivo "pendente de
-    -- revisão manual") — fica fora do benchmark até conferência humana.
+    -- Revisão manual (fluxo em docs/architecture.md, ADR-004): o parser sinaliza
+    -- extração suspeita (revisar_manual=true); a revisão humana, versionada em
+    -- data/revisoes/revisoes.json, carimba revisado_em. revisado_em IS NOT NULL ==
+    -- linha TRAVADA: o loader nunca a sobrescreve com a extração automática.
     revisar_manual  boolean  NOT NULL DEFAULT false,
     motivo_revisao  text,
     revisado_em     timestamptz,
