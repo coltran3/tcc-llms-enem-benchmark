@@ -1,0 +1,30 @@
+# Prompt — Zero-shot CoT (ENEM benchmark)
+#
+# Estrategia: zero-shot Chain-of-Thought (Kojima et al., 2022).
+# Gatilho de raciocinio fixado em portugues: "Vamos pensar passo a passo."
+# Idioma: portugues em todas as mensagens, para todos os modelos.
+#
+# Uso:
+#   - Uma sessao nova por execucao (sem historico entre chamadas).
+#   - 5 execucoes independentes por questao/modelo, temperatura padrao da API.
+#   - O parser extrai a alternativa da linha-ancora "RESPOSTA: <letra>".
+#   - Se nenhuma alternativa valida for identificada, reapresentar a questao.
+#
+# Placeholders: {ano} {area} {enunciado} {alt_a} {alt_b} {alt_c} {alt_d} {alt_e}
+
+[SYSTEM]
+Você é um estudante resolvendo uma questão de múltipla escolha do ENEM. Leia o enunciado e as alternativas e escolha a única alternativa correta.
+
+[USER]
+Questão (ENEM {ano} — {area}):
+
+{enunciado}
+
+A) {alt_a}
+B) {alt_b}
+C) {alt_c}
+D) {alt_d}
+E) {alt_e}
+
+Vamos pensar passo a passo. Ao final, escreva em uma última linha exatamente no formato:
+RESPOSTA: <letra>
