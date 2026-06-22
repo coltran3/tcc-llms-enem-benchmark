@@ -144,6 +144,20 @@ CREATE TABLE modelo (
 );
 COMMENT ON TABLE modelo IS 'LLM avaliada, com identificador exato de versão para reprodutibilidade.';
 
+-- As 6 LLMs do benchmark, semeadas aqui (como as áreas) para o schema ser
+-- autossuficiente e reprodutível. 'provedor' casa com o registro de adaptadores
+-- em scripts/provedores/registro.py; 'identificador_api' fixa a versão exata.
+-- ⚠ os ids marcados abaixo são o melhor palpite e devem ser conferidos na doc do
+-- provedor antes de rodadas reais (não afetam o --dry-run).
+INSERT INTO modelo (nome, provedor, identificador_api, expoe_logprobs,
+                    custo_entrada_por_milhao, custo_saida_por_milhao) VALUES
+    ('GPT-4o mini',      'OpenAI',      'gpt-4o-mini-2024-07-18',     true,  0.15, 0.60),
+    ('Claude Haiku 4.5', 'Anthropic',   'claude-haiku-4-5-20251001',  false, 1.00, 5.00),
+    ('Gemini 2.5 Flash', 'Google',      'gemini-2.5-flash',           false, NULL, NULL),  -- ⚠ verificar id/pin
+    ('Kimi K2',          'Moonshot AI', 'kimi-k2-0711-preview',       false, NULL, NULL),  -- ⚠ verificar versão
+    ('DeepSeek-V3 Chat', 'DeepSeek',    'deepseek-chat',              true,  NULL, NULL),  -- ⚠ 'deepseek-chat' aponta p/ V3
+    ('Sabiazinho-4',     'Maritaca AI', 'sabiazinho-4',               false, NULL, NULL);  -- ⚠ verificar id
+
 -- ----------------------------------------------------------------------------
 -- execucao  (uma "tentativa" do desenho experimental)
 -- Grão: (questao, modelo, fase, numero_execucao). 5 execuções por questão/modelo.
