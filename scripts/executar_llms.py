@@ -1,0 +1,433 @@
+#!/usr/bin/env python3
+"""
+Etapa 4 da POC: submete o corpus às LLMs e persiste as respostas.
+
+Lê do Postgres as questões do corpus (``incluida_corpus = true`` e com gabarito),
+monta o prompt zero-shot CoT (``prompts/zero_shot_cot.txt``), chama o provedor de
+cada modelo e grava ``execucao`` + ``resposta``. A extração da letra (A–E) e o
+reprompt são iguais para todo modelo — o benchmark precisa ser justo —, enquanto
+a chamada em si é delegada ao adaptador do provedor (scripts/provedores/).
+
+É IDEMPOTENTE e RESUMÍVEL: cada execução é uma linha única
+(questao, modelo, fase, numero_execucao); ``concluida`` é pulada, e o commit é por
+execução (re-rodar retoma de onde parou). Difere da transação única de
+carregar_bd de propósito: aqui o trabalho é externo, longo e custoso.
+
+Uso:
+    # POC: só o GPT-4o mini (precisa de OPENAI_API_KEY no ambiente)
+    python scripts/executar_llms.py --modelo "GPT-4o mini"
+
+    # testar todo o fluxo sem chave/custo
+    python scripts/executar_llms.py --dry-run --limit 5
+
+    # ver os modelos semeados e se cada um pode rodar
+    python scripts/executar_llms.py --listar-modelos
+"""
+from __future__ import annotations
+
+import argparse
+import logging
+import os
+import re
+import sys
+from collections import Counter
+from pathlib import Path
+from typing import Optional
+
+import psycopg
+from psycopg.rows import dict_row
+
+from provedores import (
+    ErroProvedor,
+    ProvedorLLM,
+    ProvedorNaoDisponivel,
+    RequisicaoLLM,
+    RespostaLLM,
+    motivo_indisponivel,
+    obter_provedor,
+)
+
+LOG = logging.getLogger("executar_llms")
+
+LETRAS = ("A", "B", "C", "D", "E")
+
+# Instrução enviada num reprompt, quando a resposta não trouxe letra válida.
+INSTRUCAO_REPROMPT = (
+    "Sua resposta não terminou no formato pedido. Responda escolhendo uma única "
+    "alternativa, em uma última linha, exatamente assim:\nRESPOSTA: <letra>\n"
+    "onde <letra> é uma de A, B, C, D ou E."
+)
+
+
+# --- Provedor falso (--dry-run): exercita o fluxo sem chave nem custo ---------
+
+
+class ProvedorFalso(ProvedorLLM):
+    """Devolve sempre uma CoT curta terminando em ``RESPOSTA: A``."""
+
+    nome = "falso (dry-run)"
+
+    def responder(self, req: RequisicaoLLM) -> RespostaLLM:
+        texto = (
+            "Vamos pensar passo a passo. (resposta simulada — dry-run, "
+            "nenhuma API foi chamada.)\nRESPOSTA: A"
+        )
+        return RespostaLLM(texto=texto, tokens_entrada=0, tokens_saida=0)
+
+
+# --- Extração da letra (parser, função pura e testável) ----------------------
+
+_ANCORA = re.compile(r"RESPOSTA\s*:?\s*\(?\s*([A-E])\b", re.IGNORECASE)
+_ALTERNATIVA = re.compile(r"ALTERNATIVA\s*:?\s*\(?\s*([A-E])\b", re.IGNORECASE)
+_LETRA_ISOLADA = re.compile(r"^\(?\s*([A-E])\s*\)?[.)]?\s*$", re.IGNORECASE)
+
+
+def extrair_letra(texto: str) -> tuple[Optional[str], str]:
+    """Extrai a alternativa (A–E) da saída do modelo.
+
+    Devolve ``(letra | None, cadeia_raciocinio)``. Ancorado em ``RESPOSTA: <letra>``
+    (formato do prompt), com fallbacks tolerantes: ``ALTERNATIVA X`` e uma última
+    linha contendo só a letra. A cadeia de raciocínio é o texto antes da âncora.
+    """
+    if not texto:
+        return None, ""
+    for padrao in (_ANCORA, _ALTERNATIVA):
+        achados = list(padrao.finditer(texto))
+        if achados:
+            m = achados[-1]  # a última ocorrência é a resposta final
+            return m.group(1).upper(), texto[: m.start()].strip()
+    linhas = [l for l in texto.splitlines() if l.strip()]
+    if linhas:
+        m = _LETRA_ISOLADA.match(linhas[-1].strip())
+        if m:
+            return m.group(1).upper(), "\n".join(linhas[:-1]).strip()
+    return None, texto.strip()
+
+
+# --- Template do prompt ------------------------------------------------------
+
+
+def carregar_template(caminho: Path) -> tuple[str, str]:
+    """Lê prompts/zero_shot_cot.txt: ignora linhas ``#`` e separa [SYSTEM]/[USER]."""
+    sistema: list[str] = []
+    usuario: list[str] = []
+    alvo: Optional[list] = None
+    for linha in caminho.read_text(encoding="utf-8").splitlines():
+        if linha.lstrip().startswith("#"):
+            continue
+        marca = linha.strip().upper()
+        if marca == "[SYSTEM]":
+            alvo = sistema
+            continue
+        if marca == "[USER]":
+            alvo = usuario
+            continue
+        if alvo is not None:
+            alvo.append(linha)
+    sis, usr = "\n".join(sistema).strip(), "\n".join(usuario).strip()
+    if not sis or not usr:
+        raise ValueError(f"template {caminho} precisa ter as seções [SYSTEM] e [USER]")
+    return sis, usr
+
+
+def montar_mensagens(sistema_tpl: str, usuario_tpl: str, q: dict, alts: dict) -> list[dict]:
+    """Preenche os placeholders do template com a questão. Usa replace literal
+    (não str.format) porque enunciados de ENEM têm chaves { } (conjuntos, LaTeX)."""
+    usr = usuario_tpl
+    subs = {
+        "{ano}": str(q["ano"]),
+        "{area}": q["area_nome"],
+        "{enunciado}": q["enunciado"],
+        "{alt_a}": alts.get("A", ""),
+        "{alt_b}": alts.get("B", ""),
+        "{alt_c}": alts.get("C", ""),
+        "{alt_d}": alts.get("D", ""),
+        "{alt_e}": alts.get("E", ""),
+    }
+    for chave, valor in subs.items():
+        usr = usr.replace(chave, valor)
+    return [
+        {"role": "system", "content": sistema_tpl},
+        {"role": "user", "content": usr},
+    ]
+
+
+# --- Acesso ao BD ------------------------------------------------------------
+
+
+def selecionar_modelos(cur, filtros: Optional[list[str]]) -> list[dict]:
+    """Modelos do BD, opcionalmente filtrados por nome ou identificador_api
+    (case-insensitive). Levanta ValueError se algum filtro não casar."""
+    cur.execute(
+        "SELECT id, nome, provedor, identificador_api, expoe_logprobs FROM modelo "
+        "ORDER BY nome"
+    )
+    todos = cur.fetchall()
+    if not filtros:
+        return todos
+    por_chave = {}
+    for m in todos:
+        por_chave[m["nome"].lower()] = m
+        por_chave[m["identificador_api"].lower()] = m
+    escolhidos, ausentes = {}, []
+    for f in filtros:
+        m = por_chave.get(f.lower())
+        if m is None:
+            ausentes.append(f)
+        else:
+            escolhidos[m["id"]] = m
+    if ausentes:
+        disp = ", ".join(f"{m['nome']} ({m['identificador_api']})" for m in todos)
+        raise ValueError(f"modelo(s) não encontrado(s): {', '.join(ausentes)}. Disponíveis: {disp}")
+    return list(escolhidos.values())
+
+
+def carregar_corpus(cur, only: Optional[list[int]], area: Optional[str],
+                    limite: Optional[int]) -> list[dict]:
+    """Questões do corpus (incluida_corpus e com gabarito), com alternativas."""
+    sql = [
+        "SELECT q.id, e.ano, a.codigo AS area_codigo, a.nome AS area_nome,",
+        "       q.numero, q.lingua, q.enunciado",
+        "FROM   questao q",
+        "JOIN   prova  p ON p.id = q.prova_id",
+        "JOIN   edicao e ON e.id = p.edicao_id",
+        "JOIN   area   a ON a.id = p.area_id",
+        "JOIN   gabarito g ON g.questao_id = q.id",
+        "WHERE  q.incluida_corpus",
+    ]
+    params: list = []
+    if only:
+        sql.append("AND e.ano = ANY(%s)")
+        params.append(list(only))
+    if area:
+        sql.append("AND a.codigo = %s")
+        params.append(area.upper())
+    sql.append("ORDER BY e.ano, a.codigo, q.numero")
+    if limite:
+        sql.append("LIMIT %s")
+        params.append(limite)
+    cur.execute("\n".join(sql), params)
+    questoes = cur.fetchall()
+    if not questoes:
+        return []
+    ids = [q["id"] for q in questoes]
+    cur.execute(
+        "SELECT questao_id, letra, texto FROM alternativa WHERE questao_id = ANY(%s)",
+        (ids,),
+    )
+    por_questao: dict[int, dict] = {qid: {} for qid in ids}
+    for row in cur.fetchall():
+        por_questao[row["questao_id"]][row["letra"]] = row["texto"]
+    for q in questoes:
+        q["alternativas"] = por_questao.get(q["id"], {})
+    return questoes
+
+
+def garantir_execucao(cur, *, questao_id: int, modelo_id: int, fase: str,
+                      numero: int, temperatura: float) -> tuple[int, bool]:
+    """Garante a linha de execucao (idempotente). Devolve (id, ja_concluida).
+    Se já existe concluída, não toca. Se pendente/erro, reseta para reexecutar."""
+    cur.execute(
+        "SELECT id, status FROM execucao "
+        "WHERE questao_id=%s AND modelo_id=%s AND fase=%s AND numero_execucao=%s",
+        (questao_id, modelo_id, fase, numero),
+    )
+    row = cur.fetchone()
+    if row is not None:
+        if row["status"] == "concluida":
+            return row["id"], True
+        cur.execute("DELETE FROM resposta WHERE execucao_id=%s", (row["id"],))
+        cur.execute(
+            "UPDATE execucao SET status='pendente', temperatura=%s, "
+            "iniciada_em=now(), finalizada_em=NULL WHERE id=%s",
+            (temperatura, row["id"]),
+        )
+        return row["id"], False
+    cur.execute(
+        "INSERT INTO execucao (questao_id, modelo_id, fase, numero_execucao, "
+        "temperatura, status, iniciada_em) "
+        "VALUES (%s,%s,%s,%s,%s,'pendente', now()) RETURNING id",
+        (questao_id, modelo_id, fase, numero, temperatura),
+    )
+    return cur.fetchone()["id"], False
+
+
+def gravar_resposta(cur, exec_id: int, resp: RespostaLLM, letra: Optional[str],
+                    cadeia: str, num_reaps: int) -> None:
+    cur.execute(
+        "INSERT INTO resposta (execucao_id, letra_escolhida, cadeia_raciocinio, "
+        "texto_bruto, tokens_entrada, tokens_saida, logprob_escolhida, "
+        "num_reapresentacoes, respondida_em) "
+        "VALUES (%s,%s,%s,%s,%s,%s,%s,%s, now())",
+        (exec_id, letra, cadeia or None, resp.texto, resp.tokens_entrada,
+         resp.tokens_saida, resp.logprob_escolhida, num_reaps),
+    )
+    cur.execute("UPDATE execucao SET status='concluida', finalizada_em=now() WHERE id=%s",
+                (exec_id,))
+
+
+# --- Chamada com reprompt ----------------------------------------------------
+
+
+def responder_com_reprompt(provedor: ProvedorLLM, identificador_api: str,
+                           mensagens: list[dict], *, temperatura: float,
+                           pedir_logprobs: bool, max_reprompts: int,
+                           ) -> tuple[RespostaLLM, Optional[str], str, int]:
+    """Chama o provedor; se não vier letra válida, reapresenta até max_reprompts.
+    Devolve (ultima_resposta, letra, cadeia, num_reapresentacoes)."""
+    historico = list(mensagens)
+    num_reaps = 0
+    while True:
+        resp = provedor.responder(RequisicaoLLM(
+            identificador_api=identificador_api,
+            mensagens=historico,
+            temperatura=temperatura,
+            pedir_logprobs=pedir_logprobs,
+        ))
+        letra, cadeia = extrair_letra(resp.texto)
+        if letra is not None or num_reaps >= max_reprompts:
+            return resp, letra, cadeia, num_reaps
+        historico = historico + [
+            {"role": "assistant", "content": resp.texto},
+            {"role": "user", "content": INSTRUCAO_REPROMPT},
+        ]
+        num_reaps += 1
+
+
+# --- CLI ---------------------------------------------------------------------
+
+
+def parse_args(argv: Optional[list] = None) -> argparse.Namespace:
+    raiz = Path(__file__).resolve().parent.parent
+    p = argparse.ArgumentParser(
+        description="Submete o corpus às LLMs e grava as respostas (etapa 4).",
+        formatter_class=argparse.ArgumentDefaultsHelpFormatter,
+    )
+    p.add_argument("--dsn", default=os.environ.get("DATABASE_URL", "dbname=enem_benchmark"),
+                   help="conninfo/URL do Postgres (ou env DATABASE_URL)")
+    p.add_argument("--prompt", type=Path, default=raiz / "prompts" / "zero_shot_cot.txt",
+                   help="template do prompt (seções [SYSTEM]/[USER])")
+    p.add_argument("--modelo", nargs="+", metavar="NOME|ID", default=None,
+                   help="modelo(s) a rodar, por nome ou identificador_api (default: todos)")
+    p.add_argument("--listar-modelos", action="store_true",
+                   help="lista os modelos do BD (e se cada um pode rodar) e sai")
+    p.add_argument("--only", type=int, nargs="+", metavar="ANO", default=None,
+                   help="restringe a estes anos")
+    p.add_argument("--area", choices=["LC", "CH", "CN", "MT"], default=None,
+                   help="restringe a uma área")
+    p.add_argument("--execucoes", type=int, default=5, metavar="N",
+                   help="execuções independentes por questão/modelo")
+    p.add_argument("--fase", choices=["inicial", "reavaliacao"], default="inicial",
+                   help="fase do desenho experimental")
+    p.add_argument("--max-reprompts", type=int, default=2,
+                   help="reapresentações se a resposta não trouxer letra válida")
+    p.add_argument("--temperatura", type=float, default=0.0,
+                   help="temperatura enviada à API (0 = determinístico)")
+    p.add_argument("--limit", type=int, default=None, metavar="N",
+                   help="processa no máximo N questões (para testes)")
+    p.add_argument("--dry-run", action="store_true",
+                   help="usa um provedor falso (sem chave nem custo) p/ testar o fluxo")
+    return p.parse_args(argv)
+
+
+def _listar_modelos(modelos: list[dict]) -> None:
+    LOG.info("%-18s %-12s %-28s %s", "modelo", "provedor", "identificador_api", "rodável?")
+    for m in modelos:
+        motivo = motivo_indisponivel(m["provedor"])
+        estado = "sim" if motivo is None else f"não — {motivo}"
+        LOG.info("%-18s %-12s %-28s %s", m["nome"], m["provedor"], m["identificador_api"], estado)
+
+
+def main(argv: Optional[list] = None) -> int:
+    args = parse_args(argv)
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
+
+    sistema_tpl, usuario_tpl = carregar_template(args.prompt)
+
+    with psycopg.connect(args.dsn, row_factory=dict_row) as conn:
+        conn.autocommit = True  # checkpoint por execução; transações explícitas onde precisa atomicidade
+        with conn.cursor() as cur:
+            if cur.execute("SELECT to_regclass('public.modelo')").fetchone()["to_regclass"] is None:
+                LOG.error("schema não aplicado — rode carregar_bd.py --recriar-schema")
+                return 2
+
+            try:
+                modelos = selecionar_modelos(cur, args.modelo)
+            except ValueError as e:
+                LOG.error("%s", e)
+                return 2
+
+            if args.listar_modelos:
+                _listar_modelos(modelos)
+                return 0
+
+            explicito = args.modelo is not None
+            corpus = carregar_corpus(cur, args.only, args.area, args.limit)
+            if not corpus:
+                LOG.error("nenhuma questão de corpus encontrada (filtros: only=%s area=%s)",
+                          args.only, args.area)
+                return 2
+            LOG.info("corpus: %d questões | modelos: %d | execuções/questão: %d%s",
+                     len(corpus), len(modelos), args.execucoes,
+                     "  [DRY-RUN]" if args.dry_run else "")
+
+            houve_erro_fatal = False
+            for m in modelos:
+                # Resolve o provedor: no dry-run usamos o falso p/ todo modelo;
+                # senão, pulamos (com aviso) o que não pode rodar — a menos que
+                # o modelo tenha sido pedido explicitamente, aí é erro claro.
+                if args.dry_run:
+                    provedor: ProvedorLLM = ProvedorFalso()
+                else:
+                    try:
+                        provedor = obter_provedor(m["provedor"])
+                    except ProvedorNaoDisponivel as e:
+                        if explicito:
+                            LOG.error("✗ %s: %s", m["nome"], e.motivo)
+                            houve_erro_fatal = True
+                        else:
+                            LOG.warning("pulando %s — %s", m["nome"], e.motivo)
+                        continue
+
+                LOG.info("\n▶ %s (%s) via %s", m["nome"], m["identificador_api"], provedor.nome)
+                cont: Counter = Counter()
+                for q in corpus:
+                    mensagens = montar_mensagens(sistema_tpl, usuario_tpl, q, q["alternativas"])
+                    for n in range(1, args.execucoes + 1):
+                        with conn.transaction():
+                            exec_id, ja = garantir_execucao(
+                                cur, questao_id=q["id"], modelo_id=m["id"],
+                                fase=args.fase, numero=n, temperatura=args.temperatura)
+                        if ja:
+                            cont["pulada"] += 1
+                            continue
+                        try:
+                            resp, letra, cadeia, reaps = responder_com_reprompt(
+                                provedor, m["identificador_api"], mensagens,
+                                temperatura=args.temperatura,
+                                pedir_logprobs=m["expoe_logprobs"],
+                                max_reprompts=args.max_reprompts)
+                        except ErroProvedor as e:
+                            with conn.transaction():
+                                cur.execute("UPDATE execucao SET status='erro', "
+                                            "finalizada_em=now() WHERE id=%s", (exec_id,))
+                            cont["erro"] += 1
+                            LOG.warning("  erro Q%s exec %d: %s", q["numero"], n, e)
+                            continue
+                        with conn.transaction():
+                            gravar_resposta(cur, exec_id, resp, letra, cadeia, reaps)
+                        cont["concluida"] += 1
+                        if letra is None:
+                            cont["sem_letra"] += 1
+                LOG.info("  %d concluídas (%d sem letra válida), %d puladas, %d erros",
+                         cont["concluida"], cont["sem_letra"], cont["pulada"], cont["erro"])
+
+    if houve_erro_fatal:
+        return 2
+    LOG.info("\n=== fim. Prévia de acurácia: "
+             "SELECT modelo_id, AVG(acerto::int) FROM vw_resposta_avaliada GROUP BY 1; ===")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
