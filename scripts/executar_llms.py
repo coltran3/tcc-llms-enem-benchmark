@@ -326,7 +326,7 @@ def parse_args(argv: Optional[list] = None) -> argparse.Namespace:
     p.add_argument("--limit", type=int, default=None, metavar="N",
                    help="processa no máximo N questões (para testes)")
     p.add_argument("--dry-run", action="store_true",
-                   help="usa um provedor falso (sem chave nem custo) p/ testar o fluxo")
+                   help="provedor falso e SEM gravar no banco — testa o fluxo sem chave, custo nem efeito")
     return p.parse_args(argv)
 
 
@@ -394,6 +394,19 @@ def main(argv: Optional[list] = None) -> int:
                 for q in corpus:
                     mensagens = montar_mensagens(sistema_tpl, usuario_tpl, q, q["alternativas"])
                     for n in range(1, args.execucoes + 1):
+                        if args.dry_run:
+                            # dry-run NÃO grava no banco: só simula o fluxo (corpus
+                            # -> prompt -> provedor falso -> parse) e conta. Assim não
+                            # contamina o benchmark real via idempotência.
+                            _, letra, _, _ = responder_com_reprompt(
+                                provedor, m["identificador_api"], mensagens,
+                                temperatura=args.temperatura,
+                                pedir_logprobs=m["expoe_logprobs"],
+                                max_reprompts=args.max_reprompts)
+                            cont["concluida"] += 1
+                            if letra is None:
+                                cont["sem_letra"] += 1
+                            continue
                         with conn.transaction():
                             exec_id, ja = garantir_execucao(
                                 cur, questao_id=q["id"], modelo_id=m["id"],
