@@ -1,8 +1,6 @@
-"""Camada de integração com as LLMs — adaptadores de provedor.
+"""Camada de integração com as LLMs — adaptadores de provedor (ADR-006).
 
-Contrato neutro à API (base.py): o orquestrador fala em mensagens role/content e
-recebe RespostaLLM, sem saber se por trás está a OpenAI, a Anthropic ou qualquer
-outro. Para adicionar uma LLM, ver registro.py.
+Contrato neutro à API em base.py; ponto de extensão em registro.py.
 """
 from __future__ import annotations
 

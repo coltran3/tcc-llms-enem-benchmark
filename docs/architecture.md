@@ -5,8 +5,9 @@ a sustentam. Acompanha o `code-review.md`.
 
 ## Visão geral
 
-A POC é um pipeline ETL de três etapas que transforma PDFs oficiais do INEP num
-corpus de questões em Postgres, pronto para servir de base a um benchmark de LLMs.
+A POC é um pipeline de quatro etapas: as três primeiras (ETL) transformam PDFs do
+INEP num corpus de questões em Postgres; a quarta submete esse corpus às LLMs e
+grava as respostas.
 
 ```
 INEP (PDFs)                                              Postgres
@@ -20,16 +21,26 @@ download_provas.py ──► data/raw/*.pdf + manifest.json       │
                         (PDF → questões;     dicts          (upsert idempotente,
                          extração fiel +                     aplica revisões,
                          política de corpus)                 1 transação)
-                               ▲                                  ▲
-                               │                                  │
-                       data/revisoes/revisoes.json ───────────────┘
-                         (revisões manuais versionadas)
+                               ▲                                  │
+                               │                                  ▼
+                       data/revisoes/revisoes.json      [ corpus: questao /
+                         (revisões versionadas)           alternativa / gabarito ]
+                                                                  │ incluida_corpus
+                                                                  ▼
+                  prompts/zero_shot_cot.txt ─────► executar_llms.py ──► execucao /
+                                                   (monta prompt,        resposta
+                                                    extrai letra,
+                                                    reprompt; idempotente)
+                                                          │
+                                          scripts/provedores/ (adaptadores de LLM)
+                                          OpenAI-compat ×5  · Claude (adiado)
 ```
 
-Princípio central: **o banco é uma função pura de `(PDFs, código do parser,
-revisões)`**. Toda entrada é versionada ou pinada por hash, e a etapa de carga é
-idempotente e terminal. Isso torna o corpus reconstruível bit-a-bit — requisito
-de reprodutibilidade de um trabalho científico.
+Princípio central das etapas 1–3: **o corpus é uma função pura de `(PDFs, código
+do parser, revisões)`** — tudo versionado ou pinado por hash, carga idempotente e
+terminal, corpus reconstruível bit-a-bit. A etapa 4 é deliberadamente diferente:
+o trabalho é externo, longo e custoso (chamadas de API, não-determinísticas), logo
+é idempotente e **resumível por execução** em vez de transacional (ver ADR-006).
 
 ## Componentes
 
@@ -38,14 +49,33 @@ de reprodutibilidade de um trabalho científico.
 | `download_provas.py` | Resolver URLs (fórmula + overrides), baixar e validar PDFs | anos, overrides | PDFs + `manifest.json` |
 | `parse_provas.py` | Extrair questões/alternativas/gabarito; aplicar política de corpus | PDFs + manifesto | dicts em memória (1 por edição×área) |
 | `carregar_bd.py` | Persistir no Postgres com idempotência e precedência de revisão | dicts + `revisoes.json` | linhas no BD |
+| `executar_llms.py` | Submeter o corpus às LLMs; montar prompt, extrair letra, reprompt, persistir | BD (corpus) + template + chaves | `execucao` + `resposta` |
+| `scripts/provedores/` | Adaptadores de LLM sob contrato neutro à API (base/registro/openai_compat) | `RequisicaoLLM` | `RespostaLLM` |
+| `prompts/zero_shot_cot.txt` | Template do prompt (seções `[SYSTEM]`/`[USER]`) | — | texto |
 | `cores.py` | Vocabulário compartilhado de cores de caderno | — | constante `CORES` |
-| `db/schema.sql` | Modelo relacional 3FN do benchmark | — | DDL |
+| `db/schema.sql` | Modelo relacional 3FN do benchmark + seeds (áreas, modelos) | — | DDL |
 
-A fronteira mais importante é entre `parse_provas` e `carregar_bd`:
-`parse_provas` é uma **biblioteca** (`gerar_saidas` devolve estruturas em
-memória), não um produtor de arquivos. Não há JSON intermediário em disco — o
-loader consome o parser diretamente. Isso elimina uma classe inteira de bugs de
-"arquivo desatualizado em `data/processed/`".
+Duas fronteiras importam. (1) `parse_provas` é uma **biblioteca** (`gerar_saidas`
+devolve estruturas em memória): não há JSON intermediário em disco, o que elimina
+bugs de "arquivo desatualizado em `data/processed/`". (2) A fronteira
+**corpus ↔ execução** é limpa: `executar_llms.py` só lê o corpus (filtrando
+`incluida_corpus` + gabarito) e escreve `execucao`/`resposta`; não reprocessa PDF.
+
+## Como a etapa 4 acopla às partes antigas
+
+A etapa 4 foi adicionada com acoplamento mínimo — os módulos Python das etapas 1–3
+**não mudaram**. Os pontos de contato:
+
+- **`db/schema.sql`** ganhou o *seed* dos 6 modelos. O texto de `modelo.provedor`
+  é a chave que liga o BD ao `registro.py` dos adaptadores — um contrato por
+  string que precisa ser mantido em sincronia (ver riscos).
+- **`requirements.txt`** ganhou `openai`. O import é preguiçoso no adaptador, então
+  o pacote `provedores` (e o `--dry-run`) continua funcionando sem a dependência.
+- **`data/revisoes/revisoes.json`** cresceu com a triagem do corpus (exclusões e
+  confirmações manuais). Isso não é código, mas é a terceira entrada da função
+  pura — e exercita bem mais a precedência de revisão do `carregar_bd.py` (ADR-004).
+- **`incluida_corpus`** (ADR-003) virou o contrato de fronteira: é o filtro que
+  define o que a etapa 4 envia às LLMs.
 
 ---
 
@@ -282,7 +312,8 @@ caminho único pesa mais que a economia de uma camada.
 - ✅ Adicionar modelo do padrão OpenAI = 1 linha no `db/schema.sql` (seed) + 1
   entrada no `registro.py`; a Claude = +1 arquivo de adaptador.
 - ✅ Chaves só por env var (registro guarda o *nome* da env, nunca o segredo).
-- ✅ `--dry-run` (provedor falso) exercita todo o fluxo sem chave nem custo.
+- ✅ `--dry-run` (provedor falso) exercita o fluxo (corpus → prompt → parse) sem
+  chave, custo **nem escrita no banco** — não contamina o benchmark real.
 - ✅ Idempotência/retomada: cada execução é uma linha única
   `(questao, modelo, fase, numero_execucao)` com commit por execução.
 - ⚠️ `identificador_api`/`base_url` dos provedores não-OpenAI precisam ser
@@ -295,7 +326,10 @@ caminho único pesa mais que a economia de uma camada.
 | Risco | Impacto | Mitigação |
 |---|---|---|
 | Layout de PDF muda numa edição nova | Extração regride em silêncio | Golden tests por edição (ver code-review #1) |
-| Parser de gabarito por posição | Falso gabarito / questão sem resposta | Validar faixas gabarito × prova (code-review #2) |
+| Parser de gabarito por posição | Falso gabarito / questão sem resposta | Validar faixas gabarito × prova (code-review #3) |
+| **5 execuções a `temperatura=0.0`** | Execuções ~idênticas; a variância pretendida não é medida | Decidir temperatura > 0 nas múltiplas execuções ou 1 execução determinística; alinhar código/schema/prompt (code-review #2) |
+| `modelo.provedor` (seed) × chave do `registro.py` | Drift de string → falha só em runtime | `--listar-modelos`; teste que cheque todo provedor semeado (code-review #11) |
+| `logprob_escolhida` nunca preenchido | Análise pode assumir dado que não existe | Documentar coluna inativa; implementar alinhamento token↔letra (code-review #4) |
 | `scripts/` não é pacote | Quebra fora do cwd esperado | Empacotar com `pyproject.toml` |
 | `identificador_api`/`base_url` errados num provedor | Chamada falha / modelo errado | Seed conferível no schema; `--dry-run` não depende deles; `--listar-modelos` mostra o estado |
 | Classificação de erro (`classificacao_erro`) ainda não implementada | Bloco seguinte | Schema e dupla anotação já preparados |

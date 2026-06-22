@@ -1,27 +1,21 @@
 #!/usr/bin/env python3
 """
-Etapa 4 da POC: submete o corpus às LLMs e persiste as respostas.
+Etapa 4 da POC: submete o corpus às LLMs e persiste as respostas (ADR-006).
 
-Lê do Postgres as questões do corpus (``incluida_corpus = true`` e com gabarito),
-monta o prompt zero-shot CoT (``prompts/zero_shot_cot.txt``), chama o provedor de
-cada modelo e grava ``execucao`` + ``resposta``. A extração da letra (A–E) e o
-reprompt são iguais para todo modelo — o benchmark precisa ser justo —, enquanto
-a chamada em si é delegada ao adaptador do provedor (scripts/provedores/).
+Lê o corpus do Postgres (``incluida_corpus = true`` e com gabarito), monta o prompt
+zero-shot CoT (``prompts/zero_shot_cot.txt``), chama o adaptador do provedor
+(scripts/provedores/) e grava ``execucao`` + ``resposta``. A extração da letra e o
+reprompt vivem aqui, iguais para todo modelo (benchmark justo).
 
 É IDEMPOTENTE e RESUMÍVEL: cada execução é uma linha única
-(questao, modelo, fase, numero_execucao); ``concluida`` é pulada, e o commit é por
-execução (re-rodar retoma de onde parou). Difere da transação única de
-carregar_bd de propósito: aqui o trabalho é externo, longo e custoso.
+(questao, modelo, fase, numero_execucao); ``concluida`` é pulada e o commit é por
+execução. Difere da transação única do carregar_bd de propósito — o trabalho aqui
+é externo, longo e custoso.
 
 Uso:
-    # POC: só o GPT-4o mini (precisa de OPENAI_API_KEY no ambiente)
-    python scripts/executar_llms.py --modelo "GPT-4o mini"
-
-    # testar todo o fluxo sem chave/custo
-    python scripts/executar_llms.py --dry-run --limit 5
-
-    # ver os modelos semeados e se cada um pode rodar
-    python scripts/executar_llms.py --listar-modelos
+    python scripts/executar_llms.py --modelo "GPT-4o mini"   # POC (precisa OPENAI_API_KEY)
+    python scripts/executar_llms.py --dry-run --limit 5      # testa o fluxo sem chave/custo
+    python scripts/executar_llms.py --listar-modelos         # modelos do BD e se podem rodar
 """
 from __future__ import annotations
 

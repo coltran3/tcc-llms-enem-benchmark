@@ -1,16 +1,11 @@
 #!/usr/bin/env python3
-"""Contrato neutro à API para os provedores de LLM.
+"""Contrato neutro à API para os provedores de LLM (detalhes em
+docs/architecture.md, ADR-006).
 
-A abstração é proposital e minimamente acoplada: o orquestrador fala em
-mensagens ``role``/``content`` (a língua franca que tanto a API da OpenAI quanto
-a da Anthropic mapeiam sem perda) e recebe de volta uma ``RespostaLLM``. A
-extração da letra (A–E) e o reprompt vivem no orquestrador — iguais para todo
-modelo, para o benchmark ser justo — então um adaptador faz só uma coisa:
-"mensagens entram -> texto + uso saem".
-
-Adicionar um provedor novo (ex.: a Claude, único fora do padrão OpenAI) é
-escrever uma subclasse de ``ProvedorLLM`` e registrá-la em ``registro.py``.
-Nada disso toca o orquestrador.
+O orquestrador fala em mensagens ``role``/``content`` e recebe uma ``RespostaLLM``;
+um adaptador faz só "mensagens entram -> texto + uso saem". A extração da letra e o
+reprompt ficam no orquestrador (iguais para todo modelo). Provedor novo = subclasse
+de ``ProvedorLLM`` + entrada em ``registro.py``, sem tocar o orquestrador.
 """
 from __future__ import annotations
 
@@ -20,11 +15,8 @@ from typing import Any, Optional
 
 
 class ErroProvedor(RuntimeError):
-    """Falha ao obter uma resposta do provedor (rede, auth, rate limit, etc.).
-
-    O orquestrador captura isso, marca a execução como 'erro' e segue para a
-    próxima — uma chamada que falha nunca derruba o lote inteiro.
-    """
+    """Falha ao obter resposta do provedor (rede, auth, rate limit, etc.). O
+    orquestrador captura, marca a execução como 'erro' e segue — não derruba o lote."""
 
 
 @dataclass(frozen=True)

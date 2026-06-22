@@ -1,17 +1,13 @@
 #!/usr/bin/env python3
-"""Registro de provedores — o ÚNICO ponto a tocar ao adicionar uma LLM nova.
+"""Registro de provedores — o ÚNICO ponto a tocar ao adicionar uma LLM (ADR-006).
 
-Mapeia ``modelo.provedor`` (o texto exato semeado em db/schema.sql) para o
-adaptador, a env var da chave e a base_url. Adicionar a Claude amanhã é:
-  1. criar scripts/provedores/anthropic.py com uma subclasse de ProvedorLLM;
-  2. acrescentar uma entrada "Anthropic" aqui.
-O orquestrador (executar_llms.py) não muda.
+Mapeia ``modelo.provedor`` (texto exato semeado em db/schema.sql) -> {adaptador,
+env da chave, base_url}. Adicionar a Claude = criar provedores/anthropic.py +
+1 entrada aqui; o orquestrador não muda. Construtor comum a todos os adaptadores:
+``Classe(nome, api_key, base_url)``.
 
-Convenção de construtor compartilhada por todos os adaptadores:
-``Classe(nome: str, api_key: str, base_url: str | None)``.
-
-⚠ as base_url e os nomes de env var dos provedores não-OpenAI são o melhor
-palpite e devem ser conferidos na doc de cada um antes de rodadas reais.
+⚠ base_url/env dos provedores não-OpenAI são o melhor palpite; conferir na doc de
+cada um antes de rodadas reais.
 """
 from __future__ import annotations
 

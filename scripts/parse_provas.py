@@ -435,7 +435,7 @@ def marcar_figuras(doc: fitz.Document, questoes: list) -> None:
                 vec_qtd[id(q)] += 1
                 vec_maior[id(q)] = max(vec_maior[id(q)], area)
     for q in questoes:
-        # 1. figura vetorial grande no enunciado (regra existente)
+        # 1. figura vetorial grande no enunciado
         if vec_maior[id(q)] >= VEC_FIG_MAIOR_MIN and vec_qtd[id(q)] >= VEC_FIG_SEG_MIN:
             q.tem_imagem = True
         # 2. extração não rendeu 5 alternativas textuais E há figura na região

@@ -1,14 +1,10 @@
 #!/usr/bin/env python3
 """Adaptador para provedores que falam o padrão OpenAI (Chat Completions).
 
-Um único adaptador atende 5 dos 6 modelos do benchmark — OpenAI, Google (Gemini
-via endpoint OpenAI-compatível), Moonshot (Kimi), DeepSeek e Maritaca (Sabiá) —
-variando só ``base_url`` e a env var da chave. A Claude é o único fora desse
-padrão e ganha um adaptador próprio depois (ver registro.py).
-
-O SDK ``openai`` é importado de forma preguiçosa (dentro do __init__) para que o
-pacote ``provedores`` continue importável sem a dependência instalada — o
-provedor falso do --dry-run não precisa dela.
+Atende 5 dos 6 modelos (OpenAI, Google, Moonshot, DeepSeek, Maritaca) variando só
+``base_url`` e a env da chave; a Claude fica fora (ver registro.py). O SDK
+``openai`` é importado de forma preguiçosa para o pacote ``provedores`` continuar
+importável sem a dependência (o provedor falso do --dry-run não precisa dela).
 """
 from __future__ import annotations
 

@@ -118,7 +118,7 @@ linha única `(questão, modelo, fase, nº)` com commit por execução — re-ro
 retoma de onde parou.
 
 ```bash
-python scripts/executar_llms.py --dry-run --limit 5      # testa tudo sem chave/custo
+python scripts/executar_llms.py --dry-run --limit 5      # testa o fluxo sem chave, custo nem efeito no banco
 python scripts/executar_llms.py --listar-modelos         # modelos do BD + se podem rodar
 export OPENAI_API_KEY=sk-...                             # chave do provedor
 python scripts/executar_llms.py --modelo "GPT-4o mini"   # roda só esse modelo (a POC)
@@ -235,8 +235,10 @@ O banco é uma **função pura** de três entradas, todas versionadas ou pinadas
 3. **Revisões** — `data/revisoes/revisoes.json`, com histórico no `git log`.
 
 Logo, `carregar_bd.py --recriar-schema` reconstrói o corpus a partir das mesmas
-entradas. Decisões de arquitetura detalhadas em
-[`docs/architecture.md`](docs/architecture.md).
+entradas. Isso vale para o **corpus** (etapas 1–3); os resultados da **execução**
+(etapa 4) dependem das LLMs e não são determinísticos — por isso `execucao`/
+`resposta` são idempotentes e resumíveis, não reconstruíveis bit-a-bit. Decisões
+de arquitetura detalhadas em [`docs/architecture.md`](docs/architecture.md).
 
 ## Documentação relacionada
 

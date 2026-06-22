@@ -1,125 +1,129 @@
 # Code Review — POC do Benchmark de LLMs no ENEM
 
-Revisão dos quatro scripts Python (`download_provas.py`, `parse_provas.py`,
-`carregar_bd.py`, `cores.py`) e do `db/schema.sql`. Lente: segurança, correção,
-performance e manutenibilidade. Estado revisado: commit `a706571`.
+Revisão do repositório completo: pipeline de corpus (`download_provas.py`,
+`parse_provas.py`, `carregar_bd.py`, `cores.py`, `db/schema.sql`) e a nova etapa
+de execução (`executar_llms.py`, `scripts/provedores/`, `prompts/`). Lente:
+segurança, correção, performance e manutenibilidade. Estado revisado: commit
+`fdcd119`.
 
 ## Resumo
 
-POC madura e bem pensada para uma prova de conceito acadêmica. O pipeline é
-coeso, idempotente e prioriza reprodutibilidade (sha256 pinado, manifesto
-versionado, BD como função pura das entradas). A qualidade do código está acima
-do habitual em POC de TCC: nomes claros, fronteiras de responsabilidade bem
-definidas e tratamento de erro consistente (registra e segue, sem abortar o
-lote). Os pontos de atenção são poucos e nenhum é bloqueante: ausência total de
-testes automatizados, fragilidade no parser de gabarito, e algumas duplicações
-de utilitários entre módulos.
+A POC continua coesa e bem pensada, e a etapa 4 (execução nas LLMs) preserva os
+princípios das anteriores: idempotência, separação de responsabilidades e
+honestidade sobre o que ainda é provisório (os `⚠` nos seeds). A camada de
+provedores (ADR-006) é uma boa peça de design — contrato neutro à API, ponto de
+extensão único. Os pontos de atenção são poucos e a maioria já vinha da rodada
+anterior; o achado novo mais relevante é **metodológico**: 5 execuções por
+questão a `temperatura=0.0` são quase determinísticas, então não medem a variância
+que o desenho de "5 execuções" sugere.
 
-**Veredito:** Aprovar com ressalvas — endereçar testes e a robustez do parser de
-gabarito antes de escalar o corpus para além dos 2 anos da POC.
+**Veredito:** Aprovar com ressalvas — resolver a questão temperatura×5-execuções
+(decisão metodológica) e os testes antes de rodadas reais e de escalar o corpus.
 
-## Pontos fortes
+## Como a etapa 4 toca as partes antigas
 
-- **Reprodutibilidade levada a sério.** PDFs pinados por sha256 no `manifest.json`,
-  BD descrito como função pura de `(PDFs, código, revisões)`, escrita atômica de
-  JSON (`.tmp` + `replace`) e de PDF (`.part` + `replace`). Difícil corromper
-  estado por interrupção.
-- **Allowlist de domínio no download** (`DOMINIO_PERMITIDO`) é uma boa mitigação
-  de SSRF/origem: um override não pode acidentalmente apontar para outro host.
-- **SQL 100% parametrizado** em `carregar_bd.py`; o único `.format()` injeta uma
-  constante interna (`guarda`), não entrada externa. Sem superfície de injeção.
-- **Idempotência real**: upserts por chave natural + delete-then-insert de
-  alternativas/gabarito; rodar N vezes converge no mesmo estado.
-- **Separação extração × seleção de corpus**: a extração é fiel (todas as
-  questões) e a política de inclusão é uma flag reversível (`incluida_corpus`,
-  `motivo_exclusao`), o que é metodologicamente correto para um benchmark.
-- **Carga transacional**: tudo num `with conn` → commit no fim; parsing feito em
-  memória *antes* de abrir a transação ("falha alto, BD intacto").
+A nova etapa foi acoplada de forma enxuta; os módulos antigos de Python **não
+mudaram**. Os pontos de contato são:
+
+| Onde | Mudança | Observação |
+|---|---|---|
+| `requirements.txt` | +`openai>=1.0` | Import preguiçoso em `openai_compat.py` mantém o pacote `provedores` importável sem a dep — `--dry-run` roda sem ela. Bom. |
+| `db/schema.sql` | +seed de 6 `modelo` | Acopla o BD ao `registro.py` pelo **texto** de `modelo.provedor` (ex.: "Moonshot AI"). Se os dois divergirem, `obter_provedor` falha em runtime — ver issue #11. |
+| `data/revisoes/revisoes.json` | +~25 revisões (triagem) | Exercita muito mais a precedência de `carregar_bd.py`: agora há exclusões manuais (`incluida_corpus=false`) e confirmações sem conteúdo. Ver issue #10. |
+| Corpus (`incluida_corpus`) | `executar_llms.py` lê o corpus por esse flag + presença de gabarito | Consistente com ADR-003. As exclusões manuais da triagem saem corretamente do benchmark. |
+
+Nenhum acoplamento escondido: a etapa 4 lê o BD e o template do prompt, e escreve
+`execucao`/`resposta`. A fronteira corpus↔execução é limpa.
 
 ## Issues por severidade
 
 | # | Arquivo | Local | Issue | Severidade |
 |---|---------|-------|-------|------------|
-| 1 | (projeto) | — | Cobertura de testes = 0. Para um pipeline de extração heurística cujo output é o corpus de um benchmark, a ausência de testes é o maior risco de correção. | 🟠 Alto |
-| 2 | parse_provas.py | `parse_gabarito` (489-530) | Parser de gabarito por tokenização posicional (`\d{1,3}` seguido de `[A-E]`) é frágil: um número seguido coincidentemente por uma letra A–E no texto vira falso gabarito. Sem validação de cobertura (todas as questões da faixa têm resposta?). | 🟠 Alto |
-| 3 | carregar_bd.py | `recriar_schema` (236-243) | `DROP SCHEMA public CASCADE` via `psql` sem confirmação. Protegido por flag explícita, mas um erro de digitação no `--dsn` apontando para outro banco apaga tudo, sem dry-run nem checagem do nome do BD. | 🟡 Médio |
-| 4 | carregar_bd.py / parse_provas.py | imports | Dependem de `scripts/` estar no `sys.path` (só verdade ao rodar `python scripts/x.py`). Não é um pacote; `import` quebra se chamado de outro cwd ou empacotado. | 🟡 Médio |
-| 5 | parse_provas.py vs download_provas.py | `carregar_manifesto`, `escrever_json_atomico` | Funções utilitárias duplicadas entre módulos, com pequenas divergências (uma faz `sort_keys`, a outra não). Risco de drift. | 🟡 Médio |
-| 6 | parse_provas.py | `marcar_figuras` (429-483) | Usa `id(q)` como chave de dicts auxiliares porque `Questao` é dataclass não-hashável. Funciona, mas é um smell frágil (reuso de id após GC). | 🟢 Baixo |
-| 7 | download_provas.py | `main` (398-407) | Re-hashing (`_hash_arquivo`) de todo PDF existente a cada execução. Correto para integridade, mas é O(tamanho) de IO por arquivo a cada run; escala mal num corpus grande. | 🟢 Baixo |
-| 8 | schema.sql | `questao` | Sem índice em `incluida_corpus` para a consulta "corpus do benchmark". Irrelevante no volume atual; relevante se o corpus crescer. | 🟢 Baixo |
-| 9 | parse_provas.py | tipos | Anotações genéricas (`list`, `dict`, `tuple`) sem parâmetros em vários pontos; reduz o valor do type-checking. | 🟢 Baixo |
+| 1 | (projeto) | — | Cobertura de testes = 0. Agora há ainda mais lógica pura e testável sem rede (`extrair_letra`, `carregar_template`, `montar_mensagens`, `motivo_indisponivel`). | 🟠 Alto |
+| 2 | executar_llms.py / schema / prompt | defaults | **5 execuções a `temperatura=0.0`**: o desenho ("5 execuções independentes", schema/prompt) pressupõe variância, mas temp 0 é ~determinístico → 5 respostas quase idênticas. Decidir: subir a temperatura nas múltiplas execuções OU justificar 1 execução a temp 0. | 🟠 Alto |
+| 3 | parse_provas.py | `parse_gabarito` | Parser de gabarito por tokenização posicional, frágil e sem validação de cobertura (herdado da rodada anterior). | 🟠 Alto |
+| 4 | openai_compat.py | `responder` (62-65) | `logprob_escolhida` é sempre `None`, embora `expoe_logprobs`/`pedir_logprobs` ativem `logprobs=True` na API. A coluna `resposta.logprob_escolhida` nunca é preenchida hoje — recurso "plumbed" mas não implementado. | 🟡 Médio |
+| 5 | carregar_bd.py / executar_llms.py / schema | `recriar_schema` | `DROP SCHEMA public CASCADE` via `psql` sem confirmação (herdado). | 🟡 Médio |
+| 6 | scripts/ | imports | Pacote `provedores` é importável (tem `__init__.py`), mas `executar_llms.py` ainda faz `from provedores import ...` dependendo de `scripts/` no `sys.path`. Sem `pyproject.toml`, quebra fora do cwd esperado. | 🟡 Médio |
+| 7 | executar_llms.py | `carregar_corpus` (188-209) | Reimplementa os joins de `vw_questao` em vez de reusar a view. Duplicação de regra (definição de corpus). | 🟢 Baixo |
+| 8 | executar_llms.py | `LETRAS` (52) | `LETRAS` redefinido localmente; `parse_provas`/`carregar_bd` já o exportam. | 🟢 Baixo |
+| 9 | parse_provas.py / download_provas.py | utilitários | `carregar_manifesto`/`escrever_json_atomico` duplicados entre módulos (herdado). | 🟢 Baixo |
+| 10 | carregar_bd.py | `carregar_questao` (179-198) | Revisão sem conteúdo (só `observacao`) assume `incluida_corpus=True` por padrão → **força** a questão ao corpus, sobrepondo qualquer motivo de exclusão do parser, não só o flag confirmado. Footgun. | 🟡 Médio |
+| 11 | schema.sql / registro.py | acoplamento por string | `modelo.provedor` (seed) tem de bater exatamente com a chave em `PROVEDORES`. Drift silencioso → falha só em runtime. | 🟢 Baixo |
 
-## Detalhamento
+## Detalhamento dos achados novos
 
-### 1. Ausência de testes (Alto)
+### 2. Temperatura 0 vs. 5 execuções (Alto, metodológico)
 
-O coração da POC é extração heurística de PDF — geometria de colunas, limiares de
-figura raster/vetor, regex de marcadores. São exatamente o tipo de regra que
-quebra silenciosamente quando o layout muda. Hoje a única rede de proteção é a
-inspeção manual (`revisao_grupo_a.md`). Recomendado:
+`--execucoes` default 5 e `--temperatura` default 0.0; o adaptador envia
+`temperature=0` quando o valor não é `None`. A `prompts/zero_shot_cot.txt` diz "5
+execuções independentes… temperatura padrão da API", mas o código fixa 0.0. Com
+temperatura 0 a saída é ~determinística, então as 5 execuções tendem a coincidir e
+não capturam a variabilidade que normalmente justifica repetir. Opções:
 
-- Testes de unidade puros (sem PDF) para a lógica determinística: `_coluna`,
-  `_area_do_numero`, `detectar_faixas_area`, `aplicar_politica`, `parse_gabarito`
-  (alimentando texto sintético), `_fracao_achatada`.
-- Um teste de *golden file* por edição: fixar o nº esperado de questões por área
-  e o nº de incluídas no corpus para 2015 e 2025, falhando se a extração regredir.
-- Teste de idempotência do loader contra um Postgres efêmero (ex.: testcontainers
-  ou um schema temporário): carregar duas vezes e checar contagens estáveis.
+- Se o objetivo é **consistência/variância**: usar temperatura > 0 (ex.: o padrão
+  da API, passando `--temperatura` que vire `None` → não enviar) nas 5 execuções.
+- Se o objetivo é **resposta determinística**: 1 execução a temp 0 basta; reduzir
+  o default e ajustar o texto do schema/prompt.
 
-### 2. Robustez do parser de gabarito (Alto)
+Em qualquer caso, alinhar código, comentário do schema (`5 por questão/modelo`) e
+prompt. Hoje os três se contradizem.
 
-`parse_gabarito` varre tokens procurando `número` → `letra(s)`. Dois riscos:
+### 4. `logprob_escolhida` sempre nulo (Médio)
 
-- **Falso positivo**: qualquer "123" seguido de "A" no fluxo de texto é lido como
-  gabarito. Mitigar ancorando ao layout esperado (colunas QUESTÃO/GABARITO) ou
-  validando que os números extraídos formam as faixas esperadas da prova.
-- **Sem verificação de completude**: se o gabarito perder questões, elas saem do
-  corpus por "sem resposta no gabarito" sem alarme alto. Sugiro comparar o
-  conjunto de números do gabarito com as faixas detectadas na prova e logar um
-  aviso explícito de divergência (hoje isso só aparece, indiretamente, na contagem
-  `sem_gabarito`).
+`expoe_logprobs` (BD) → `pedir_logprobs` → `kwargs["logprobs"]=True`, mas o retorno
+fixa `logprob_escolhida=None` (alinhar token↔letra ficou para depois). Resultado:
+a coluna nunca é preenchida, embora dois modelos estejam marcados `expoe_logprobs`.
+Não é bug — é feature adiada —, mas convém documentar que a coluna está inativa
+(ou ao menos extrair o logprob do primeiro token quando trivial), para a análise
+não assumir que o dado existe.
 
-### 3. `recriar_schema` destrutivo (Médio)
+### 10. Revisão "confirmada OK" força inclusão (Médio)
 
-```python
-subprocess.run(["psql", "-d", dsn, "-c", "DROP SCHEMA public CASCADE; ..."], check=True)
-```
+Várias revisões novas têm só `observacao` ("confirmada OK — falso-positivo"). Em
+`carregar_questao`, `incluida = rev.get("incluida_corpus", True)` → o default
+**inclui** a questão. Isso resolve o caso pretendido (desfazer um
+`revisar_manual` falso-positivo), mas o mecanismo não distingue "confirmo este
+flag" de "force ao corpus": uma revisão vazia sobre uma questão excluída por
+*outro* motivo (ex.: <5 alternativas reais) a colocaria no corpus com extração
+incompleta. Hoje todas as confirmações são de itens com alternativas íntegras, mas
+o footgun existe. Sugestão: numa revisão sem conteúdo, herdar `incluida_corpus` do
+parser em vez de assumir `True`, ou exigir o campo explícito ao reincluir.
 
-Mitigações de baixo custo: (a) exigir confirmação interativa ou um segundo flag
-`--sim-apague-tudo`; (b) ecoar o nome do banco-alvo antes; (c) abortar se o nome
-do BD não casar um padrão esperado (ex.: contém `enem`). Também cria uma
-dependência extra no binário `psql` enquanto o resto usa `psycopg` — poderia
-rodar o DDL pela própria conexão psycopg e remover o `psql`.
+### 11. Acoplamento por string BD↔registro (Baixo)
 
-### 4. Imports dependentes de cwd (Médio)
+`modelo.provedor` no seed ("OpenAI", "Google", "Moonshot AI", …) é a chave de
+`PROVEDORES`. Um typo num dos lados só aparece quando o modelo roda. `--listar-modelos`
+ajuda (mostra "adaptador não implementado"), mas um teste que cheque que todo
+`modelo.provedor` semeado existe no registro (ou está conscientemente adiado, como
+Anthropic) fecharia a lacuna.
 
-`from cores import CORES` e `from parse_provas import ...` só resolvem porque o
-diretório do script entra no `sys.path` ao executar `python scripts/x.py`.
-Transformar `scripts/` num pacote (com `__init__.py` e imports relativos, ou um
-`pyproject.toml` com entry points) torna a execução robusta a cwd e empacotamento.
+## Pontos fortes (incluindo a etapa 4)
 
-### 5. Utilitários duplicados (Médio)
+- **Caminho de submissão único e justo**: extração da letra e reprompt vivem no
+  orquestrador, iguais para todo modelo (ADR-006). O adaptador faz só I/O.
+- **`--dry-run` não escreve no banco**: exercita corpus→prompt→parse com provedor
+  falso, sem chave, custo nem contaminar o benchmark via idempotência. Excelente
+  para CI e para validar o fluxo.
+- **Idempotente e resumível**: cada execução é uma linha única `(questao, modelo,
+  fase, nº)`; `garantir_execucao` reseta pendente/erro e o commit é por execução —
+  re-rodar retoma de onde parou. A escolha de autocommit + `with conn.transaction()`
+  nos trechos atômicos é adequada para trabalho externo longo.
+- **Segredos só por env**: o registro guarda o *nome* da env var, nunca o valor;
+  nada de chave em log ou no BD.
+- **`extrair_letra` robusto**: âncora `RESPOSTA:` + fallbacks (`ALTERNATIVA`,
+  letra isolada na última linha), pegando a última ocorrência como resposta final.
+- **Honestidade dos seeds**: os `⚠` em `identificador_api`/`base_url` deixam claro
+  o que precisa de verificação antes de rodadas reais.
+- **Sem N+1**: `carregar_corpus` busca todas as alternativas num `ANY(%s)`; o
+  corpus é carregado uma vez e reusado entre modelos.
+- **SQL parametrizado** em toda a etapa 4.
 
-`carregar_manifesto` e `escrever_json_atomico` existem nos dois módulos. Já há um
-precedente bom de centralização (`cores.py`). Extrair um `io_utils.py` (ou
-similar) elimina o risco de as duas cópias divergirem — já divergem hoje
-(`sort_keys=True` só numa delas).
+## Notas que NÃO são problema
 
-### 6–9. Baixo
-
-- `id(q)` em `marcar_figuras`: dar a `Questao` uma chave estável (ex.: `(numero,
-  lingua)` por grupo, ou `eq=False` para reabilitar hash por identidade de forma
-  explícita) deixa a intenção clara.
-- Re-hashing: aceitável; se incomodar, cachear mtime+tamanho e só re-hashear em
-  mudança.
-- Índice `incluida_corpus` e type hints: cosméticos no volume atual.
-
-## Notas que NÃO são problema (decisões corretas)
-
-- "Registra e segue" no processamento de lote (`noqa: BLE001`) é a escolha certa
-  para um pipeline de ETL — um PDF ruim não deve derrubar os demais.
-- Derivar área/língua/faixa do *cabeçalho do PDF* em vez do manifesto está certo:
-  o manifesto fixa dia→área pelo layout pós-2017, incorreto para 2015.
-- `numero_execucao BETWEEN 1 AND 5` no schema reflete o desenho experimental
-  (5 execuções/questão), não um número mágico solto.
+- Import preguiçoso do SDK `openai` em `openai_compat.py` é a escolha certa: mantém
+  `provedores` importável sem a dependência (dry-run e testes não precisam dela).
+- `noqa: BLE001` ao normalizar falhas do SDK em `ErroProvedor` é apropriado — o
+  orquestrador trata e segue, não derruba o lote.
+- `replace` literal em `montar_mensagens` (em vez de `str.format`) está correto:
+  enunciados de ENEM têm chaves `{ }` (conjuntos, LaTeX) que quebrariam o format.
