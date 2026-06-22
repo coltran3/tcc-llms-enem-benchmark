@@ -235,6 +235,61 @@ por índice.
 
 ---
 
+## ADR-006: Camada de provedores extensível (contrato por mensagens)
+
+**Status:** Aceito · **Data:** 2026-06
+
+### Contexto
+
+O benchmark avalia **6 LLMs** (OpenAI, Anthropic, Google, Moonshot, DeepSeek,
+Maritaca). Cinco expõem API no padrão OpenAI (Chat Completions); só a **Claude**
+foge dele (SDK próprio `anthropic`). A submissão das questões precisa ser idêntica
+entre modelos — senão a comparação é injusta — e a base tem que aceitar novos
+modelos sem reescrever o orquestrador.
+
+### Decisão
+
+Um **contrato neutro à API** baseado em mensagens `role`/`content`
+(`scripts/provedores/base.py`): o orquestrador monta as mensagens e recebe uma
+`RespostaLLM`; cada provedor é um adaptador que faz só "mensagens entram → texto +
+uso saem". A extração da letra (A–E) e o reprompt vivem no orquestrador
+(`executar_llms.py`), iguais para todo modelo. O `registro.py` mapeia
+`modelo.provedor` → `{adaptador, env da chave, base_url}` — é o **único** ponto a
+tocar para adicionar uma LLM. Hoje há um adaptador OpenAI-compatível que, variando
+só `base_url`, atende os 5 modelos do padrão OpenAI; a Claude é o único adaptador
+adiado.
+
+### Opções consideradas
+
+- **A (escolhida): contrato por mensagens + registro.** Adicionar a Claude é 1
+  arquivo (`provedores/anthropic.py`) + 1 entrada no registro; o orquestrador não
+  muda. Mensagens `role`/`content` são a língua franca que OpenAI e Anthropic
+  mapeiam sem perda.
+- **B: shim OpenAI-compatível para tudo (inclusive Claude).** Tentador (um só
+  cliente), mas acopla o benchmark a um wrapper não-oficial da Anthropic e perde
+  recursos específicos; some com a fidelidade que um TCC exige.
+- **C: um script por provedor.** Duplicação massiva da lógica de prompt/parse/
+  persistência, e o "mesmo experimento" divergindo entre modelos.
+
+### Trade-off
+
+Mais uma indireção (a ABC + registro) em troca de extensibilidade real e de um
+caminho de submissão idêntico entre modelos. Para um benchmark comparativo, o
+caminho único pesa mais que a economia de uma camada.
+
+### Consequências
+
+- ✅ Adicionar modelo do padrão OpenAI = 1 linha no `db/schema.sql` (seed) + 1
+  entrada no `registro.py`; a Claude = +1 arquivo de adaptador.
+- ✅ Chaves só por env var (registro guarda o *nome* da env, nunca o segredo).
+- ✅ `--dry-run` (provedor falso) exercita todo o fluxo sem chave nem custo.
+- ✅ Idempotência/retomada: cada execução é uma linha única
+  `(questao, modelo, fase, numero_execucao)` com commit por execução.
+- ⚠️ `identificador_api`/`base_url` dos provedores não-OpenAI precisam ser
+  conferidos na doc de cada um antes de rodadas reais.
+
+---
+
 ## Riscos arquiteturais e evolução
 
 | Risco | Impacto | Mitigação |
@@ -242,10 +297,11 @@ por índice.
 | Layout de PDF muda numa edição nova | Extração regride em silêncio | Golden tests por edição (ver code-review #1) |
 | Parser de gabarito por posição | Falso gabarito / questão sem resposta | Validar faixas gabarito × prova (code-review #2) |
 | `scripts/` não é pacote | Quebra fora do cwd esperado | Empacotar com `pyproject.toml` |
-| Etapa de execução/resposta ainda não implementada | É o próximo grande bloco | Schema (`modelo`/`execucao`/`resposta`) já preparado |
+| `identificador_api`/`base_url` errados num provedor | Chamada falha / modelo errado | Seed conferível no schema; `--dry-run` não depende deles; `--listar-modelos` mostra o estado |
+| Classificação de erro (`classificacao_erro`) ainda não implementada | Bloco seguinte | Schema e dupla anotação já preparados |
 
-O schema já modela `modelo`, `execucao`, `resposta` e `classificacao_erro`, mas
-o código dessas etapas (submeter questões às LLMs, parsear respostas, classificar
-erros) ainda não existe — é a continuação natural da POC. A arquitetura atual
-deixa esse caminho aberto sem retrabalho: basta um novo script que leia o corpus
-(`incluida_corpus = true`) e popule `execucao`/`resposta`.
+A etapa 4 (`scripts/executar_llms.py` + `scripts/provedores/`) já submete o corpus
+(`incluida_corpus = true`) às LLMs e popula `execucao`/`resposta` (ver ADR-006).
+Os 5 modelos do padrão OpenAI rodam pelo adaptador OpenAI-compatível; o adaptador
+da Claude e a classificação de erro (`classificacao_erro`) são os próximos blocos,
+ambos já modelados no schema e abertos sem retrabalho.

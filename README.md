@@ -17,7 +17,9 @@ INEP (PDFs) → download_provas.py → parse_provas.py → carregar_bd.py → Po
 
 - Python 3.10+ (usa anotações `list[...]` / `X | None`)
 - PostgreSQL 14+ (com o cliente `psql` no PATH para `--recriar-schema`)
-- Dependências Python em `requirements.txt`: `requests`, `PyMuPDF`, `psycopg`
+- Dependências Python em `requirements.txt`: `requests`, `PyMuPDF`, `psycopg`, `openai`
+- Para a etapa 4 (execução): a chave de API de cada provedor, em variável de
+  ambiente (`OPENAI_API_KEY`, etc.) — ver "### 4. Execução"
 
 ## Setup
 
@@ -106,6 +108,48 @@ python scripts/carregar_bd.py --recriar-schema    # rebuild do zero
 python scripts/carregar_bd.py --only 2025
 ```
 
+### 4. Execução — `executar_llms.py`
+
+Submete o corpus (`incluida_corpus = true`) às LLMs e grava `execucao`/`resposta`.
+Monta o prompt zero-shot CoT de `prompts/zero_shot_cot.txt`, chama o provedor de
+cada modelo, extrai a alternativa (âncora `RESPOSTA: <letra>`, com reprompt se não
+vier letra válida) e persiste. É **idempotente e resumível**: cada execução é uma
+linha única `(questão, modelo, fase, nº)` com commit por execução — re-rodar
+retoma de onde parou.
+
+```bash
+python scripts/executar_llms.py --dry-run --limit 5      # testa tudo sem chave/custo
+python scripts/executar_llms.py --listar-modelos         # modelos do BD + se podem rodar
+export OPENAI_API_KEY=sk-...                             # chave do provedor
+python scripts/executar_llms.py --modelo "GPT-4o mini"   # roda só esse modelo (a POC)
+python scripts/executar_llms.py --only 2025 --area MT    # filtra ano/área
+```
+
+Sem `--modelo`, roda todos os modelos semeados, mas **pula com aviso** os que não
+têm adaptador (Claude) ou cuja chave não está no ambiente. Pedir explicitamente um
+modelo que não pode rodar dá erro com o motivo.
+
+**Integração extensível (ADR-006):** os adaptadores ficam em `scripts/provedores/`,
+sob um contrato neutro à API (mensagens `role`/`content`). 5 dos 6 modelos usam o
+mesmo adaptador OpenAI-compatível (variando só `base_url`); a **Claude** é a única
+fora do padrão OpenAI e ganha um adaptador próprio depois — basta 1 arquivo novo +
+1 entrada em `scripts/provedores/registro.py`, sem tocar no orquestrador. As chaves
+vêm **só de variáveis de ambiente** (o registro guarda o nome da env, nunca o
+segredo):
+
+| Provedor | env da chave | modelo |
+|---|---|---|
+| OpenAI | `OPENAI_API_KEY` | GPT-4o mini |
+| Anthropic | `ANTHROPIC_API_KEY` | Claude Haiku 4.5 *(adaptador adiado)* |
+| Google | `GEMINI_API_KEY` | Gemini 2.5 Flash |
+| Moonshot AI | `MOONSHOT_API_KEY` | Kimi K2 |
+| DeepSeek | `DEEPSEEK_API_KEY` | DeepSeek-V3 Chat |
+| Maritaca AI | `MARITACA_API_KEY` | Sabiazinho-4 |
+
+> Os `identificador_api`/`base_url` dos provedores não-OpenAI são semeados no
+> schema com o melhor palpite e devem ser conferidos na doc de cada provedor antes
+> de rodadas reais (não afetam o `--dry-run`).
+
 ## Revisão manual
 
 A extração heurística erra (frações empilhadas no PDF, texto-base ausente). As
@@ -149,9 +193,9 @@ Schema em 3FN (`db/schema.sql`). Entidades principais:
 Atributos derivados (ex.: `acerto`) ficam em **views**, não nas tabelas:
 `vw_questao`, `vw_revisao_pendente`, `vw_resposta_avaliada`.
 
-> As etapas de execução das LLMs (`modelo`/`execucao`/`resposta`) já estão
-> modeladas no schema, mas o código que as popula ainda não faz parte desta POC —
-> é a continuação natural do trabalho.
+> As tabelas `modelo`/`execucao`/`resposta` são populadas pela etapa 4
+> (`executar_llms.py`, ver acima). A `classificacao_erro` (taxonomia de erro) é o
+> próximo bloco — já modelada, ainda sem código.
 
 ## Estrutura do projeto
 
@@ -161,10 +205,17 @@ Atributos derivados (ex.: `acerto`) ficam em **views**, não nas tabelas:
 │   ├── download_provas.py    # etapa 1: baixa PDFs + manifest
 │   ├── parse_provas.py       # etapa 2: PDF → questões (biblioteca)
 │   ├── carregar_bd.py        # etapa 3: carga idempotente no Postgres
+│   ├── executar_llms.py      # etapa 4: submete o corpus às LLMs → execucao/resposta
+│   ├── provedores/           # camada de integração (adaptadores de LLM, ADR-006)
+│   │   ├── base.py           #   contrato neutro à API (ProvedorLLM, Requisicao/Resposta)
+│   │   ├── openai_compat.py  #   adaptador OpenAI-compatível (5 dos 6 modelos)
+│   │   └── registro.py       #   provedor → adaptador/env/base_url (ponto de extensão)
 │   ├── cores.py              # vocabulário de cores de caderno (compartilhado)
 │   └── overrides_urls.json   # URLs explícitas (anos sem fórmula)
+├── prompts/
+│   └── zero_shot_cot.txt     # template do prompt (zero-shot CoT)
 ├── db/
-│   └── schema.sql            # modelo relacional 3FN + views
+│   └── schema.sql            # modelo relacional 3FN + views + seed (áreas, modelos)
 ├── data/
 │   ├── raw/                  # PDFs (ignorados) + manifest.json (versionado)
 │   └── revisoes/revisoes.json# revisões manuais (fonte de verdade versionada)
