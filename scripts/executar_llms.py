@@ -30,8 +30,18 @@ from typing import Optional
 
 import psycopg
 from psycopg.rows import dict_row
+from dotenv import load_dotenv
 
-from provedores import (
+# Carrega o .env da raiz do projeto para o ambiente, se existir. Diferente de
+# projetos JS, o Python não lê o .env sozinho: sem isto as chaves precisariam ser
+# exportadas no shell. Variáveis já presentes no ambiente têm precedência (não
+# são sobrescritas pelo .env).
+load_dotenv()
+
+# Diretório dos scripts no sys.path: o pacote-irmão provedores importa de qualquer cwd ou via -m.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from provedores import (  # noqa: E402
     ErroProvedor,
     ProvedorLLM,
     ProvedorNaoDisponivel,
@@ -42,8 +52,6 @@ from provedores import (
 )
 
 LOG = logging.getLogger("executar_llms")
-
-LETRAS = ("A", "B", "C", "D", "E")
 
 # Instrução enviada num reprompt, quando a resposta não trouxe letra válida.
 INSTRUCAO_REPROMPT = (
@@ -178,25 +186,27 @@ def selecionar_modelos(cur, filtros: Optional[list[str]]) -> list[dict]:
 
 def carregar_corpus(cur, only: Optional[list[int]], area: Optional[str],
                     limite: Optional[int]) -> list[dict]:
-    """Questões do corpus (incluida_corpus e com gabarito), com alternativas."""
+    """Questões do corpus (incluida_corpus + gabarito), com alternativas.
+
+    Construída sobre ``vw_questao`` para a definição de corpus ficar num lugar só;
+    a view não traz o enunciado, daí o join extra com questao.
+    """
     sql = [
-        "SELECT q.id, e.ano, a.codigo AS area_codigo, a.nome AS area_nome,",
-        "       q.numero, q.lingua, q.enunciado",
-        "FROM   questao q",
-        "JOIN   prova  p ON p.id = q.prova_id",
-        "JOIN   edicao e ON e.id = p.edicao_id",
-        "JOIN   area   a ON a.id = p.area_id",
-        "JOIN   gabarito g ON g.questao_id = q.id",
-        "WHERE  q.incluida_corpus",
+        "SELECT vq.questao_id AS id, vq.ano, vq.area_codigo, vq.area_nome,",
+        "       vq.numero, vq.lingua, q.enunciado",
+        "FROM   vw_questao vq",
+        "JOIN   questao  q ON q.id = vq.questao_id",
+        "JOIN   gabarito g ON g.questao_id = vq.questao_id",
+        "WHERE  vq.incluida_corpus",
     ]
     params: list = []
     if only:
-        sql.append("AND e.ano = ANY(%s)")
+        sql.append("AND vq.ano = ANY(%s)")
         params.append(list(only))
     if area:
-        sql.append("AND a.codigo = %s")
+        sql.append("AND vq.area_codigo = %s")
         params.append(area.upper())
-    sql.append("ORDER BY e.ano, a.codigo, q.numero")
+    sql.append("ORDER BY vq.ano, vq.area_codigo, vq.numero")
     if limite:
         sql.append("LIMIT %s")
         params.append(limite)
@@ -315,8 +325,9 @@ def parse_args(argv: Optional[list] = None) -> argparse.Namespace:
                    help="fase do desenho experimental")
     p.add_argument("--max-reprompts", type=int, default=2,
                    help="reapresentações se a resposta não trouxer letra válida")
-    p.add_argument("--temperatura", type=float, default=0.0,
-                   help="temperatura enviada à API (0 = determinístico)")
+    p.add_argument("--temperatura", type=float, default=None,
+                   help="temperatura enviada à API (default: padrão da API, p/ capturar "
+                        "variância entre as 5 execuções; informe 0 p/ fixar determinístico)")
     p.add_argument("--limit", type=int, default=None, metavar="N",
                    help="processa no máximo N questões (para testes)")
     p.add_argument("--dry-run", action="store_true",

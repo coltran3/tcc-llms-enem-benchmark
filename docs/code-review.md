@@ -127,3 +127,22 @@ Anthropic) fecharia a lacuna.
   orquestrador trata e segue, não derruba o lote.
 - `replace` literal em `montar_mensagens` (em vez de `str.format`) está correto:
   enunciados de ENEM têm chaves `{ }` (conjuntos, LaTeX) que quebrariam o format.
+
+## Resolução
+
+Todos os achados foram endereçados após a revisão (corpus de testes, decisões
+metodológicas e correções pontuais). Resumo por issue:
+
+| # | Sev. | Resolução |
+|---|------|-----------|
+| 1 | 🟠 | Suíte `tests/` (29 testes, `unittest`, sem rede/banco): `extrair_letra`, `carregar_template`, `montar_mensagens`, `motivo_indisponivel`, `_resolver_inclusao`, `validar_cobertura_gabarito` e o contrato seed↔registro. Golden tests por edição seguem como evolução. |
+| 2 | 🟠 | Decisão: **5 execuções na temperatura padrão da API**. `--temperatura` default = `None` (não envia → padrão da API); `RequisicaoLLM.temperatura` default `None`; comentário do schema (`execucao.temperatura`) e o prompt alinhados. |
+| 3 | 🟠 | `validar_cobertura_gabarito` (em `parse_provas`) avisa número no gabarito sem questão parseada e questão sem resposta não anulada; chamada em `processar_grupo`. |
+| 4 | 🟡 | Coluna `logprob_escolhida` documentada como **inativa** em `db/schema.sql`, `provedores/base.py` e `openai_compat.py` (alinhamento token↔letra segue adiado). |
+| 5 | 🟡 | `confirmar_recriacao` exige confirmação antes do `DROP SCHEMA public CASCADE`; flag `--sim`/`--yes` para uso não interativo; sem TTY e sem `--sim`, aborta. |
+| 6 | 🟡 | Guard de `sys.path` (diretório dos scripts) em `download_provas`, `parse_provas`, `carregar_bd` e `executar_llms` — imports-irmãos robustos a cwd/`-m`. `pyproject.toml` segue como evolução. |
+| 7 | 🟢 | `carregar_corpus` reusa `vw_questao` (corpus/área/edição já resolvidos na view) em vez de refazer os joins. |
+| 8 | 🟢 | `LETRAS` (não usado) removido de `executar_llms`. |
+| 9 | 🟢 | `scripts/jsonio.py` centraliza `ler_json`/`escrever_json_atomico`; `download_provas` e `parse_provas` passam a usá-lo. |
+| 10 | 🟡 | `_resolver_inclusao` herda `incluida_corpus`/`motivo_exclusao` do parser quando a revisão não os declara — revisão "confirmada OK" não força ao corpus item excluído por outro motivo. |
+| 11 | 🟢 | `tests/test_provedores.py` checa, nos dois sentidos, que todo `modelo.provedor` semeado tem adaptador (ou é diferido) e vice-versa. |

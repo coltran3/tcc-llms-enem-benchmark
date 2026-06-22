@@ -27,7 +27,6 @@ Uso:
 from __future__ import annotations
 
 import argparse
-import json
 import logging
 import re
 import sys
@@ -40,7 +39,11 @@ from typing import Iterable, Optional
 
 import fitz  # PyMuPDF
 
-from cores import CORES
+# Diretório dos scripts no sys.path: imports-irmãos (cores, jsonio) de qualquer cwd ou via -m.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from cores import CORES  # noqa: E402
+from jsonio import escrever_json_atomico, ler_json  # noqa: E402
 
 LOG = logging.getLogger("parse_provas")
 
@@ -493,6 +496,29 @@ def parse_gabarito(doc: fitz.Document, le_faixa: Optional[tuple]) -> tuple:
     return gab, anuladas
 
 
+def validar_cobertura_gabarito(questoes: list, gab: dict) -> list:
+    """Avisos de cobertura do gabarito × questões (não levanta). O parse de gabarito
+    é posicional (tokeniza número→letra); descasamento sinaliza que ele derivou:
+      * número no gabarito sem questão parseada (token espúrio);
+      * questão sem resposta no gabarito e não anulada (resposta perdida).
+    """
+    avisos: list = []
+    if not gab:
+        return avisos
+    nums_parseados = {q.numero for q in questoes}
+    nums_gabarito = {numero for numero, _lingua in gab}
+    estranhos = sorted(nums_gabarito - nums_parseados)
+    if estranhos:
+        avisos.append(f"gabarito traz resposta p/ {len(estranhos)} número(s) sem "
+                      f"questão parseada (tokenização?): {estranhos}")
+    sem_resposta = sorted({q.numero for q in questoes
+                           if q.letra_correta is None and not q.anulada})
+    if sem_resposta:
+        avisos.append(f"{len(sem_resposta)} questão(ões) sem resposta no gabarito "
+                      f"(nem anuladas): {sem_resposta}")
+    return avisos
+
+
 # --- Política de corpus ------------------------------------------------------
 
 
@@ -623,6 +649,9 @@ def processar_grupo(g: Grupo, raw: Path, lingua_corpus: str) -> list:
         q.anulada = q.numero in anuladas
         q.letra_correta = gab.get((q.numero, q.lingua)) or gab.get((q.numero, None))
 
+    for aviso in validar_cobertura_gabarito(questoes, gab):
+        LOG.warning("%s/d%s: %s", g.ano, g.dia, aviso)
+
     aplicar_politica(questoes, lingua_corpus)
     marcar_revisao(questoes)
 
@@ -707,21 +736,7 @@ def gerar_saidas(raw: Path, lingua_corpus: str,
 
 
 def carregar_manifesto(caminho: Path) -> dict:
-    with caminho.open(encoding="utf-8") as fh:
-        return json.load(fh)
-
-
-def escrever_json_atomico(caminho: Path, dados: dict) -> None:
-    caminho.parent.mkdir(parents=True, exist_ok=True)
-    tmp = caminho.with_suffix(caminho.suffix + ".tmp")
-    try:
-        with tmp.open("w", encoding="utf-8") as fh:
-            json.dump(dados, fh, ensure_ascii=False, indent=2)
-            fh.write("\n")
-    except Exception:
-        tmp.unlink(missing_ok=True)
-        raise
-    tmp.replace(caminho)
+    return ler_json(caminho)
 
 
 # --- CLI ---------------------------------------------------------------------

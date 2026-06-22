@@ -20,7 +20,6 @@ from __future__ import annotations
 
 import argparse
 import hashlib
-import json
 import logging
 import re
 import sys
@@ -34,7 +33,11 @@ import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
-from cores import CORES
+# Diretório dos scripts no sys.path: imports-irmãos (cores, jsonio) de qualquer cwd ou via -m.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from cores import CORES  # noqa: E402
+from jsonio import escrever_json_atomico, ler_json  # noqa: E402
 
 LOG = logging.getLogger("download_provas")
 
@@ -271,30 +274,11 @@ def carregar_overrides(caminho: Path) -> dict:
     if not caminho.exists():
         LOG.warning("overrides não encontrado em %s — seguindo só com fórmula", caminho)
         return {}
-    with caminho.open(encoding="utf-8") as fh:
-        return json.load(fh)
+    return ler_json(caminho)
 
 
 def carregar_manifesto(caminho: Path) -> dict:
-    if not caminho.exists():
-        return {}
-    with caminho.open(encoding="utf-8") as fh:
-        return json.load(fh)
-
-
-def escrever_json_atomico(caminho: Path, dados: dict) -> None:
-    """Grava num .tmp e renomeia (atômico): o manifesto é o artefato de
-    reprodutibilidade e não pode ficar truncado por interrupção no json.dump."""
-    caminho.parent.mkdir(parents=True, exist_ok=True)
-    tmp = caminho.with_suffix(caminho.suffix + ".tmp")
-    try:
-        with tmp.open("w", encoding="utf-8") as fh:
-            json.dump(dados, fh, ensure_ascii=False, indent=2, sort_keys=True)
-            fh.write("\n")
-    except Exception:
-        tmp.unlink(missing_ok=True)
-        raise
-    tmp.replace(caminho)
+    return ler_json(caminho, default={})
 
 
 def entrada_manifesto(arquivo: Arquivo, tamanho: int, sha256: str) -> dict:
@@ -375,7 +359,8 @@ def main(argv: Optional[list[str]] = None) -> int:
             LOG.error("ERRO %s: %s", arquivo.caminho_relativo, exc)
 
     if baixados or existentes:
-        escrever_json_atomico(out / "manifest.json", manifesto)
+        # sort_keys: o manifesto é versionado; ordem estável evita diffs espúrios.
+        escrever_json_atomico(out / "manifest.json", manifesto, sort_keys=True)
 
     LOG.info("\n— Resumo: %d baixado(s), %d já existia(m), %d falha(s) —",
              baixados, existentes, len(falhas))

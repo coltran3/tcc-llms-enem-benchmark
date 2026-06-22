@@ -178,6 +178,8 @@ CREATE INDEX execucao_questao_idx ON execucao (questao_id);
 CREATE INDEX execucao_modelo_idx  ON execucao (modelo_id);
 COMMENT ON TABLE execucao IS
     'Tentativa independente de submeter uma questão a um modelo (5 por questão/modelo na fase inicial; reavaliação para itens errados).';
+COMMENT ON COLUMN execucao.temperatura IS
+    'Temperatura enviada à API. NULL = não enviada: usa o padrão da API (default do benchmark), para que as 5 execuções por questão/modelo capturem variância.';
 
 -- ----------------------------------------------------------------------------
 -- resposta  (resposta da LLM — 1:1 com execucao)
@@ -191,12 +193,14 @@ CREATE TABLE resposta (
     texto_bruto         text    NOT NULL,-- saída integral do modelo
     tokens_entrada      integer CHECK (tokens_entrada >= 0),
     tokens_saida        integer CHECK (tokens_saida >= 0),
-    logprob_escolhida   double precision,-- prob./logprob da alternativa escolhida (quando a API expõe)
+    logprob_escolhida   double precision,-- logprob da alternativa escolhida (INATIVO — ver comentário)
     num_reapresentacoes smallint NOT NULL DEFAULT 0,  -- reprompts até obter alternativa válida
     respondida_em       timestamptz
 );
 CREATE INDEX resposta_letra_idx ON resposta (letra_escolhida);
 COMMENT ON TABLE resposta IS 'Resultado parseado de uma execução: alternativa escolhida, raciocínio, tokens e logprob.';
+COMMENT ON COLUMN resposta.logprob_escolhida IS
+    'Logprob do token da alternativa escolhida. INATIVO: o adaptador não alinha token<->letra, então fica sempre NULL — não assuma o dado na análise.';
 
 -- ----------------------------------------------------------------------------
 -- classificacao_erro  (extensão — taxonomia de erros de Zhang2025)

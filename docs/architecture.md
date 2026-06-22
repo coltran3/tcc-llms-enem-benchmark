@@ -325,12 +325,12 @@ caminho único pesa mais que a economia de uma camada.
 
 | Risco | Impacto | Mitigação |
 |---|---|---|
-| Layout de PDF muda numa edição nova | Extração regride em silêncio | Golden tests por edição (ver code-review #1) |
-| Parser de gabarito por posição | Falso gabarito / questão sem resposta | Validar faixas gabarito × prova (code-review #3) |
-| **5 execuções a `temperatura=0.0`** | Execuções ~idênticas; a variância pretendida não é medida | Decidir temperatura > 0 nas múltiplas execuções ou 1 execução determinística; alinhar código/schema/prompt (code-review #2) |
-| `modelo.provedor` (seed) × chave do `registro.py` | Drift de string → falha só em runtime | `--listar-modelos`; teste que cheque todo provedor semeado (code-review #11) |
-| `logprob_escolhida` nunca preenchido | Análise pode assumir dado que não existe | Documentar coluna inativa; implementar alinhamento token↔letra (code-review #4) |
-| `scripts/` não é pacote | Quebra fora do cwd esperado | Empacotar com `pyproject.toml` |
+| Layout de PDF muda numa edição nova | Extração regride em silêncio | Suíte `tests/` cobre as funções puras; golden tests por edição seguem como evolução (code-review #1) |
+| Parser de gabarito por posição | Falso gabarito / questão sem resposta | **Resolvido:** `validar_cobertura_gabarito` avisa número no gabarito sem questão e questão sem resposta não anulada (code-review #3) |
+| 5 execuções por questão/modelo | Variância não medida se a temperatura for 0 | **Resolvido:** default passou a usar a temperatura **padrão da API** (NULL = não enviada); código/schema/prompt alinhados (code-review #2) |
+| `modelo.provedor` (seed) × chave do `registro.py` | Drift de string → falha só em runtime | **Resolvido:** `tests/test_provedores.py` checa seed↔registro nos dois sentidos; `--listar-modelos` complementa (code-review #11) |
+| `logprob_escolhida` nunca preenchido | Análise pode assumir dado que não existe | **Documentado** como inativo no schema, `base.py` e `openai_compat.py`; alinhamento token↔letra segue adiado (code-review #4) |
+| `scripts/` não é pacote | Quebra fora do cwd esperado | Guard de `sys.path` nos scripts torna os imports-irmãos robustos a cwd/`-m`; `pyproject.toml` segue como evolução (code-review #6) |
 | `identificador_api`/`base_url` errados num provedor | Chamada falha / modelo errado | Seed conferível no schema; `--dry-run` não depende deles; `--listar-modelos` mostra o estado |
 | Classificação de erro (`classificacao_erro`) ainda não implementada | Bloco seguinte | Schema e dupla anotação já preparados |
 

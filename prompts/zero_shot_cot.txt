@@ -6,7 +6,7 @@
 #
 # Uso:
 #   - Uma sessao nova por execucao (sem historico entre chamadas).
-#   - 5 execucoes independentes por questao/modelo, temperatura padrao da API.
+#   - 5 execucoes independentes por questao/modelo, na temperatura padrao da API.
 #   - O parser extrai a alternativa da linha-ancora "RESPOSTA: <letra>".
 #   - Se nenhuma alternativa valida for identificada, reapresentar a questao.
 #

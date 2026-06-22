@@ -13,7 +13,8 @@ mesmo estado. Precedência por questão e reprodutibilidade em docs/architecture
 
 Uso:
     python scripts/carregar_bd.py                      # carga incremental
-    python scripts/carregar_bd.py --recriar-schema     # rebuild do zero (1 transação)
+    python scripts/carregar_bd.py --recriar-schema     # rebuild do zero (pede confirmação)
+    python scripts/carregar_bd.py --recriar-schema --sim  # idem, sem perguntar (CI)
     python scripts/carregar_bd.py --only 2025
     DATABASE_URL=postgresql://... python scripts/carregar_bd.py
 """
@@ -31,7 +32,10 @@ from typing import Optional
 
 import psycopg
 
-from parse_provas import LETRAS, gerar_saidas
+# Diretório dos scripts no sys.path: o irmão parse_provas importa de qualquer cwd ou via -m.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from parse_provas import LETRAS, gerar_saidas  # noqa: E402
 
 LOG = logging.getLogger("carregar_bd")
 
@@ -150,6 +154,21 @@ def _gravar_alternativas_gabarito(cur, questao_id: int, alternativas: dict,
     return False
 
 
+def _resolver_inclusao(rev: dict, q: dict) -> tuple[bool, Optional[str]]:
+    """Decide ``(incluida_corpus, motivo_exclusao)`` de uma revisão.
+
+    Sem ``incluida_corpus`` declarado, herda o veredito do parser: uma revisão
+    "confirmada OK" (só observação) não força ao corpus uma questão excluída por
+    outro motivo. Reincluir exige ``incluida_corpus: true``.
+    """
+    incluida = rev.get("incluida_corpus", q["incluida_corpus"])
+    if incluida:
+        return True, None
+    motivo = (rev.get("motivo_exclusao") or q.get("motivo_exclusao")
+              or "excluída na revisão manual")
+    return False, motivo
+
+
 def carregar_questao(cur, prova_id: int, q: dict, rev: Optional[dict], fonte_gab: str) -> str:
     """Aplica a precedência (revisão > guarda-do-revisado > parser) a uma questão.
     Devolve o status: 'revisada' | 'pendente' | 'protegida' | 'gravada'."""
@@ -157,11 +176,8 @@ def carregar_questao(cur, prova_id: int, q: dict, rev: Optional[dict], fonte_gab
 
     if rev is not None:
         # 1. revisão vence sobre tudo e re-carimba revisado_em; campos ausentes
-        #    na revisão são herdados do parser.
-        incluida = rev.get("incluida_corpus", True)
-        motivo_exc = rev.get("motivo_exclusao") if not incluida else None
-        if not incluida and motivo_exc is None:
-            motivo_exc = "excluída na revisão manual"
+        #    na revisão são herdados do parser (inclusive o veredito de inclusão).
+        incluida, motivo_exc = _resolver_inclusao(rev, q)
         qid = _upsert_questao(
             cur, proteger_revisada=False, **base,
             enunciado=rev.get("enunciado", q["enunciado"]),
@@ -211,6 +227,23 @@ def _fonte_gabarito(saida: dict) -> str:
     return f"INEP {saida['ano']} — gabarito oficial ({arq})" if arq else f"INEP {saida['ano']}"
 
 
+def confirmar_recriacao(dsn: str, assume_sim: bool) -> bool:
+    """Confirmação para o DROP SCHEMA destrutivo.
+
+    ``--sim`` pula o prompt (não interativo/CI). Sem ``--sim`` e sem terminal, aborta
+    em vez de travar esperando input.
+    """
+    if assume_sim:
+        return True
+    aviso = (f"⚠ --recriar-schema vai executar DROP SCHEMA public CASCADE em "
+             f"'{dsn}', APAGANDO todas as tabelas e dados. Ação irreversível.")
+    if not sys.stdin.isatty():
+        LOG.error("%s Sem terminal interativo — rode com --sim para confirmar.", aviso)
+        return False
+    LOG.warning("%s", aviso)
+    return input("Digite 'sim' para confirmar: ").strip().lower() == "sim"
+
+
 def recriar_schema(dsn: str, schema_path: Path) -> None:
     """Rebuild do zero: dropa tudo e reaplica db/schema.sql (via psql)."""
     LOG.info("recriando schema (DROP SCHEMA public CASCADE) …")
@@ -253,6 +286,8 @@ def parse_args(argv: Optional[list] = None) -> argparse.Namespace:
                    help="carrega apenas estes anos")
     p.add_argument("--recriar-schema", action="store_true",
                    help="DROP SCHEMA public CASCADE + reaplica db/schema.sql antes de carregar")
+    p.add_argument("--sim", "--yes", action="store_true",
+                   help="confirma operações destrutivas (--recriar-schema) sem perguntar")
     return p.parse_args(argv)
 
 
@@ -265,6 +300,9 @@ def main(argv: Optional[list] = None) -> int:
         return 2
 
     if args.recriar_schema:
+        if not confirmar_recriacao(args.dsn, args.sim):
+            LOG.error("recriação cancelada — BD não tocado")
+            return 2
         recriar_schema(args.dsn, args.schema)
 
     revisoes = carregar_revisoes(args.revisoes)

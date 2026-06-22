@@ -55,8 +55,8 @@ class ProvedorOpenAICompat(ProvedorLLM):
             texto=texto,
             tokens_entrada=getattr(uso, "prompt_tokens", None) if uso else None,
             tokens_saida=getattr(uso, "completion_tokens", None) if uso else None,
-            # logprob da letra escolhida exige alinhar token<->letra; deixado p/
-            # uma etapa futura. Os logprobs crus (quando pedidos) ficam em 'bruto'.
+            # logprob da letra exige alinhar token<->letra; adiado (fica NULL). Os
+            # logprobs crus (quando pedidos) ficam em 'bruto'.
             logprob_escolhida=None,
             bruto=getattr(escolha, "logprobs", None),
         )

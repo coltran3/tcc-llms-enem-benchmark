@@ -25,7 +25,7 @@ class RequisicaoLLM:
 
     identificador_api: str             # versão exata do modelo (modelo.identificador_api)
     mensagens: list[dict]              # [{"role": "system"|"user"|"assistant", "content": str}, ...]
-    temperatura: Optional[float] = 0.0  # None = não enviar (usa o padrão da API)
+    temperatura: Optional[float] = None  # None = não enviar (usa o padrão da API; default do benchmark)
     max_tokens: int = 4096
     pedir_logprobs: bool = False       # só tem efeito onde o provedor expõe logprobs
 
@@ -37,7 +37,9 @@ class RespostaLLM:
     texto: str                              # saída integral do modelo (vai p/ resposta.texto_bruto)
     tokens_entrada: Optional[int] = None
     tokens_saida: Optional[int] = None
-    logprob_escolhida: Optional[float] = None  # logprob do token da letra, quando disponível
+    # INATIVO: nenhum adaptador preenche (alinhar token<->letra ficou p/ depois) —
+    # fica NULL, não assuma na análise. Logprobs crus, quando pedidos, vão em `bruto`.
+    logprob_escolhida: Optional[float] = None
     bruto: Any = field(default=None, repr=False)  # payload cru, p/ auditoria/debug
 
 

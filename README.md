@@ -17,7 +17,7 @@ INEP (PDFs) → download_provas.py → parse_provas.py → carregar_bd.py → Po
 
 - Python 3.10+ (usa anotações `list[...]` / `X | None`)
 - PostgreSQL 14+ (com o cliente `psql` no PATH para `--recriar-schema`)
-- Dependências Python em `requirements.txt`: `requests`, `PyMuPDF`, `psycopg`, `openai`
+- Dependências Python em `requirements.txt`: `requests`, `PyMuPDF`, `psycopg`, `openai`, `python-dotenv`
 - Para a etapa 4 (execução): a chave de API de cada provedor, em variável de
   ambiente (`OPENAI_API_KEY`, etc.) — ver "### 4. Execução"
 
@@ -104,9 +104,13 @@ mesmo estado) e numa única transação.
 
 ```bash
 python scripts/carregar_bd.py                     # carga incremental
-python scripts/carregar_bd.py --recriar-schema    # rebuild do zero
+python scripts/carregar_bd.py --recriar-schema    # rebuild do zero (pede confirmação)
+python scripts/carregar_bd.py --recriar-schema --sim  # idem, sem perguntar (CI/script)
 python scripts/carregar_bd.py --only 2025
 ```
+
+> `--recriar-schema` executa `DROP SCHEMA public CASCADE` (apaga tudo) e por isso
+> pede confirmação interativa; passe `--sim` para confirmar sem prompt.
 
 ### 4. Execução — `executar_llms.py`
 
@@ -173,6 +177,17 @@ SELECT * FROM vw_revisao_pendente;
 
 `revisao_grupo_a.md` é um exemplo de checklist de uma rodada de revisão.
 
+## Testes
+
+Os testes cobrem a lógica **pura** (sem rede nem banco): extração da letra,
+montagem do prompt, precedência de inclusão na revisão, cobertura do gabarito e o
+contrato de string entre o *seed* de modelos e o registro de adaptadores. Usam só
+a biblioteca padrão (`unittest`) — nenhuma dependência extra:
+
+```bash
+python -m unittest discover -s tests
+```
+
 ## Modelo de dados
 
 Schema em 3FN (`db/schema.sql`). Entidades principais:
@@ -211,7 +226,9 @@ Atributos derivados (ex.: `acerto`) ficam em **views**, não nas tabelas:
 │   │   ├── openai_compat.py  #   adaptador OpenAI-compatível (5 dos 6 modelos)
 │   │   └── registro.py       #   provedor → adaptador/env/base_url (ponto de extensão)
 │   ├── cores.py              # vocabulário de cores de caderno (compartilhado)
+│   ├── jsonio.py             # leitura/escrita atômica de JSON (compartilhado)
 │   └── overrides_urls.json   # URLs explícitas (anos sem fórmula)
+├── tests/                    # testes das funções puras (unittest, sem rede/banco)
 ├── prompts/
 │   └── zero_shot_cot.txt     # template do prompt (zero-shot CoT)
 ├── db/
