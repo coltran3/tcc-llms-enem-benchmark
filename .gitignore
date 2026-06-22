@@ -10,3 +10,9 @@ __pycache__/
 # PDFs baixados do INEP (grandes; reproduzíveis via scripts/download_provas.py).
 # O manifest.json é mantido versionado para rastreabilidade/reprodutibilidade.
 data/**/*.pdf
+
+# Segredos: chaves de API das LLMs e DSN do banco. NUNCA versionar.
+# O .env.example (sem valores reais) fica versionado como modelo.
+.env
+.env.*
+!.env.example
