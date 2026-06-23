@@ -4,13 +4,17 @@ Prova de conceito do pipeline que transforma as provas oficiais do ENEM (PDFs do
 INEP) num corpus de questões em PostgreSQL, base para avaliar o desempenho de
 modelos de linguagem (LLMs) no exame. Trabalho de Conclusão de Curso.
 
-O pipeline tem três etapas — **baixar → parsear → carregar** — e foi desenhado
-para ser **reprodutível**: o banco é uma função pura dos PDFs (pinados por
-sha256), do código do parser e das revisões manuais versionadas.
+O pipeline tem cinco etapas, em dois blocos. O **ETL** (baixar → parsear →
+carregar) constrói um corpus de questões no PostgreSQL e é **reprodutível**: o
+banco é uma função pura dos PDFs (pinados por sha256), do código do parser e das
+revisões manuais versionadas. A **avaliação** (executar → analisar) submete esse
+corpus às LLMs e calcula as estatísticas — depende das APIs (não-determinística),
+por isso é idempotente e resumível, não reconstruível bit-a-bit.
 
 ```
-INEP (PDFs) → download_provas.py → parse_provas.py → carregar_bd.py → PostgreSQL
-                  (manifest.json)     (em memória)      (idempotente)
+            ETL (corpus reprodutível)                avaliação
+INEP → download → parse → carregar_bd → PostgreSQL → executar_llms → estatisticas
+        (manifest) (memória) (idempotente)  (corpus)  (LLMs→respostas)  (métricas)
 ```
 
 ## Requisitos
@@ -55,6 +59,14 @@ Confira o resultado:
 ```sql
 SELECT area_codigo, count(*) FILTER (WHERE incluida_corpus) AS corpus, count(*) AS total
 FROM vw_questao GROUP BY area_codigo ORDER BY area_codigo;
+```
+
+Com o corpus pronto, avalie as LLMs e veja as métricas (etapas 4 e 5):
+
+```bash
+export OPENAI_API_KEY=sk-...                       # chave do provedor
+python scripts/executar_llms.py --modelo "GPT-4o mini"   # submete o corpus → respostas
+python scripts/estatisticas.py                     # acurácia (geral/área) + ASR
 ```
 
 ## Uso por etapa
@@ -154,6 +166,27 @@ segredo):
 > schema com o melhor palpite e devem ser conferidos na doc de cada provedor antes
 > de rodadas reais (não afetam o `--dry-run`).
 
+### 5. Estatísticas — `estatisticas.py`
+
+Calcula as métricas iniciais sobre as respostas: **acurácia geral** (por modelo),
+**acurácia por área** (modelo × LC/CH/CN/MT) e **answer stability rate (ASR)** — a
+fração de questões em que o modelo deu a mesma alternativa em todas as execuções
+(definição de Onan2026; `ADR = 1 − ASR`). O script apenas **lê** o banco (não escreve).
+
+```bash
+python scripts/estatisticas.py                       # tabelas no terminal
+python scripts/estatisticas.py --area MT --only 2025 # filtra área/ano
+python scripts/estatisticas.py --modelo "GPT-4o mini"
+python scripts/estatisticas.py --formato csv  > stats.csv   # saída p/ máquina
+python scripts/estatisticas.py --formato json > stats.json
+```
+
+O SQL é só a fronteira de extração (um *long frame* de `vw_resposta_avaliada` ⋈
+`vw_questao`); a agregação é toda em **pandas**. Decisões e a definição do ASR estão
+em [`docs/architecture.md`](docs/architecture.md) (ADR-007), incluindo a limitação
+assumida nesta POC: as execuções repetidas saem de uma sessão (não capturam
+*temporal consistency* à la Onan2026, adiada ao TCC final).
+
 ## Revisão manual
 
 A extração heurística erra (frações empilhadas no PDF, texto-base ausente). As
@@ -180,9 +213,11 @@ SELECT * FROM vw_revisao_pendente;
 ## Testes
 
 Os testes cobrem a lógica **pura** (sem rede nem banco): extração da letra,
-montagem do prompt, precedência de inclusão na revisão, cobertura do gabarito e o
-contrato de string entre o *seed* de modelos e o registro de adaptadores. Usam só
-a biblioteca padrão (`unittest`) — nenhuma dependência extra:
+montagem do prompt, precedência de inclusão na revisão, cobertura do gabarito, o
+contrato de string entre o *seed* de modelos e o registro de adaptadores, e o
+cálculo das métricas da etapa 5 (acurácia e ASR). A maioria usa só a biblioteca
+padrão (`unittest`); o teste das métricas precisa de `pandas` e é **pulado** se ele
+não estiver instalado, mantendo a suíte verde num ambiente mínimo:
 
 ```bash
 python -m unittest discover -s tests
@@ -209,8 +244,9 @@ Atributos derivados (ex.: `acerto`) ficam em **views**, não nas tabelas:
 `vw_questao`, `vw_revisao_pendente`, `vw_resposta_avaliada`.
 
 > As tabelas `modelo`/`execucao`/`resposta` são populadas pela etapa 4
-> (`executar_llms.py`, ver acima). A `classificacao_erro` (taxonomia de erro) é o
-> próximo bloco — já modelada, ainda sem código.
+> (`executar_llms.py`) e lidas pela etapa 5 (`estatisticas.py`, via
+> `vw_resposta_avaliada`). A `classificacao_erro` (taxonomia de erro) é o próximo
+> bloco — já modelada, ainda sem código.
 
 ## Estrutura do projeto
 
@@ -221,6 +257,7 @@ Atributos derivados (ex.: `acerto`) ficam em **views**, não nas tabelas:
 │   ├── parse_provas.py       # etapa 2: PDF → questões (biblioteca)
 │   ├── carregar_bd.py        # etapa 3: carga idempotente no Postgres
 │   ├── executar_llms.py      # etapa 4: submete o corpus às LLMs → execucao/resposta
+│   ├── estatisticas.py       # etapa 5: acurácia (geral/área) + ASR (lê o BD, pandas)
 │   ├── provedores/           # camada de integração (adaptadores de LLM, ADR-006)
 │   │   ├── base.py           #   contrato neutro à API (ProvedorLLM, Requisicao/Resposta)
 │   │   ├── openai_compat.py  #   adaptador OpenAI-compatível (5 dos 6 modelos)

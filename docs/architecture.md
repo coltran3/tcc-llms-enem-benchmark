@@ -5,9 +5,10 @@ a sustentam. Acompanha o `code-review.md`.
 
 ## Visão geral
 
-A POC é um pipeline de quatro etapas: as três primeiras (ETL) transformam PDFs do
+A POC é um pipeline de cinco etapas: as três primeiras (ETL) transformam PDFs do
 INEP num corpus de questões em Postgres; a quarta submete esse corpus às LLMs e
-grava as respostas.
+grava as respostas; a quinta lê essas respostas e calcula as estatísticas
+(acurácia, ASR).
 
 ```
 INEP (PDFs)                                              Postgres
@@ -29,18 +30,22 @@ download_provas.py ──► data/raw/*.pdf + manifest.json       │
                                                                   ▼
                   prompts/zero_shot_cot.txt ─────► executar_llms.py ──► execucao /
                                                    (monta prompt,        resposta
-                                                    extrai letra,
-                                                    reprompt; idempotente)
-                                                          │
-                                          scripts/provedores/ (adaptadores de LLM)
-                                          OpenAI-compat ×5  · Claude (adiado)
+                                                    extrai letra,            │
+                                                    reprompt; idempotente)   │
+                                                          │                  ▼
+                                          scripts/provedores/        estatisticas.py ──► acurácia
+                                          (adaptadores de LLM)        (lê vw_resposta_    (geral/área),
+                                          OpenAI-compat ×5            avaliada; pandas)    ASR/ADR
+                                          · Claude (adiado)
 ```
 
 Princípio central das etapas 1–3: **o corpus é uma função pura de `(PDFs, código
 do parser, revisões)`** — tudo versionado ou pinado por hash, carga idempotente e
 terminal, corpus reconstruível bit-a-bit. A etapa 4 é deliberadamente diferente:
 o trabalho é externo, longo e custoso (chamadas de API, não-determinísticas), logo
-é idempotente e **resumível por execução** em vez de transacional (ver ADR-006).
+é idempotente e **resumível por execução** em vez de transacional (ver ADR-006). A
+etapa 5 só lê: deriva as métricas das respostas em pandas, sem escrever no banco
+(ver ADR-007).
 
 ## Componentes
 
@@ -51,6 +56,7 @@ o trabalho é externo, longo e custoso (chamadas de API, não-determinísticas),
 | `carregar_bd.py` | Persistir no Postgres com idempotência e precedência de revisão | dicts + `revisoes.json` | linhas no BD |
 | `executar_llms.py` | Submeter o corpus às LLMs; montar prompt, extrair letra, reprompt, persistir | BD (corpus) + template + chaves | `execucao` + `resposta` |
 | `scripts/provedores/` | Adaptadores de LLM sob contrato neutro à API (base/registro/openai_compat) | `RequisicaoLLM` | `RespostaLLM` |
+| `estatisticas.py` | Calcular acurácia (geral/área) e ASR; extrai um *long frame* e agrega em pandas | BD (`execucao`/`resposta`) | tabelas / CSV / JSON |
 | `prompts/zero_shot_cot.txt` | Template do prompt (seções `[SYSTEM]`/`[USER]`) | — | texto |
 | `cores.py` | Vocabulário compartilhado de cores de caderno | — | constante `CORES` |
 | `db/schema.sql` | Modelo relacional 3FN do benchmark + seeds (áreas, modelos) | — | DDL |
@@ -321,6 +327,62 @@ caminho único pesa mais que a economia de uma camada.
 
 ---
 
+## ADR-007: Estatísticas em pandas sobre uma fronteira de extração SQL
+
+**Status:** Aceito · **Data:** 2026-06 · **Decisor:** Lucas (autor do TCC)
+
+### Contexto
+
+A POC precisa de três métricas iniciais sobre as respostas: acurácia geral (por
+modelo), acurácia por área (modelo × LC/CH/CN/MT) e *answer stability rate* (ASR).
+O anteprojeto fixa o ferramental de análise (pandas para manipulação;
+scipy/statsmodels/scikit-learn para testes e bootstrap). A inferência futura
+(intervalos por bootstrap, testes entre modelos, kappa de Cohen) não é SQL-amigável.
+
+### Decisão
+
+A etapa 5 (`estatisticas.py`) usa o **SQL só como fronteira de extração**: uma query
+monta um *long frame* (uma linha por execução, de `vw_resposta_avaliada` ⋈
+`vw_questao`) e **toda agregação é pandas**. O script só lê o banco (não escreve).
+As três métricas são funções puras sobre o DataFrame (testáveis sem banco, com
+DataFrames sintéticos).
+
+**Definição do ASR (Onan2026):** fração de questões em que o modelo deu a *mesma*
+alternativa em todas as execuções repetidas; `ADR = 1 − ASR`. Resposta nula (sem
+letra) é categoria própria; questões com uma só execução não entram (sem o que ser
+"estável").
+
+### Limitação assumida (5 execuções em-sessão × *temporal consistency*)
+
+Onan2026 mede o ASR sobre **3 runs espalhados numa janela de uma semana** (sessões
+frescas, com timestamp) — *temporal consistency*. Esta POC usa as **5 execuções de
+uma sessão** já coletadas pela etapa 4: capturam variância de amostragem, **não**
+robustez temporal. É uma divergência **assumida e documentada** do TCC 1 (entrega
+apertada, sem reestruturar o agendamento); a *temporal consistency* de verdade (5
+runs ao longo do tempo) fica para o TCC final — o schema já guarda os timestamps
+(`iniciada_em`/`respondida_em`), então é só mudar o agendamento, sem migração.
+
+### Opções consideradas
+
+- **A (escolhida): extração SQL fina + agregação em pandas.** Casa o stack do
+  anteprojeto e deixa o caminho aberto para a inferência (bootstrap/testes). O SQL
+  fica trivial; a lógica das métricas vira função pura testável.
+- **B: tudo em views/SQL de agregação.** Coerente com ADR-005, mas bootstrap e
+  testes não são SQL; obrigaria a reimplementar a análise fora do banco depois.
+- **C: views materializadas das métricas.** Otimização prematura para o volume da
+  POC (milhares de linhas) e ainda sem resolver a inferência.
+
+### Consequências
+
+- ✅ Só leitura: o script não escreve no banco.
+- ✅ Cálculo das métricas testável sem banco (DataFrames sintéticos).
+- ✅ Stack pronto para o bloco de inferência (scipy/statsmodels/scikit-learn).
+- ⚠️ Depende de `pandas` (usado só na etapa de análise; traz o `numpy` junto); o
+  teste das métricas é pulado se ele não estiver instalado.
+- ⚠️ ASR não é numericamente comparável ao de Onan2026 enquanto for em-sessão.
+
+---
+
 ## Riscos arquiteturais e evolução
 
 | Risco | Impacto | Mitigação |
@@ -333,9 +395,12 @@ caminho único pesa mais que a economia de uma camada.
 | `scripts/` não é pacote | Quebra fora do cwd esperado | Guard de `sys.path` nos scripts torna os imports-irmãos robustos a cwd/`-m`; `pyproject.toml` segue como evolução (code-review #6) |
 | `identificador_api`/`base_url` errados num provedor | Chamada falha / modelo errado | Seed conferível no schema; `--dry-run` não depende deles; `--listar-modelos` mostra o estado |
 | Classificação de erro (`classificacao_erro`) ainda não implementada | Bloco seguinte | Schema e dupla anotação já preparados |
+| ASR mede repetição em-sessão, não *temporal consistency* | Comparabilidade com Onan2026 limitada | **Documentado** (ADR-007): assumido na POC (TCC 1); 5 runs ao longo do tempo ficam pro TCC final (timestamps já no schema) |
 
-A etapa 4 (`scripts/executar_llms.py` + `scripts/provedores/`) já submete o corpus
-(`incluida_corpus = true`) às LLMs e popula `execucao`/`resposta` (ver ADR-006).
-Os 5 modelos do padrão OpenAI rodam pelo adaptador OpenAI-compatível; o adaptador
-da Claude e a classificação de erro (`classificacao_erro`) são os próximos blocos,
-ambos já modelados no schema e abertos sem retrabalho.
+A etapa 4 (`scripts/executar_llms.py` + `scripts/provedores/`) submete o corpus
+(`incluida_corpus = true`) às LLMs e popula `execucao`/`resposta` (ADR-006); a etapa
+5 (`scripts/estatisticas.py`) lê essas respostas e calcula acurácia e ASR (ADR-007).
+Os 5 modelos do padrão OpenAI rodam pelo adaptador OpenAI-compatível; o adaptador da
+Claude, a classificação de erro (`classificacao_erro`) e o bloco de inferência
+(bootstrap/testes, com scipy/statsmodels/scikit-learn) são os próximos blocos, todos
+já previstos no schema/stack e abertos sem retrabalho.

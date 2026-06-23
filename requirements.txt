@@ -3,3 +3,4 @@ PyMuPDF>=1.24
 psycopg[binary]>=3.1
 openai>=1.0           # adaptador OpenAI-compatível (5 dos 6 modelos); a `anthropic` entra com o adaptador da Claude
 python-dotenv>=1.0  # carrega o arquivo .env para o ambiente (chaves de API, DATABASE_URL)
+pandas>=2.0         # etapa 5 (estatisticas.py): agregação das métricas em DataFrame
