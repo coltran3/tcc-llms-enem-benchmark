@@ -294,6 +294,24 @@ entradas. Isso vale para o **corpus** (etapas 1–3); os resultados da **execuç
 `resposta` são idempotentes e resumíveis, não reconstruíveis bit-a-bit. Decisões
 de arquitetura detalhadas em [`docs/architecture.md`](docs/architecture.md).
 
+## Histórico: POC (2015 + 2025)
+
+A POC (corpus 2015 + 2025, 1350 execuções do GPT-4o mini) está congelada antes da
+troca de recorte para 2016–2025 (ADR-008):
+
+- **Código/corpus:** tag `poc-2015-2025` (`git checkout poc-2015-2025`).
+- **Banco completo:** `data/snapshots/poc-2015-2025.dump`.
+- **Respostas por chave natural:** `data/snapshots/poc-2015-2025_respostas.csv`.
+- **Integridade:** `data/snapshots/SHA256SUMS`.
+
+Para restaurar e recalcular as métricas:
+
+```bash
+createdb enem_benchmark_poc
+pg_restore -d enem_benchmark_poc data/snapshots/poc-2015-2025.dump
+python scripts/estatisticas.py --dsn "dbname=enem_benchmark_poc"
+```
+
 ## Documentação relacionada
 
 - [`docs/architecture.md`](docs/architecture.md) — decisões de design (ADRs).

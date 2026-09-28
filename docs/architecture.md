@@ -383,6 +383,62 @@ runs ao longo do tempo) fica para o TCC final — o schema já guarda os timesta
 
 ---
 
+## ADR-008: Recorte 2016–2025 com a POC arquivada como snapshot imutável
+
+**Status:** Aceito · **Data:** 2026-09 · **Decisor:** Lucas (autor do TCC)
+
+### Contexto
+
+A POC validou o pipeline em 2015 + 2025. O corpus final passa a ser **2016–2025**,
+com os cadernos acessíveis a deficientes visuais, cujas descrições textuais de
+figuras permitem recuperar questões hoje excluídas por imagem. 2015 sai porque a
+aplicação regular desse ano **não tem caderno ledor** (só a Reaplicação/PPL, que é
+outra prova); de 2016 a 2025 a cobertura acessível é total (2016: ledor CD3/CD6;
+2017+: Laranja "Braile e Ledor" CD9/CD11). Trocar o
+recorte exige recriar o banco (`--recriar-schema`), o que apaga `execucao`/`resposta`.
+Esses dados **não são reconstruíveis**: as respostas das LLMs não são determinísticas
+e re-executar tem custo. A POC é resultado reportado no TCC 1 e precisa continuar
+consultável.
+
+### Decisão
+
+Antes de recriar o banco, a POC é congelada em três camadas complementares:
+
+| Camada | Onde | Preserva |
+|---|---|---|
+| Tag git `poc-2015-2025` (commit `d05aa4c`) | repositório | código, schema, prompt, `revisoes.json`, `manifest.json` → o **corpus** da POC é reconstruível (ADR-001/004) |
+| `data/snapshots/poc-2015-2025.dump` (`pg_dump -Fc`) | versionado no git | o banco inteiro, restaurável bit-a-bit com `pg_restore` |
+| `data/snapshots/poc-2015-2025_respostas.csv` | versionado no git | as 1350 respostas por **chave natural** (ano, aplicação, área, número, língua, modelo, fase, nº) — independe de schema e de IDs surrogate |
+
+Integridade em `data/snapshots/SHA256SUMS`. Para consulta no dia a dia existe ainda o
+clone local `enem_benchmark_poc` (`createdb -T`), onde
+`estatisticas.py --dsn "dbname=enem_benchmark_poc"` reproduz as métricas da POC;
+ele é conveniência, não fonte de verdade — o dump é.
+
+As respostas da POC **não são reaproveitadas** no corpus novo, nem as de 2025: prompt
+e parser podem mudar até a rodada final, e misturar rodadas quebra a comparabilidade.
+
+### Opções consideradas
+
+- **A (escolhida): tag + dump + CSV por chave natural.** O dump garante restauração
+  fiel; o CSV sobrevive a mudanças de schema e é legível sem Postgres.
+- **B: manter tudo num banco só, com coluna de "rodada".** Evita o snapshot, mas
+  arrasta 2015 e o schema da POC para o corpus final e exige migração.
+- **C: só a tag git.** Suficiente para o corpus, mas perde as respostas das LLMs.
+
+### Consequências
+
+- ✅ O banco principal pode ser recriado sem medo; a POC fica restaurável e auditável.
+- ✅ Os IDs surrogate mudam na recriação; o CSV por chave natural é a ponte para
+  comparar POC × corpus final.
+- ⚠️ O snapshot é estático: correções posteriores no parser não se propagam para ele
+  (é o comportamento desejado — ele registra o que foi medido).
+
+Métricas de referência da POC (GPT-4o mini, zero-shot CoT, 270 questões × 5):
+acurácia 0,817 (CH 0,944 · CN 0,816 · LC 0,806 · MT 0,662); ASR 0,763.
+
+---
+
 ## Riscos arquiteturais e evolução
 
 | Risco | Impacto | Mitigação |
