@@ -46,7 +46,7 @@ export DATABASE_URL=postgresql://usuario:senha@localhost:5432/enem_benchmark
 
 ## Quick start
 
-Reconstruir o corpus dos anos da POC (2015 e 2025), do zero, em três comandos:
+Reconstruir o corpus (2016–2025, cadernos acessíveis), do zero, em três comandos:
 
 ```bash
 python scripts/download_provas.py                 # baixa PDFs + manifest.json
@@ -76,8 +76,17 @@ python scripts/estatisticas.py                     # acurácia (geral/área) + A
 Baixa provas e gabaritos oficiais do INEP, valida (magic bytes, tamanho mínimo) e
 registra cada arquivo com sha256 em `data/raw/manifest.json`.
 
+A fonte é o **caderno acessível a deficientes visuais** (texto adaptado, com as
+figuras trocadas por "Descrição da figura/gráfico"), um por dia:
+
+| Anos | Dia 1 | Dia 2 | PDF da prova |
+|---|---|---|---|
+| 2016 | CD3 Branco | CD6 Cinza | `…_ledor.pdf` (o gabarito é o do caderno de mesma cor) |
+| 2017–2024 | CD9 Laranja | CD11 Laranja | o próprio `…_CD9.pdf` / `…_CD11.pdf` ("Braile e Ledor") |
+| 2025 | CD9 Laranja | CD11 Laranja | `…_ledor.pdf` (o CD9/CD11 deste ano não traz as descrições) |
+
 ```bash
-python scripts/download_provas.py                 # anos da POC (2015, 2025)
+python scripts/download_provas.py                 # recorte do corpus (2016–2025)
 python scripts/download_provas.py --years 2023 2024
 python scripts/download_provas.py --kinds prova   # só provas
 python scripts/download_provas.py --overwrite     # re-baixa o que já existe
@@ -85,7 +94,8 @@ python scripts/download_provas.py --overwrite     # re-baixa o que já existe
 
 As URLs são resolvidas em cascata: **override explícito** (`scripts/overrides_urls.json`,
 para anos antigos sem fórmula) **> fórmula da época > erro**. Anos ≥2020 se montam
-sozinhos pela fórmula; anos antigos exigem uma entrada no `overrides_urls.json`.
+sozinhos pela fórmula; os gabaritos de 2016–2019 têm nomes irregulares e vêm do
+`overrides_urls.json`.
 Todo download é restrito ao domínio `download.inep.gov.br`.
 
 > Os PDFs ficam fora do git (`.gitignore`), mas são reproduzíveis pelo script. O

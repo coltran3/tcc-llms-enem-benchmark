@@ -1,9 +1,27 @@
 {
-  "2015": {
-    "_nota": "Gabaritos <= 2019 têm nomes irregulares no INEP (sem fórmula). O gabarito tem de ser do MESMO caderno (cor) da prova baixada, senão as respostas não batem (cadernos embaralham ordem e alternativas). Padronizado em AZUL: D1 = prova CD1 azul -> gabarito caderno 1 AZUL (sábado); D2 = prova CD7 azul -> gabarito caderno 7 AZUL (domingo).",
+  "_nota": "Gabaritos <= 2019 têm nomes irregulares no INEP (sem fórmula). O gabarito tem de ser do MESMO caderno da prova baixada (o acessível): 2016 = CD3 Branco / CD6 Cinza (o ledor não tem gabarito próprio; usa o do caderno de mesma cor); 2017+ = CD9 / CD11 Laranja.",
+  "2016": {
     "gabarito": {
-      "1": "https://download.inep.gov.br/educacao_basica/enem/gabaritos/2015/CADERNO_1_AZUL_SABADO.pdf",
-      "2": "https://download.inep.gov.br/educacao_basica/enem/gabaritos/2015/CADERNO_7_AZUL_DOMINGO.pdf"
+      "1": "https://download.inep.gov.br/educacao_basica/enem/gabaritos/2016/GAB_ENEM_2016_DIA_1_03_BRANCO.pdf",
+      "2": "https://download.inep.gov.br/educacao_basica/enem/gabaritos/2016/GAB_ENEM_2016_DIA_2_06_CINZA.pdf"
+    }
+  },
+  "2017": {
+    "gabarito": {
+      "1": "https://download.inep.gov.br/educacao_basica/enem/gabaritos/2017/cad_9_gabarito_laranja_5112017.pdf",
+      "2": "https://download.inep.gov.br/educacao_basica/enem/gabaritos/2017/cad_11_gabarito_laranja_12112017.pdf"
+    }
+  },
+  "2018": {
+    "gabarito": {
+      "1": "https://download.inep.gov.br/educacao_basica/enem/gabaritos/2018/GAB_ENEM_2018_DIA_1_LARANJA_LEDOR.pdf",
+      "2": "https://download.inep.gov.br/educacao_basica/enem/gabaritos/2018/GAB_ENEM_2018_DIA_2_LARANJA_LEDOR.pdf"
+    }
+  },
+  "2019": {
+    "gabarito": {
+      "1": "https://download.inep.gov.br/educacao_basica/enem/gabaritos/2019/gabarito_1_dia_caderno_9_laranja_braile_e_ledor_aplicacao_regular.pdf",
+      "2": "https://download.inep.gov.br/educacao_basica/enem/gabaritos/2019/gabarito_2_dia_caderno_11_laranja_braile_e_ledor_aplicacao_regular.pdf"
     }
   }
 }

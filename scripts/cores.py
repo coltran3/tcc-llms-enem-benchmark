@@ -4,4 +4,4 @@ Lista única compartilhada por ``download_provas.py`` e ``parse_provas.py`` (cad
 um compila a própria regex a partir dela) para os dois não divergirem.
 """
 
-CORES = ("azul", "amarelo", "branco", "rosa", "cinza", "verde")
+CORES = ("azul", "amarelo", "branco", "rosa", "cinza", "verde", "laranja")

@@ -1,130 +1,682 @@
 {
-  "2015/2015_gabarito_d1_azul.pdf": {
-    "ano": 2015,
+  "2016/2016_gabarito_d1_branco.pdf": {
+    "ano": 2016,
     "aplicacao": "regular",
     "areas": [
       "CH",
       "CN"
     ],
-    "arquivo": "2015/2015_gabarito_d1_azul.pdf",
-    "baixado_em": "2026-06-20T14:41:42+00:00",
-    "bytes": 261439,
-    "caderno_cor": "azul",
+    "arquivo": "2016/2016_gabarito_d1_branco.pdf",
+    "baixado_em": "2026-09-29T01:19:20+00:00",
+    "bytes": 128836,
+    "caderno": 3,
+    "caderno_cor": "branco",
     "dia": 1,
-    "sha256": "b490b4267becb240f20e524b31c9c07c1883e1977f832c118544e64f039c5091",
+    "sha256": "db0aa4a772cc56d6cba617b20831e3038a8d29dbdf93c8b542bbbbabc1dea7a0",
     "tipo": "gabarito",
-    "url": "https://download.inep.gov.br/educacao_basica/enem/gabaritos/2015/CADERNO_1_AZUL_SABADO.pdf"
+    "url": "https://download.inep.gov.br/educacao_basica/enem/gabaritos/2016/GAB_ENEM_2016_DIA_1_03_BRANCO.pdf"
   },
-  "2015/2015_gabarito_d2_azul.pdf": {
-    "ano": 2015,
+  "2016/2016_gabarito_d2_cinza.pdf": {
+    "ano": 2016,
     "aplicacao": "regular",
     "areas": [
       "LC",
       "MT"
     ],
-    "arquivo": "2015/2015_gabarito_d2_azul.pdf",
-    "baixado_em": "2026-06-20T14:41:43+00:00",
-    "bytes": 263901,
-    "caderno_cor": "azul",
+    "arquivo": "2016/2016_gabarito_d2_cinza.pdf",
+    "baixado_em": "2026-09-29T01:19:27+00:00",
+    "bytes": 131816,
+    "caderno": 6,
+    "caderno_cor": "cinza",
     "dia": 2,
-    "sha256": "28aebf28e1066bfc4d382a9ccd6c56ed9912631e9057feb1cec46e4194b50bc5",
+    "sha256": "44ea362dbaf4562cfc6268bc0ca191deb41caa361626e1fcd656e39968472053",
     "tipo": "gabarito",
-    "url": "https://download.inep.gov.br/educacao_basica/enem/gabaritos/2015/CADERNO_7_AZUL_DOMINGO.pdf"
+    "url": "https://download.inep.gov.br/educacao_basica/enem/gabaritos/2016/GAB_ENEM_2016_DIA_2_06_CINZA.pdf"
   },
-  "2015/2015_prova_d1_azul.pdf": {
-    "ano": 2015,
+  "2016/2016_prova_d1_branco.pdf": {
+    "ano": 2016,
     "aplicacao": "regular",
     "areas": [
       "CH",
       "CN"
     ],
-    "arquivo": "2015/2015_prova_d1_azul.pdf",
-    "baixado_em": "2026-06-20T14:41:28+00:00",
-    "bytes": 5278795,
-    "caderno_cor": "azul",
+    "arquivo": "2016/2016_prova_d1_branco.pdf",
+    "baixado_em": "2026-09-29T01:19:19+00:00",
+    "bytes": 1394295,
+    "caderno": 3,
+    "caderno_cor": "branco",
     "dia": 1,
-    "sha256": "4acf8c8dd0b24da5871b335b93c6cf3053d0a5f78e6cbaae28ed406bd51f3701",
+    "sha256": "929fef5d59bbba9ade5ad2751beeb9b391c5eea70837a101c6798de1121e9b6c",
     "tipo": "prova",
-    "url": "https://download.inep.gov.br/educacao_basica/enem/provas/2015/2015_PV_impresso_D1_CD1.pdf"
+    "url": "https://download.inep.gov.br/educacao_basica/enem/provas/2016/2016_PV_impresso_D1_CD3_ledor.pdf"
   },
-  "2015/2015_prova_d2_azul.pdf": {
-    "ano": 2015,
+  "2016/2016_prova_d2_cinza.pdf": {
+    "ano": 2016,
     "aplicacao": "regular",
     "areas": [
       "LC",
       "MT"
     ],
-    "arquivo": "2015/2015_prova_d2_azul.pdf",
-    "baixado_em": "2026-06-20T14:41:42+00:00",
-    "bytes": 5079092,
-    "caderno_cor": "azul",
+    "arquivo": "2016/2016_prova_d2_cinza.pdf",
+    "baixado_em": "2026-09-29T01:19:26+00:00",
+    "bytes": 1322884,
+    "caderno": 6,
+    "caderno_cor": "cinza",
     "dia": 2,
-    "sha256": "354ea210a950ae6713015dcee2fefb2e4676c8e506c62c597570fd48d84e2fd9",
+    "sha256": "656c502353821722412dbcc73c20c0501720c5545904b93cd39f7a843c9c84ba",
     "tipo": "prova",
-    "url": "https://download.inep.gov.br/educacao_basica/enem/provas/2015/2015_PV_impresso_D2_CD7.pdf"
+    "url": "https://download.inep.gov.br/educacao_basica/enem/provas/2016/2016_PV_impresso_D2_CD6_ledor.pdf"
   },
-  "2025/2025_gabarito_d1_azul.pdf": {
+  "2017/2017_gabarito_d1_laranja.pdf": {
+    "ano": 2017,
+    "aplicacao": "regular",
+    "areas": [
+      "LC",
+      "CH"
+    ],
+    "arquivo": "2017/2017_gabarito_d1_laranja.pdf",
+    "baixado_em": "2026-09-29T01:19:34+00:00",
+    "bytes": 199175,
+    "caderno": 9,
+    "caderno_cor": "laranja",
+    "dia": 1,
+    "sha256": "4b27c71dd25be24bfa45b33d29ec107d3e93eae79a17b7a3cec29162c25d8c15",
+    "tipo": "gabarito",
+    "url": "https://download.inep.gov.br/educacao_basica/enem/gabaritos/2017/cad_9_gabarito_laranja_5112017.pdf"
+  },
+  "2017/2017_gabarito_d2_laranja.pdf": {
+    "ano": 2017,
+    "aplicacao": "regular",
+    "areas": [
+      "CN",
+      "MT"
+    ],
+    "arquivo": "2017/2017_gabarito_d2_laranja.pdf",
+    "baixado_em": "2026-09-29T01:19:43+00:00",
+    "bytes": 198954,
+    "caderno": 11,
+    "caderno_cor": "laranja",
+    "dia": 2,
+    "sha256": "04615cfcad5d9604c3f4fdda912957b17a378ba8f7ee57b40d999da005bea880",
+    "tipo": "gabarito",
+    "url": "https://download.inep.gov.br/educacao_basica/enem/gabaritos/2017/cad_11_gabarito_laranja_12112017.pdf"
+  },
+  "2017/2017_prova_d1_laranja.pdf": {
+    "ano": 2017,
+    "aplicacao": "regular",
+    "areas": [
+      "LC",
+      "CH"
+    ],
+    "arquivo": "2017/2017_prova_d1_laranja.pdf",
+    "baixado_em": "2026-09-29T01:19:33+00:00",
+    "bytes": 1115072,
+    "caderno": 9,
+    "caderno_cor": "laranja",
+    "dia": 1,
+    "sha256": "54fcd67549ab928330738d9538a2f0e05df7c588212ead49e961e7b2e35978c2",
+    "tipo": "prova",
+    "url": "https://download.inep.gov.br/educacao_basica/enem/provas/2017/2017_PV_impresso_D1_CD9.pdf"
+  },
+  "2017/2017_prova_d2_laranja.pdf": {
+    "ano": 2017,
+    "aplicacao": "regular",
+    "areas": [
+      "CN",
+      "MT"
+    ],
+    "arquivo": "2017/2017_prova_d2_laranja.pdf",
+    "baixado_em": "2026-09-29T01:19:42+00:00",
+    "bytes": 1328054,
+    "caderno": 11,
+    "caderno_cor": "laranja",
+    "dia": 2,
+    "sha256": "33c507860806910784fb63c2a816c6ec64572b61f52f677ff1fa0ae5a5260fe6",
+    "tipo": "prova",
+    "url": "https://download.inep.gov.br/educacao_basica/enem/provas/2017/2017_PV_impresso_D2_CD11.pdf"
+  },
+  "2018/2018_gabarito_d1_laranja.pdf": {
+    "ano": 2018,
+    "aplicacao": "regular",
+    "areas": [
+      "LC",
+      "CH"
+    ],
+    "arquivo": "2018/2018_gabarito_d1_laranja.pdf",
+    "baixado_em": "2026-09-29T01:19:49+00:00",
+    "bytes": 155192,
+    "caderno": 9,
+    "caderno_cor": "laranja",
+    "dia": 1,
+    "sha256": "fd6f1973304103fa34a7dae054c617c56d473e3b570e51e29c9a1ddd2c6a2025",
+    "tipo": "gabarito",
+    "url": "https://download.inep.gov.br/educacao_basica/enem/gabaritos/2018/GAB_ENEM_2018_DIA_1_LARANJA_LEDOR.pdf"
+  },
+  "2018/2018_gabarito_d2_laranja.pdf": {
+    "ano": 2018,
+    "aplicacao": "regular",
+    "areas": [
+      "CN",
+      "MT"
+    ],
+    "arquivo": "2018/2018_gabarito_d2_laranja.pdf",
+    "baixado_em": "2026-09-29T01:19:59+00:00",
+    "bytes": 151287,
+    "caderno": 11,
+    "caderno_cor": "laranja",
+    "dia": 2,
+    "sha256": "17e6fadfa32d232c18a184d1b43efb17b0e255ba988886f7851f0276b2b0d612",
+    "tipo": "gabarito",
+    "url": "https://download.inep.gov.br/educacao_basica/enem/gabaritos/2018/GAB_ENEM_2018_DIA_2_LARANJA_LEDOR.pdf"
+  },
+  "2018/2018_prova_d1_laranja.pdf": {
+    "ano": 2018,
+    "aplicacao": "regular",
+    "areas": [
+      "LC",
+      "CH"
+    ],
+    "arquivo": "2018/2018_prova_d1_laranja.pdf",
+    "baixado_em": "2026-09-29T01:19:48+00:00",
+    "bytes": 982937,
+    "caderno": 9,
+    "caderno_cor": "laranja",
+    "dia": 1,
+    "sha256": "d0205f3d14bf450f8c922c9d0cee9d64bc8cd5df8956aeba143a887a0aabdf4a",
+    "tipo": "prova",
+    "url": "https://download.inep.gov.br/educacao_basica/enem/provas/2018/2018_PV_impresso_D1_CD9.pdf"
+  },
+  "2018/2018_prova_d2_laranja.pdf": {
+    "ano": 2018,
+    "aplicacao": "regular",
+    "areas": [
+      "CN",
+      "MT"
+    ],
+    "arquivo": "2018/2018_prova_d2_laranja.pdf",
+    "baixado_em": "2026-09-29T01:19:58+00:00",
+    "bytes": 1761921,
+    "caderno": 11,
+    "caderno_cor": "laranja",
+    "dia": 2,
+    "sha256": "f6256c62887ccaa6f706bf4fca424f7b3d2402c592c47ffb3545d0625fbf8f22",
+    "tipo": "prova",
+    "url": "https://download.inep.gov.br/educacao_basica/enem/provas/2018/2018_PV_impresso_D2_CD11.pdf"
+  },
+  "2019/2019_gabarito_d1_laranja.pdf": {
+    "ano": 2019,
+    "aplicacao": "regular",
+    "areas": [
+      "LC",
+      "CH"
+    ],
+    "arquivo": "2019/2019_gabarito_d1_laranja.pdf",
+    "baixado_em": "2026-09-29T01:20:24+00:00",
+    "bytes": 167529,
+    "caderno": 9,
+    "caderno_cor": "laranja",
+    "dia": 1,
+    "sha256": "6a62ff51eda95b99033c0da8dad069e4f48831b8b163a2b8924d45c7eec77f99",
+    "tipo": "gabarito",
+    "url": "https://download.inep.gov.br/educacao_basica/enem/gabaritos/2019/gabarito_1_dia_caderno_9_laranja_braile_e_ledor_aplicacao_regular.pdf"
+  },
+  "2019/2019_gabarito_d2_laranja.pdf": {
+    "ano": 2019,
+    "aplicacao": "regular",
+    "areas": [
+      "CN",
+      "MT"
+    ],
+    "arquivo": "2019/2019_gabarito_d2_laranja.pdf",
+    "baixado_em": "2026-09-29T01:20:48+00:00",
+    "bytes": 168128,
+    "caderno": 11,
+    "caderno_cor": "laranja",
+    "dia": 2,
+    "sha256": "ca0fdcc26303ffa0cdce454132ce1f30ac5a5603318b3f128eab2a731e4c71c4",
+    "tipo": "gabarito",
+    "url": "https://download.inep.gov.br/educacao_basica/enem/gabaritos/2019/gabarito_2_dia_caderno_11_laranja_braile_e_ledor_aplicacao_regular.pdf"
+  },
+  "2019/2019_prova_d1_laranja.pdf": {
+    "ano": 2019,
+    "aplicacao": "regular",
+    "areas": [
+      "LC",
+      "CH"
+    ],
+    "arquivo": "2019/2019_prova_d1_laranja.pdf",
+    "baixado_em": "2026-09-29T01:20:23+00:00",
+    "bytes": 5549789,
+    "caderno": 9,
+    "caderno_cor": "laranja",
+    "dia": 1,
+    "sha256": "a4aabeba6d8760e209c42a8b9690888e774de5a3a0aaeb82a31bcf126817fde8",
+    "tipo": "prova",
+    "url": "https://download.inep.gov.br/educacao_basica/enem/provas/2019/2019_PV_impresso_D1_CD9.pdf"
+  },
+  "2019/2019_prova_d2_laranja.pdf": {
+    "ano": 2019,
+    "aplicacao": "regular",
+    "areas": [
+      "CN",
+      "MT"
+    ],
+    "arquivo": "2019/2019_prova_d2_laranja.pdf",
+    "baixado_em": "2026-09-29T01:20:47+00:00",
+    "bytes": 5750523,
+    "caderno": 11,
+    "caderno_cor": "laranja",
+    "dia": 2,
+    "sha256": "a03615f82e5f4937ee9bbe2faf04057e7f0e8563779bffc04a3f85dfa2ab226d",
+    "tipo": "prova",
+    "url": "https://download.inep.gov.br/educacao_basica/enem/provas/2019/2019_PV_impresso_D2_CD11.pdf"
+  },
+  "2020/2020_gabarito_d1_laranja.pdf": {
+    "ano": 2020,
+    "aplicacao": "regular",
+    "areas": [
+      "LC",
+      "CH"
+    ],
+    "arquivo": "2020/2020_gabarito_d1_laranja.pdf",
+    "baixado_em": "2026-09-29T01:20:59+00:00",
+    "bytes": 130094,
+    "caderno": 9,
+    "caderno_cor": "laranja",
+    "dia": 1,
+    "sha256": "48ba1cfb892d33379b66f60f661438dd10f1d7bc08d494f1b5a4c4bae44ece22",
+    "tipo": "gabarito",
+    "url": "https://download.inep.gov.br/enem/provas_e_gabaritos/2020_GB_impresso_D1_CD9.pdf"
+  },
+  "2020/2020_gabarito_d2_laranja.pdf": {
+    "ano": 2020,
+    "aplicacao": "regular",
+    "areas": [
+      "CN",
+      "MT"
+    ],
+    "arquivo": "2020/2020_gabarito_d2_laranja.pdf",
+    "baixado_em": "2026-09-29T01:21:12+00:00",
+    "bytes": 130344,
+    "caderno": 11,
+    "caderno_cor": "laranja",
+    "dia": 2,
+    "sha256": "4f416db21203c0f37eff62f3512c79e5e2fa02b35bce3d033b29b655724428fb",
+    "tipo": "gabarito",
+    "url": "https://download.inep.gov.br/enem/provas_e_gabaritos/2020_GB_impresso_D2_CD11.pdf"
+  },
+  "2020/2020_prova_d1_laranja.pdf": {
+    "ano": 2020,
+    "aplicacao": "regular",
+    "areas": [
+      "LC",
+      "CH"
+    ],
+    "arquivo": "2020/2020_prova_d1_laranja.pdf",
+    "baixado_em": "2026-09-29T01:20:58+00:00",
+    "bytes": 2198297,
+    "caderno": 9,
+    "caderno_cor": "laranja",
+    "dia": 1,
+    "sha256": "133681b8b271e7e95055cad69328743d07834f1b28e400d7bdba0609d02330bc",
+    "tipo": "prova",
+    "url": "https://download.inep.gov.br/enem/provas_e_gabaritos/2020_PV_impresso_D1_CD9.pdf"
+  },
+  "2020/2020_prova_d2_laranja.pdf": {
+    "ano": 2020,
+    "aplicacao": "regular",
+    "areas": [
+      "CN",
+      "MT"
+    ],
+    "arquivo": "2020/2020_prova_d2_laranja.pdf",
+    "baixado_em": "2026-09-29T01:21:12+00:00",
+    "bytes": 2933264,
+    "caderno": 11,
+    "caderno_cor": "laranja",
+    "dia": 2,
+    "sha256": "26493e5f60b3718f3875bdd113cd0f7f4e2b25989fcc4bb244ed092d858c0ab9",
+    "tipo": "prova",
+    "url": "https://download.inep.gov.br/enem/provas_e_gabaritos/2020_PV_impresso_D2_CD11.pdf"
+  },
+  "2021/2021_gabarito_d1_laranja.pdf": {
+    "ano": 2021,
+    "aplicacao": "regular",
+    "areas": [
+      "LC",
+      "CH"
+    ],
+    "arquivo": "2021/2021_gabarito_d1_laranja.pdf",
+    "baixado_em": "2026-09-29T01:21:21+00:00",
+    "bytes": 224966,
+    "caderno": 9,
+    "caderno_cor": "laranja",
+    "dia": 1,
+    "sha256": "5ed10ae00778281f1b1948581d669043104e4bbf37488e4cb5ac42afa170e628",
+    "tipo": "gabarito",
+    "url": "https://download.inep.gov.br/enem/provas_e_gabaritos/2021_GB_impresso_D1_CD9.pdf"
+  },
+  "2021/2021_gabarito_d2_laranja.pdf": {
+    "ano": 2021,
+    "aplicacao": "regular",
+    "areas": [
+      "CN",
+      "MT"
+    ],
+    "arquivo": "2021/2021_gabarito_d2_laranja.pdf",
+    "baixado_em": "2026-09-29T01:21:27+00:00",
+    "bytes": 224595,
+    "caderno": 11,
+    "caderno_cor": "laranja",
+    "dia": 2,
+    "sha256": "78c3402d69e1df13b968049d811f39894a75175bbf0f7453c5eb13e66b98a01c",
+    "tipo": "gabarito",
+    "url": "https://download.inep.gov.br/enem/provas_e_gabaritos/2021_GB_impresso_D2_CD11.pdf"
+  },
+  "2021/2021_prova_d1_laranja.pdf": {
+    "ano": 2021,
+    "aplicacao": "regular",
+    "areas": [
+      "LC",
+      "CH"
+    ],
+    "arquivo": "2021/2021_prova_d1_laranja.pdf",
+    "baixado_em": "2026-09-29T01:21:20+00:00",
+    "bytes": 1702547,
+    "caderno": 9,
+    "caderno_cor": "laranja",
+    "dia": 1,
+    "sha256": "f4a0c7fc7a6e9f04e33785e88dee882b82be2d160ec877f0a427b01e0a9a8d46",
+    "tipo": "prova",
+    "url": "https://download.inep.gov.br/enem/provas_e_gabaritos/2021_PV_impresso_D1_CD9.pdf"
+  },
+  "2021/2021_prova_d2_laranja.pdf": {
+    "ano": 2021,
+    "aplicacao": "regular",
+    "areas": [
+      "CN",
+      "MT"
+    ],
+    "arquivo": "2021/2021_prova_d2_laranja.pdf",
+    "baixado_em": "2026-09-29T01:21:26+00:00",
+    "bytes": 1372385,
+    "caderno": 11,
+    "caderno_cor": "laranja",
+    "dia": 2,
+    "sha256": "a20041891d2a337300296f0a951af553340e14ee859d964e4b7e4e41d012b91d",
+    "tipo": "prova",
+    "url": "https://download.inep.gov.br/enem/provas_e_gabaritos/2021_PV_impresso_D2_CD11.pdf"
+  },
+  "2022/2022_gabarito_d1_laranja.pdf": {
+    "ano": 2022,
+    "aplicacao": "regular",
+    "areas": [
+      "LC",
+      "CH"
+    ],
+    "arquivo": "2022/2022_gabarito_d1_laranja.pdf",
+    "baixado_em": "2026-09-29T01:21:55+00:00",
+    "bytes": 211483,
+    "caderno": 9,
+    "caderno_cor": "laranja",
+    "dia": 1,
+    "sha256": "8c87df5ca84508d9e22d3e4b6650a58894db9acd2ee1f5ccc70287d72ddf3938",
+    "tipo": "gabarito",
+    "url": "https://download.inep.gov.br/enem/provas_e_gabaritos/2022_GB_impresso_D1_CD9.pdf"
+  },
+  "2022/2022_gabarito_d2_laranja.pdf": {
+    "ano": 2022,
+    "aplicacao": "regular",
+    "areas": [
+      "CN",
+      "MT"
+    ],
+    "arquivo": "2022/2022_gabarito_d2_laranja.pdf",
+    "baixado_em": "2026-09-29T01:22:15+00:00",
+    "bytes": 210883,
+    "caderno": 11,
+    "caderno_cor": "laranja",
+    "dia": 2,
+    "sha256": "cbcb990dd9206f4b235b0be1d2c013ec68e0d309e32f312682918eae9b7d800c",
+    "tipo": "gabarito",
+    "url": "https://download.inep.gov.br/enem/provas_e_gabaritos/2022_GB_impresso_D2_CD11.pdf"
+  },
+  "2022/2022_prova_d1_laranja.pdf": {
+    "ano": 2022,
+    "aplicacao": "regular",
+    "areas": [
+      "LC",
+      "CH"
+    ],
+    "arquivo": "2022/2022_prova_d1_laranja.pdf",
+    "baixado_em": "2026-09-29T01:21:54+00:00",
+    "bytes": 6023561,
+    "caderno": 9,
+    "caderno_cor": "laranja",
+    "dia": 1,
+    "sha256": "6b7ba4284d5d2cd6d3b50cdf3f729813d5a9dde83f0979f0076e51b9fe862aca",
+    "tipo": "prova",
+    "url": "https://download.inep.gov.br/enem/provas_e_gabaritos/2022_PV_impresso_D1_CD9.pdf"
+  },
+  "2022/2022_prova_d2_laranja.pdf": {
+    "ano": 2022,
+    "aplicacao": "regular",
+    "areas": [
+      "CN",
+      "MT"
+    ],
+    "arquivo": "2022/2022_prova_d2_laranja.pdf",
+    "baixado_em": "2026-09-29T01:22:14+00:00",
+    "bytes": 4121624,
+    "caderno": 11,
+    "caderno_cor": "laranja",
+    "dia": 2,
+    "sha256": "1bda1f2f3c3105b286c9f1cf905e229c9d332c59a9a38a873515eeeb76b05602",
+    "tipo": "prova",
+    "url": "https://download.inep.gov.br/enem/provas_e_gabaritos/2022_PV_impresso_D2_CD11.pdf"
+  },
+  "2023/2023_gabarito_d1_laranja.pdf": {
+    "ano": 2023,
+    "aplicacao": "regular",
+    "areas": [
+      "LC",
+      "CH"
+    ],
+    "arquivo": "2023/2023_gabarito_d1_laranja.pdf",
+    "baixado_em": "2026-09-29T01:22:31+00:00",
+    "bytes": 594192,
+    "caderno": 9,
+    "caderno_cor": "laranja",
+    "dia": 1,
+    "sha256": "62a6d340003fedee5a4c7eb20a20f0135a8bde44a941b0182c1c2f181a029253",
+    "tipo": "gabarito",
+    "url": "https://download.inep.gov.br/enem/provas_e_gabaritos/2023_GB_impresso_D1_CD9.pdf"
+  },
+  "2023/2023_gabarito_d2_laranja.pdf": {
+    "ano": 2023,
+    "aplicacao": "regular",
+    "areas": [
+      "CN",
+      "MT"
+    ],
+    "arquivo": "2023/2023_gabarito_d2_laranja.pdf",
+    "baixado_em": "2026-09-29T01:22:48+00:00",
+    "bytes": 593972,
+    "caderno": 11,
+    "caderno_cor": "laranja",
+    "dia": 2,
+    "sha256": "97d0b671ab5482d1023966380558a2d4a937a782f69fc42529f25ab0d518b9b2",
+    "tipo": "gabarito",
+    "url": "https://download.inep.gov.br/enem/provas_e_gabaritos/2023_GB_impresso_D2_CD11.pdf"
+  },
+  "2023/2023_prova_d1_laranja.pdf": {
+    "ano": 2023,
+    "aplicacao": "regular",
+    "areas": [
+      "LC",
+      "CH"
+    ],
+    "arquivo": "2023/2023_prova_d1_laranja.pdf",
+    "baixado_em": "2026-09-29T01:22:29+00:00",
+    "bytes": 3248819,
+    "caderno": 9,
+    "caderno_cor": "laranja",
+    "dia": 1,
+    "sha256": "4f1e33ae2bb3c1ee5e1bacc5c77064da0d4452c9832c6412d5987c9996dfaf41",
+    "tipo": "prova",
+    "url": "https://download.inep.gov.br/enem/provas_e_gabaritos/2023_PV_impresso_D1_CD9.pdf"
+  },
+  "2023/2023_prova_d2_laranja.pdf": {
+    "ano": 2023,
+    "aplicacao": "regular",
+    "areas": [
+      "CN",
+      "MT"
+    ],
+    "arquivo": "2023/2023_prova_d2_laranja.pdf",
+    "baixado_em": "2026-09-29T01:22:45+00:00",
+    "bytes": 3111518,
+    "caderno": 11,
+    "caderno_cor": "laranja",
+    "dia": 2,
+    "sha256": "82dc0459da11d560bc7029bc1dfa8c9f23c37b6cdb26185902f4dbfd0234384f",
+    "tipo": "prova",
+    "url": "https://download.inep.gov.br/enem/provas_e_gabaritos/2023_PV_impresso_D2_CD11.pdf"
+  },
+  "2024/2024_gabarito_d1_laranja.pdf": {
+    "ano": 2024,
+    "aplicacao": "regular",
+    "areas": [
+      "LC",
+      "CH"
+    ],
+    "arquivo": "2024/2024_gabarito_d1_laranja.pdf",
+    "baixado_em": "2026-09-29T01:23:10+00:00",
+    "bytes": 118856,
+    "caderno": 9,
+    "caderno_cor": "laranja",
+    "dia": 1,
+    "sha256": "08d0aa89e017025ae97809085c6c3a3a3595236dfb6ed4b24eaae3336404ee8f",
+    "tipo": "gabarito",
+    "url": "https://download.inep.gov.br/enem/provas_e_gabaritos/2024_GB_impresso_D1_CD9.pdf"
+  },
+  "2024/2024_gabarito_d2_laranja.pdf": {
+    "ano": 2024,
+    "aplicacao": "regular",
+    "areas": [
+      "CN",
+      "MT"
+    ],
+    "arquivo": "2024/2024_gabarito_d2_laranja.pdf",
+    "baixado_em": "2026-09-29T01:23:29+00:00",
+    "bytes": 121257,
+    "caderno": 11,
+    "caderno_cor": "laranja",
+    "dia": 2,
+    "sha256": "ae25151ebd20284359fb3fb3ae67c22da289d426b84354d726f90daa6c298bc7",
+    "tipo": "gabarito",
+    "url": "https://download.inep.gov.br/enem/provas_e_gabaritos/2024_GB_impresso_D2_CD11.pdf"
+  },
+  "2024/2024_prova_d1_laranja.pdf": {
+    "ano": 2024,
+    "aplicacao": "regular",
+    "areas": [
+      "LC",
+      "CH"
+    ],
+    "arquivo": "2024/2024_prova_d1_laranja.pdf",
+    "baixado_em": "2026-09-29T01:23:09+00:00",
+    "bytes": 4607379,
+    "caderno": 9,
+    "caderno_cor": "laranja",
+    "dia": 1,
+    "sha256": "bbb375feabe69750c9d6f9cfce5243472352e4c6d1b8e6196063b8330007d366",
+    "tipo": "prova",
+    "url": "https://download.inep.gov.br/enem/provas_e_gabaritos/2024_PV_impresso_D1_CD9.pdf"
+  },
+  "2024/2024_prova_d2_laranja.pdf": {
+    "ano": 2024,
+    "aplicacao": "regular",
+    "areas": [
+      "CN",
+      "MT"
+    ],
+    "arquivo": "2024/2024_prova_d2_laranja.pdf",
+    "baixado_em": "2026-09-29T01:23:28+00:00",
+    "bytes": 4796774,
+    "caderno": 11,
+    "caderno_cor": "laranja",
+    "dia": 2,
+    "sha256": "b0a3f6ed2ef09d2ebbfa763febf28f2f28415a4300027356ff876decc447c30d",
+    "tipo": "prova",
+    "url": "https://download.inep.gov.br/enem/provas_e_gabaritos/2024_PV_impresso_D2_CD11.pdf"
+  },
+  "2025/2025_gabarito_d1_laranja.pdf": {
     "ano": 2025,
     "aplicacao": "regular",
     "areas": [
       "LC",
       "CH"
     ],
-    "arquivo": "2025/2025_gabarito_d1_azul.pdf",
-    "baixado_em": "2026-06-20T14:41:56+00:00",
-    "bytes": 132331,
-    "caderno_cor": "azul",
+    "arquivo": "2025/2025_gabarito_d1_laranja.pdf",
+    "baixado_em": "2026-09-29T01:24:14+00:00",
+    "bytes": 132911,
+    "caderno": 9,
+    "caderno_cor": "laranja",
     "dia": 1,
-    "sha256": "583ac1950cd1927c42c971c270f96c0e33816844084fd5866a13bf94d8e08a81",
+    "sha256": "b3226874dad3dc49b576d67d1a62ce167298f8a09c68e9661c07e2d99674c11b",
     "tipo": "gabarito",
-    "url": "https://download.inep.gov.br/enem/provas_e_gabaritos/2025_GB_impresso_D1_CD1.pdf"
+    "url": "https://download.inep.gov.br/enem/provas_e_gabaritos/2025_GB_impresso_D1_CD9.pdf"
   },
-  "2025/2025_gabarito_d2_azul.pdf": {
+  "2025/2025_gabarito_d2_laranja.pdf": {
     "ano": 2025,
     "aplicacao": "regular",
     "areas": [
       "CN",
       "MT"
     ],
-    "arquivo": "2025/2025_gabarito_d2_azul.pdf",
-    "baixado_em": "2026-06-20T14:41:57+00:00",
-    "bytes": 293450,
-    "caderno_cor": "azul",
+    "arquivo": "2025/2025_gabarito_d2_laranja.pdf",
+    "baixado_em": "2026-09-29T01:24:26+00:00",
+    "bytes": 302825,
+    "caderno": 11,
+    "caderno_cor": "laranja",
     "dia": 2,
-    "sha256": "9e2d470af35378df532173414ec7077c3ce4df38c084a5f1258579fdf9270aef",
+    "sha256": "2fe7e546c65632774f60cc0d2b66c8d4e917e8caf20ecbf638ac2937fea9cb4a",
     "tipo": "gabarito",
-    "url": "https://download.inep.gov.br/enem/provas_e_gabaritos/2025_GB_impresso_D2_CD7.pdf"
+    "url": "https://download.inep.gov.br/enem/provas_e_gabaritos/2025_GB_impresso_D2_CD11.pdf"
   },
-  "2025/2025_prova_d1_azul.pdf": {
+  "2025/2025_prova_d1_laranja.pdf": {
     "ano": 2025,
     "aplicacao": "regular",
     "areas": [
       "LC",
       "CH"
     ],
-    "arquivo": "2025/2025_prova_d1_azul.pdf",
-    "baixado_em": "2026-06-20T14:41:43+00:00",
-    "bytes": 3306874,
-    "caderno_cor": "azul",
+    "arquivo": "2025/2025_prova_d1_laranja.pdf",
+    "baixado_em": "2026-09-29T01:24:13+00:00",
+    "bytes": 10185829,
+    "caderno": 9,
+    "caderno_cor": "laranja",
     "dia": 1,
-    "sha256": "cdda0ab286292f592573089d54c4c60750b2bbaf77890035a411bcf8bbcf4fac",
+    "sha256": "6141792dd207f328e00dbc5afeec1f762366ef6100fc0940e2d17388111f0bd5",
     "tipo": "prova",
-    "url": "https://download.inep.gov.br/enem/provas_e_gabaritos/2025_PV_impresso_D1_CD1.pdf"
+    "url": "https://download.inep.gov.br/enem/provas_e_gabaritos/2025_PV_impresso_D1_CD9_ledor.pdf"
   },
-  "2025/2025_prova_d2_azul.pdf": {
+  "2025/2025_prova_d2_laranja.pdf": {
     "ano": 2025,
     "aplicacao": "regular",
     "areas": [
       "CN",
       "MT"
     ],
-    "arquivo": "2025/2025_prova_d2_azul.pdf",
-    "baixado_em": "2026-06-20T14:41:56+00:00",
-    "bytes": 3649221,
-    "caderno_cor": "azul",
+    "arquivo": "2025/2025_prova_d2_laranja.pdf",
+    "baixado_em": "2026-09-29T01:24:25+00:00",
+    "bytes": 3087053,
+    "caderno": 11,
+    "caderno_cor": "laranja",
     "dia": 2,
-    "sha256": "aa0e95d1b9fd9a3fa2b5fb5e22a6ae6d49e26dc257ac437960a3f2b0936079e6",
+    "sha256": "f44dabb61d725d57f6a0e43bb605092ea3f523719b221fa15de517405f0fdaf3",
     "tipo": "prova",
-    "url": "https://download.inep.gov.br/enem/provas_e_gabaritos/2025_PV_impresso_D2_CD7.pdf"
+    "url": "https://download.inep.gov.br/enem/provas_e_gabaritos/2025_PV_impresso_D2_CD11_ledor.pdf"
   }
 }

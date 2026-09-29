@@ -167,6 +167,9 @@ entrada em `overrides_urls.json` (uma vez por ano).
 - ✅ Adicionar um ano novo (≥2020) é só passar `--years`.
 - ✅ A allowlist `DOMINIO_PERMITIDO` impede override apontar para fora do INEP.
 - ⚠️ Anos antigos exigem curadoria manual do override (documentada no JSON).
+- 🔁 Com o recorte 2016–2025 (ADR-008), a fórmula também escolhe o **caderno
+  acessível por época** (`EPOCAS_CADERNO`: nº do caderno, cor e sufixo `_ledor`
+  da prova), em vez do Azul fixo da POC.
 
 ---
 

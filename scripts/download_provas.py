@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
 """
-Etapa 1 da POC: baixa os PDFs oficiais do INEP (provas + gabaritos) e registra
-cada um com sha256 num manifest.json versionado.
+Etapa 1: baixa os PDFs oficiais do INEP (provas + gabaritos) e registra cada um
+com sha256 num manifest.json versionado.
+
+Fonte: o caderno acessível a deficientes visuais (texto adaptado, figuras trocadas
+por "Descrição da ..."), um por dia. Prova e gabarito de um dia têm de ser do
+mesmo caderno, senão as respostas não batem.
 
 Resolução de URL em cascata (resolver_url): override explícito > fórmula da época
-> erro. Padroniza o caderno AZUL (CD1 no dia 1, CD7 no dia 2). Prova e gabarito
-de um dia têm de ser do mesmo caderno, senão as respostas não batem.
-
-Decisões de design (URL, cadernos, manifesto) detalhadas em docs/architecture.md
-(ADR-001, ADR-002).
+> erro. Decisões de design em docs/architecture.md (ADR-001, ADR-002, ADR-008).
 
 Uso:
-    python scripts/download_provas.py                  # anos da POC (2015, 2025)
+    python scripts/download_provas.py                  # recorte do corpus (2016–2025)
     python scripts/download_provas.py --years 2023 2024
     python scripts/download_provas.py --kinds prova    # só provas
     python scripts/download_provas.py --overwrite      # re-baixa o que já existe
@@ -43,15 +43,33 @@ LOG = logging.getLogger("download_provas")
 
 # --- Constantes do domínio ENEM ---------------------------------------------
 
-ANOS_POC = [2015, 2025]
+ANOS_CORPUS = list(range(2016, 2026))
 
-# Caderno baixado por dia (numeração contínua: dia 1 = CD1-4, dia 2 = CD5-8).
-# Padronizado em AZUL: CD1 no D1, CD7 no D2 (a cor não acompanha o número).
-CADERNO_POR_DIA = {1: 1, 2: 7}
 
-# Cor da capa por nº de caderno (conferida em 2015 e 2025): no D2 a faixa 5-8 é
-# amarelo/cinza/azul/verde, logo o azul do D2 é o CD7 (não o CD5).
-COR_POR_CADERNO = {1: "azul", 5: "amarelo", 6: "cinza", 7: "azul", 8: "verde"}
+@dataclass(frozen=True)
+class CadernoAcessivel:
+    """Caderno acessível de uma época: nº por dia, cor da capa e sufixo do PDF de prova."""
+
+    por_dia: dict
+    cor: dict            # nº do caderno -> cor da capa
+    sufixo_prova: str    # o gabarito nunca tem sufixo
+
+
+# Ordenada por ano_min decrescente: usa-se o primeiro bloco cujo ano_min <= ano.
+# 2016: "Ledor" Branco/Cinza (pré-laranja). 2017+: Laranja "Braile e Ledor".
+# 2025: o CD9/CD11 perdeu as descrições; o texto adaptado está só no PDF "_ledor".
+EPOCAS_CADERNO = (
+    (2025, CadernoAcessivel({1: 9, 2: 11}, {9: "laranja", 11: "laranja"}, "_ledor")),
+    (2017, CadernoAcessivel({1: 9, 2: 11}, {9: "laranja", 11: "laranja"}, "")),
+    (2016, CadernoAcessivel({1: 3, 2: 6}, {3: "branco", 6: "cinza"}, "_ledor")),
+)
+
+
+def caderno_acessivel(ano: int) -> CadernoAcessivel:
+    for ano_min, cad in EPOCAS_CADERNO:
+        if ano >= ano_min:
+            return cad
+    raise ValueError(f"sem caderno acessível mapeado para {ano} (recorte: 2016+)")
 
 # Regex p/ extrair a cor do nome de arquivo em URLs de override (gabaritos <=2019).
 _COR_RE = re.compile("(" + "|".join(CORES) + ")", re.IGNORECASE)
@@ -72,13 +90,14 @@ def areas_do_dia(ano: int, dia: int) -> list[str]:
     raise ValueError(f"sem mapeamento dia->área para o ano {ano}")
 
 
-def cor_do_caderno(dia: int, url: str) -> str:
+def cor_do_caderno(ano: int, dia: int, url: str) -> str:
     """Cor real da capa: do nome do arquivo na URL (overrides) ou, se ausente,
-    derivada do número do caderno baixado no dia (COR_POR_CADERNO)."""
+    derivada do caderno acessível do dia na época (EPOCAS_CADERNO)."""
     m = _COR_RE.search(url.rsplit("/", 1)[-1])   # só o nome do arquivo, não o path
     if m:
         return m.group(1).lower()
-    return COR_POR_CADERNO[CADERNO_POR_DIA[dia]]
+    cad = caderno_acessivel(ano)
+    return cad.cor[cad.por_dia[dia]]
 
 # tipo lógico -> sigla usada nos nomes de arquivo do INEP
 SIGLA = {"prova": "PV", "gabarito": "GB"}
@@ -147,13 +166,16 @@ class Arquivo:
 
 
 def _url_formula(ano: int, tipo: str, dia: int) -> Optional[str]:
-    """URL derivada por fórmula, ou None se a época/tipo não tem fórmula."""
-    cd = CADERNO_POR_DIA[dia]
+    """URL derivada por fórmula, ou None se a época/tipo não tem fórmula
+    (gabaritos <= 2019 têm nomes irregulares: vão nos overrides)."""
+    cad = caderno_acessivel(ano)
+    cd = cad.por_dia[dia]
+    sufixo = cad.sufixo_prova if tipo == "prova" else ""
     if ano >= 2020:
-        return f"{BASE_NOVO}/{ano}_{SIGLA[tipo]}_impresso_D{dia}_CD{cd}.pdf"
-    if tipo == "prova" and ano >= 2014:
+        return f"{BASE_NOVO}/{ano}_{SIGLA[tipo]}_impresso_D{dia}_CD{cd}{sufixo}.pdf"
+    if tipo == "prova":
         base = BASE_PROVAS_ANTIGO.format(ano=ano)
-        return f"{base}/{ano}_PV_impresso_D{dia}_CD{cd}.pdf"
+        return f"{base}/{ano}_PV_impresso_D{dia}_CD{cd}{sufixo}.pdf"
     return None
 
 
@@ -186,9 +208,9 @@ def montar_arquivos(anos: list[int], tipos: list[str], overrides: dict) -> tuple
             for dia in DIAS:
                 try:
                     url = resolver_url(ano, tipo, dia, overrides)
-                    cor = cor_do_caderno(dia, url)
+                    cor = cor_do_caderno(ano, dia, url)
                     por_dia.setdefault(dia, {})[tipo] = Arquivo(ano, tipo, dia, url, cor)
-                except UrlInvalida as exc:
+                except (UrlInvalida, ValueError) as exc:
                     erros.append(str(exc))
         for dia, do_dia in por_dia.items():
             prova, gabarito = do_dia.get("prova"), do_dia.get("gabarito")
@@ -287,6 +309,7 @@ def entrada_manifesto(arquivo: Arquivo, tamanho: int, sha256: str) -> dict:
         "tipo": arquivo.tipo,
         "dia": arquivo.dia,
         "areas": areas_do_dia(arquivo.ano, arquivo.dia),
+        "caderno": caderno_acessivel(arquivo.ano).por_dia[arquivo.dia],
         "caderno_cor": arquivo.caderno_cor,
         "aplicacao": "regular",
         "url": arquivo.url,
@@ -306,7 +329,7 @@ def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
         description="Baixa provas e gabaritos do ENEM em PDF (fonte: INEP).",
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
-    p.add_argument("--years", type=int, nargs="+", default=ANOS_POC, metavar="ANO",
+    p.add_argument("--years", type=int, nargs="+", default=ANOS_CORPUS, metavar="ANO",
                    help="anos a baixar")
     p.add_argument("--kinds", choices=TIPOS, nargs="+", default=TIPOS,
                    help="o que baixar")
