@@ -86,7 +86,27 @@ AREA_NOME = {
 }
 
 MARCADOR_RE = re.compile(r"(?i)\bquest[ãa]o\s+(\d{1,3})\b")
-ALT_RE = re.compile(r"^([A-E])\t\s*(.*)$")
+# Fonte da letra da alternativa (letra no círculo) em 2016–2025.
+FONTE_ALT = "BundesbahnPi"
+ALT_PREFIXO_RE = re.compile(r"^\s*[A-E]\s*")
+
+# 2021: glifos Arial nomeados pelo ID TrueType ("/g70") sem entrada no ToUnicode.
+# ID -> caractere na ordem de glifos do ArialMT/Arial-BoldMT (só IDs presentes nos PDFs).
+FONTES_GID_ARIAL = ("ArialMT", "Arial-BoldMT")
+ARIAL_GID = {
+    **{19 + i: c for i, c in enumerate("0123456789")},
+    **{36 + i: chr(ord("A") + i) for i in range(26)},
+    **{68 + i: chr(ord("a") + i) for i in range(26)},
+    3: " ", 4: "!", 5: '"', 6: "#", 8: "%", 11: "(", 12: ")", 13: "*", 15: ",",
+    16: "-", 17: ".", 18: "/", 29: ":", 30: ";", 32: "=", 34: "?", 62: "[",
+    64: "]", 95: "|", 100: "Ç", 101: "É", 105: "á", 106: "à", 107: "â",
+    109: "ã", 111: "ç", 112: "é", 114: "ê", 116: "í", 120: "ñ", 121: "ó",
+    123: "ô", 124: "ö", 125: "õ", 126: "ú", 131: "°", 148: "≤", 149: "≥",
+    157: "ª", 162: "¿", 163: "¡", 168: "∆", 171: "…", 173: "Ã", 174: "Õ",
+    177: "–", 178: "—", 179: "“", 180: "”", 181: "‘", 182: "’", 191: "fi",
+    192: "fl", 199: "Ê", 200: "Á", 237: "−", 307: "φ", 3032: "\u200a",
+}
+GID_NOME_RE = re.compile(r"^g(\d+)$")
 RANGE_RE = re.compile(r"(?i)quest[õo]es\s+de\s+(\d{1,3})\s+a\s+(\d{1,3})")
 # Cabeçalho de seção: a linha é SÓ o range (+ opcional "(opção …)"). Ancorado
 # para não casar prosa de instrução ("ATENÇÃO: as questões de 91 a 95 são…").
@@ -97,13 +117,20 @@ HEADER_RANGE_RE = re.compile(
 # para nenhuma ficar incompleta.
 TEXTO_BASE_RE = re.compile(
     r"(?i)^\s*textos?\s+para\s+(?:as?\s+)?quest[õo]es\s+de\s+(\d{1,3})\s+a\s+(\d{1,3})\b")
-OPCAO_RE = re.compile(r"(?i)\(op[çc][ãa]o\s+(ingl[êe]s|espanhol)\)")
+OPCAO_RE = re.compile(r"(?i)\(op[çc][ãa]o:?\s+(ingl[êe]s|espanhol)\)")
 COR_RE = re.compile(r"(?i)\b(" + "|".join(CORES) + r")\b")  # CORES compartilhada com download_provas
 BARCODE_RE = re.compile(r"^\*[0-9A-Z]+\*$")
+# Título de área, inteiro ou quebrado em 2 linhas; sempre em caixa-alta.
+AREA_TITULO_RE = re.compile(
+    r"^(?:(?:LINGUAGENS, CÓDIGOS|CIÊNCIAS HUMANAS|CIÊNCIAS DA NATUREZA|MATEMÁTICA)"
+    r"(?: E SUAS TECNOLOGIAS)?|E SUAS TECNOLOGIAS)(?: E REDAÇÃO)?$")
+# Folha de rascunho da redação: encerra a última questão do 1º dia.
+RASCUNHO_RE = re.compile(r"(?i)^(transcreva a sua reda[çc][ãa]o|rascunho$)")
 WATERMARK_RE = re.compile(r"(?i)^(enem\s*\d{4}){2,}")
 # Sinais de fórmula/símbolo que a extração de texto costuma corromper (CN/MT).
 MATH_SIMBOLO_RE = re.compile(
-    r"[λπΩμθαβγδΔΣσφψω√∑∫∂∇≤≥≠≈±∓×÷·∙∞°′″²³¹⁰⁴⁵⁶⁷⁸⁹₀₁₂₃₄₅₆₇₈₉½¼¾]")
+    r"[λπΩμθαβγδΔΣσφψω√∑∫∂∇≤≥≠≈±∓×÷·∙∞°′″²³¹⁰⁴⁵⁶⁷⁸⁹₀₁₂₃₄₅₆₇₈₉½¼¾→]")
+ILEGIVEL_RE = re.compile(r"[\x00-\x08\x0b-\x1f\ufffd]")
 
 # Limiar de enunciado curto: abaixo disto a questão provavelmente depende de um
 # texto-base compartilhado que não se repete no PDF (referencia "esse texto").
@@ -121,6 +148,7 @@ class Linha:
     y0: float
     y1: float
     texto: str
+    alt: Optional[str] = None   # letra, se a linha abre uma alternativa
 
     @property
     def ordem(self) -> tuple:
@@ -166,24 +194,100 @@ def _coluna(x0: float, largura: float) -> int:
     return 0 if x0 < largura * COLUNA_DIVISOR_FRAC else 1
 
 
-def _eh_ruido(texto: str, y0: float) -> bool:
+def _eh_ruido(texto: str, y0: float, pagina: Optional[int] = None) -> bool:
     """Linhas de cabeçalho/rodapé que não fazem parte de nenhuma questão."""
     t = texto.strip()
     if not t:
         return True
     if BARCODE_RE.match(t) or WATERMARK_RE.match(t):
         return True
-    # rodapé institucional: "ÁREA ... | Nº DIA | CADERNO N | COR"
-    if "|" in t and re.search(r"(?i)\bdia\b|caderno", t):
+    # rodapé institucional: "ÁREA ... | Nº DIA | CADERNO N | COR" ("|" ou "•")
+    if ("|" in t or "•" in t) and re.search(r"(?i)\bdia\b|caderno", t):
         return True
-    # número de página / ano isolado nas bandas de topo/rodapé
-    if re.fullmatch(r"\d{4}", t) and (y0 < BANDA_TOPO or y0 > BANDA_RODAPE):
+    if AREA_TITULO_RE.match(t):
+        return True
+    # número isolado (página, ano, código da contracapa) nas bandas
+    if re.fullmatch(r"\d{1,4}", t) and (y0 < BANDA_TOPO or y0 > BANDA_RODAPE):
+        return True
+    # nº da página logo acima da banda de rodapé (2023)
+    if pagina is not None and t == str(pagina) and y0 > BANDA_RODAPE - 10:
         return True
     return False
 
 
+def _ler_tounicode(cmap: str) -> dict:
+    """código -> texto das seções bfchar/bfrange de um CMap ToUnicode."""
+    def u(h: str) -> str:
+        return bytes.fromhex(h).decode("utf-16-be", errors="replace")
+    mapa: dict = {}
+    for sec in re.findall(r"beginbfchar(.*?)endbfchar", cmap, re.S):
+        for src, dst in re.findall(r"<([0-9a-fA-F]+)>\s*<([0-9a-fA-F]*)>", sec):
+            mapa[int(src, 16)] = u(dst)
+    for sec in re.findall(r"beginbfrange(.*?)endbfrange", cmap, re.S):
+        for lo, hi, dst in re.findall(
+                r"<([0-9a-fA-F]+)>\s*<([0-9a-fA-F]+)>\s*(<[0-9a-fA-F]*>|\[[^\]]*\])", sec):
+            lo, hi = int(lo, 16), int(hi, 16)
+            if dst.startswith("["):
+                for k, d in enumerate(re.findall(r"<([0-9a-fA-F]*)>", dst)):
+                    mapa[lo + k] = u(d)
+            else:
+                base = int(dst[1:-1], 16)
+                for k in range(hi - lo + 1):
+                    mapa[lo + k] = chr(base + k)
+    return mapa
+
+
+def reparar_tounicode(doc: fitz.Document) -> int:
+    """Completa o ToUnicode das fontes em FONTES_GID_ARIAL via /Differences +
+    ARIAL_GID, só no documento aberto (o arquivo não muda). Devolve nº de fontes."""
+    reparadas = 0
+    for xref in range(1, doc.xref_length()):
+        if doc.xref_get_key(xref, "Type")[1] != "/Font":
+            continue
+        if doc.xref_get_key(xref, "BaseFont")[1].split("+")[-1] not in FONTES_GID_ARIAL:
+            continue
+        tipo_tu, ref_tu = doc.xref_get_key(xref, "ToUnicode")
+        if tipo_tu != "xref":
+            continue
+        dif = doc.xref_get_key(xref, "Encoding/Differences")[1]
+        gids: dict = {}
+        codigo = 0
+        for tok in re.findall(r"\d+|/[^\s/\[\]]+", dif):
+            if tok.startswith("/"):
+                m = GID_NOME_RE.match(tok[1:])
+                if m:
+                    gids[codigo] = ARIAL_GID.get(int(m.group(1)), "\ufffd")
+                codigo += 1
+            else:
+                codigo = int(tok)
+        if not gids:
+            continue
+        xref_tu = int(ref_tu.split()[0])
+        mapa = _ler_tounicode(doc.xref_stream(xref_tu).decode("latin-1"))
+        mapa.update(gids)
+        entradas = "".join("<%02x> <%s>\n" % (c, t.encode("utf-16-be").hex())
+                           for c, t in sorted(mapa.items()))
+        cmap = ("/CIDInit /ProcSet findresource begin 12 dict begin begincmap\n"
+                "/CMapName /Reparado def /CMapType 2 def\n"
+                "1 begincodespacerange <00> <ff> endcodespacerange\n"
+                f"{len(mapa)} beginbfchar\n{entradas}endbfchar\n"
+                "endcmap CMapName currentdict /CMap defineresource pop end end")
+        doc.update_stream(xref_tu, cmap.encode("ascii"))
+        reparadas += 1
+    return reparadas
+
+
+def _letra_alternativa(spans: list) -> Optional[str]:
+    for sp in spans:
+        if sp["text"].strip():
+            letra = sp["text"].strip()
+            return letra if FONTE_ALT in sp["font"] and letra in LETRAS else None
+    return None
+
+
 def extrair_linhas(doc: fitz.Document) -> list:
     """Todas as linhas de texto do PDF em ordem de leitura (página, coluna, y)."""
+    reparar_tounicode(doc)
     linhas: list = []
     for pno in range(doc.page_count):
         pg = doc[pno]
@@ -197,7 +301,8 @@ def extrair_linhas(doc: fitz.Document) -> list:
                     continue
                 x0, y0, x1, y1 = ln["bbox"]
                 coluna = _coluna(x0, largura)
-                linhas.append(Linha(pno + 1, coluna, x0, y0, y1, texto))
+                linhas.append(Linha(pno + 1, coluna, x0, y0, y1, texto,
+                                    _letra_alternativa(ln["spans"])))
     linhas.sort(key=lambda l: l.ordem)
     return linhas
 
@@ -316,13 +421,16 @@ def segmentar(linhas: list, faixas: list, le_faixa: Optional[tuple]) -> list:
             continue
         if cap_base is not None:     # acumulando o corpo do texto-base
             t = ln.texto.strip()
-            if _eh_ruido(t, ln.y0) or re.fullmatch(r"\d{1,3}", t):
+            if _eh_ruido(t, ln.y0, ln.pagina) or re.fullmatch(r"\d{1,3}", t):
                 continue             # ruído ou número de linha na margem do texto
             base_buf.append(t)
             continue
         if atual is None:
             continue
-        if _eh_ruido(ln.texto, ln.y0) or HEADER_RANGE_RE.match(ln.texto.strip()):
+        if RASCUNHO_RE.match(ln.texto.strip()):
+            fechar()
+            continue
+        if _eh_ruido(ln.texto, ln.y0, ln.pagina) or HEADER_RANGE_RE.match(ln.texto.strip()):
             continue
         corpo.append(ln)
     fechar()
@@ -336,17 +444,21 @@ def segmentar(linhas: list, faixas: list, le_faixa: Optional[tuple]) -> list:
 
 
 def _parse_corpo(corpo: list) -> tuple:
-    """Separa enunciado das alternativas A–E numa lista de linhas da questão."""
+    """Separa enunciado das alternativas A–E numa lista de linhas da questão.
+    Letra repetida (linha solta em 2022–2023) anexa ao texto da alternativa.
+    Alternativa em bloco (ver _alternativa_em_bloco) devolve alternativas vazias."""
+    if _alternativa_em_bloco(corpo):
+        return _limpar(" ".join(ln.texto.strip() for ln in corpo)), {}
     enun_linhas: list = []
     alternativas: dict = {}
     atual_letra: Optional[str] = None
     em_alternativas = False
     for ln in corpo:
-        m = ALT_RE.match(ln.texto)
-        if m and (m.group(1) == "A" or em_alternativas):
+        if ln.alt and (ln.alt == "A" or em_alternativas):
             em_alternativas = True
-            atual_letra = m.group(1)
-            alternativas[atual_letra] = m.group(2).strip()
+            atual_letra = ln.alt
+            resto = ALT_PREFIXO_RE.sub("", ln.texto, count=1).strip()
+            alternativas[atual_letra] = f"{alternativas.get(atual_letra, '')} {resto}"
         elif em_alternativas and atual_letra:
             alternativas[atual_letra] += " " + ln.texto.strip()
         else:
@@ -354,6 +466,20 @@ def _parse_corpo(corpo: list) -> tuple:
     enun = _limpar(" ".join(enun_linhas))
     alternativas = {k: _limpar(v) for k, v in alternativas.items()}
     return enun, alternativas
+
+
+def _alternativa_em_bloco(corpo: list) -> bool:
+    """Letra solta, sem gêmea com texto, coberta por linha recuada que começa
+    acima dela: o bloco é de uma alternativa-figura e a atribuição é ambígua."""
+    com_texto = {ln.alt for ln in corpo
+                 if ln.alt and ALT_PREFIXO_RE.sub("", ln.texto, count=1).strip()}
+    for ln in corpo:
+        if not ln.alt or ln.alt in com_texto:
+            continue
+        if any(o.alt is None and o.pagina == ln.pagina and o.coluna == ln.coluna
+               and o.x0 > ln.x0 + 5 and o.y0 < ln.y0 < o.y1 for o in corpo):
+            return True
+    return False
 
 
 def _limpar(s: str) -> str:
@@ -570,6 +696,8 @@ def marcar_revisao(questoes: list) -> None:
                     or any(_fracao_achatada(a) for a in alts)
                     or MATH_SIMBOLO_RE.search(q.enunciado)):
                 motivos.append("notação matemática possivelmente corrompida")
+        if any(ILEGIVEL_RE.search(t) for t in [q.enunciado, *q.alternativas.values()]):
+            motivos.append("caracteres ilegíveis na extração")
         if motivos:
             q.revisar_manual = True
             q.motivo_revisao = "; ".join(motivos)

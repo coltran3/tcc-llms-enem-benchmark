@@ -44,5 +44,82 @@ class TestValidarCoberturaGabarito(unittest.TestCase):
         self.assertFalse(any("sem resposta" in a for a in avisos))
 
 
+def _ln(texto, alt=None, y0=0.0, x0=31.0, pagina=1, coluna=0, altura=12.0):
+    return pp.Linha(pagina, coluna, x0, y0, y0 + altura, texto, alt)
+
+
+class TestParseCorpo(unittest.TestCase):
+    ALTS = [("A", "um."), ("B", "dois."), ("C", "três."), ("D", "quatro."), ("E", "cinco.")]
+
+    def test_separadores_de_todas_as_epocas(self):
+        for sep in ("\t ", " \t ", "  ", "\t"):
+            with self.subTest(sep=repr(sep)):
+                corpo = [_ln("Comando da questão")] + [
+                    _ln(f"{L}{sep}{t}", L, y0=20 + i * 14) for i, (L, t) in enumerate(self.ALTS)]
+                enun, alts = pp._parse_corpo(corpo)
+                self.assertEqual(enun, "Comando da questão")
+                self.assertEqual(alts, dict(self.ALTS))
+
+    def test_letra_duplicada_nao_sobrescreve(self):
+        corpo = [_ln("Comando"), _ln("A\t primeira", "A", y0=20), _ln("A\t", "A", y0=22),
+                 _ln("linha", x0=48, y0=32), _ln("B\t b.", "B", y0=46), _ln("B\t", "B", y0=48),
+                 _ln("C\t c.", "C", y0=60), _ln("D\t d.", "D", y0=74), _ln("E\t e.", "E", y0=88)]
+        _, alts = pp._parse_corpo(corpo)
+        self.assertEqual(alts["A"], "primeira linha")
+        self.assertEqual(alts["B"], "b.")
+
+    def test_letra_sem_alt_nao_abre_alternativa(self):
+        corpo = [_ln("A Minor Bird")] + [
+            _ln(f"{L}\t{t}", L, y0=20 + i * 14) for i, (L, t) in enumerate(self.ALTS)]
+        enun, alts = pp._parse_corpo(corpo)
+        self.assertEqual(enun, "A Minor Bird")
+        self.assertEqual(len(alts), 5)
+
+    def test_letra_solta_com_texto_abaixo_e_sequencial(self):
+        corpo = [_ln("Comando")]
+        for i, (L, t) in enumerate(self.ALTS):
+            corpo += [_ln(f"{L}\t", L, y0=20 + i * 30), _ln(t, x0=60, y0=25 + i * 30)]
+        _, alts = pp._parse_corpo(corpo)
+        self.assertEqual(alts, dict(self.ALTS))
+
+    def test_letra_centrada_em_bloco_nao_atribui(self):
+        corpo = [_ln("Comando")]
+        for i, (L, t) in enumerate(self.ALTS):
+            base = 20 + i * 50
+            corpo += [_ln("descrição topo", x0=60, y0=base), _ln(f"{L}", L, y0=base + 10),
+                      _ln(t, x0=60, y0=base + 8), _ln("descrição fim", x0=60, y0=base + 20)]
+        corpo.sort(key=lambda l: l.ordem)
+        _, alts = pp._parse_corpo(corpo)
+        self.assertEqual(alts, {})
+
+
+class TestRuido(unittest.TestCase):
+    def test_rodape_com_bullet(self):
+        self.assertTrue(pp._eh_ruido("–LC • 1º DIA • CADERNO 9 • LARANJA–", 741.0))
+
+    def test_titulo_de_area_inteiro_e_quebrado(self):
+        for t in ("LINGUAGENS, CÓDIGOS E SUAS TECNOLOGIAS E REDAÇÃO",
+                  "CIÊNCIAS HUMANAS E SUAS TECNOLOGIAS", "E SUAS TECNOLOGIAS"):
+            self.assertTrue(pp._eh_ruido(t, 400.0), t)
+        self.assertFalse(pp._eh_ruido("Matemática", 400.0))
+
+    def test_numero_de_pagina(self):
+        self.assertTrue(pp._eh_ruido("4 ", 753.3))
+        self.assertTrue(pp._eh_ruido("6", 740.4, pagina=6))
+        self.assertFalse(pp._eh_ruido("6", 740.4, pagina=7))
+        self.assertFalse(pp._eh_ruido("6", 400.0, pagina=6))
+
+
+class TestToUnicode(unittest.TestCase):
+    def test_ler_bfchar_e_bfrange(self):
+        cmap = ("1 beginbfchar\n<20> <0020>\nendbfchar\n"
+                "2 beginbfrange\n<41> <43> <0061>\n<50> <51> [<00E9> <00E7>]\nendbfrange")
+        self.assertEqual(pp._ler_tounicode(cmap),
+                         {0x20: " ", 0x41: "a", 0x42: "b", 0x43: "c", 0x50: "é", 0x51: "ç"})
+
+    def test_tabela_arial(self):
+        self.assertEqual("".join(pp.ARIAL_GID[g] for g in (70, 82, 80, 3, 112)), "com é")
+
+
 if __name__ == "__main__":
     unittest.main()
