@@ -442,6 +442,44 @@ acurácia 0,817 (CH 0,944 · CN 0,816 · LC 0,806 · MT 0,662); ASR 0,763.
 
 ---
 
+## ADR-009: Questão com descrição de figura entra no corpus, marcada
+
+**Status:** Aceito · **Data:** 2026-10
+
+### Contexto
+
+Os cadernos acessíveis (ADR-008) acompanham cada elemento visual com um bloco
+"Descrição da figura:", "Descrição do gráfico:", "Descrição do quadro:" etc. Em
+2021–2025 a figura continua no PDF junto da descrição, e a regra da ADR-003
+(figura detectada ⇒ exclui) descartava essas questões. Por outro lado, a LLM
+responde a partir da descrição, não da figura — é um estrato diferente do texto puro.
+
+### Decisão
+
+- **Figura com descrição entra; figura sem descrição sai** (`motivo_exclusao =
+  'figura sem descrição'`).
+- O bloco "Descrição d…:" **fica no enunciado** (ou na alternativa) como está no
+  caderno, seguindo a abordagem de Locatelli: é o único conteúdo textual da figura.
+- `questao.depende_descricao` registra, por questão, a presença do bloco — com ou
+  sem figura detectada (em 2016–2019 o caderno traz só o texto). Detecção:
+  `Descrição d[aoe]s? <rótulo>:` com maiúscula e dois-pontos, o que separa o bloco
+  de prosa ("a descrição do espaço").
+- Rasters que vazam a borda da página (tarja lateral de 2024) não contam como figura.
+
+### Consequências
+
+- ✅ O corpus cresce de 1519 para 1766 questões (parser, antes da revisão manual),
+  sobretudo em 2021–2025.
+- ✅ A análise estatística separa o desempenho em questões com descrição — limitação
+  a declarar na metodologia.
+- ⚠️ A atribuição figura→questão é por ordem de leitura: figura de uma questão que
+  invade a coluna vizinha pode cair na anterior (2023 LC 2 inglês recebe o cartaz da
+  LC 3 e sai do corpus).
+- ⚠️ Rótulos internos de figuras vazam para o texto ao lado da descrição (ex.:
+  2021 MT 154/155); a revisão manual decide se os remove.
+
+---
+
 ## Riscos arquiteturais e evolução
 
 | Risco | Impacto | Mitigação |

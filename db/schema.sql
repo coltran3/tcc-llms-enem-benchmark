@@ -88,8 +88,9 @@ CREATE TABLE questao (
     lingua          text     CHECK (lingua IN ('ingles', 'espanhol')),  -- só itens de Língua Estrangeira; NULL caso contrário
     enunciado       text     NOT NULL,
     anulada         boolean  NOT NULL DEFAULT false,  -- anulada pelo INEP
-    incluida_corpus boolean  NOT NULL DEFAULT true,   -- false = excluída (ex.: depende de elemento visual)
+    incluida_corpus boolean  NOT NULL DEFAULT true,   -- false = excluída (ex.: figura sem descrição)
     motivo_exclusao text,
+    depende_descricao boolean NOT NULL DEFAULT false, -- texto traz descrição de elemento visual
     -- Revisão manual (fluxo em docs/architecture.md, ADR-004): o parser sinaliza
     -- extração suspeita (revisar_manual=true); a revisão humana, versionada em
     -- data/revisoes/revisoes.json, carimba revisado_em. revisado_em IS NOT NULL ==
@@ -107,6 +108,8 @@ CREATE UNIQUE INDEX questao_prova_numero_lingua_uniq
 CREATE INDEX questao_prova_idx ON questao (prova_id);
 COMMENT ON COLUMN questao.lingua IS
     'Idioma do item de Língua Estrangeira (Linguagens). NULL para os demais itens.';
+COMMENT ON COLUMN questao.depende_descricao IS
+    'true se o enunciado ou uma alternativa traz bloco "Descrição d…:" do caderno adaptado (figura, gráfico, quadro…). A LLM lê a descrição, não o elemento visual; separa esse estrato na análise.';
 
 -- ----------------------------------------------------------------------------
 -- alternativa  (as 5 opções A–E de cada questão)
@@ -233,6 +236,7 @@ SELECT q.id           AS questao_id,
        q.lingua,
        q.anulada,
        q.incluida_corpus,
+       q.depende_descricao,
        q.revisar_manual,
        q.revisado_em,
        (q.revisado_em IS NOT NULL) AS revisada

@@ -100,16 +100,17 @@ def _upsert_prova(cur, edicao_id: int, area_id: int, caderno_cor, fonte: dict) -
 
 _SQL_QUESTAO = """
     INSERT INTO questao (prova_id, numero, lingua, enunciado, anulada,
-                         incluida_corpus, motivo_exclusao,
+                         incluida_corpus, motivo_exclusao, depende_descricao,
                          revisar_manual, motivo_revisao, revisado_em, revisado_por)
     VALUES (%(prova_id)s, %(numero)s, %(lingua)s, %(enunciado)s, %(anulada)s,
-            %(incluida_corpus)s, %(motivo_exclusao)s,
+            %(incluida_corpus)s, %(motivo_exclusao)s, %(depende_descricao)s,
             %(revisar_manual)s, %(motivo_revisao)s, %(revisado_em)s, %(revisado_por)s)
     ON CONFLICT (prova_id, numero, COALESCE(lingua, '')) DO UPDATE SET
         enunciado       = EXCLUDED.enunciado,
         anulada         = EXCLUDED.anulada,
         incluida_corpus = EXCLUDED.incluida_corpus,
         motivo_exclusao = EXCLUDED.motivo_exclusao,
+        depende_descricao = EXCLUDED.depende_descricao,
         revisar_manual  = EXCLUDED.revisar_manual,
         motivo_revisao  = EXCLUDED.motivo_revisao,
         revisado_em     = EXCLUDED.revisado_em,
@@ -183,6 +184,7 @@ def carregar_questao(cur, prova_id: int, q: dict, rev: Optional[dict], fonte_gab
             enunciado=rev.get("enunciado", q["enunciado"]),
             anulada=rev.get("anulada", q["anulada"]),
             incluida_corpus=incluida, motivo_exclusao=motivo_exc,
+            depende_descricao=rev.get("depende_descricao", q["depende_descricao"]),
             revisar_manual=q["revisar_manual"], motivo_revisao=q["motivo_revisao"],
             revisado_em=rev["revisado_em"], revisado_por=rev.get("revisado_por"),
         )
@@ -198,6 +200,7 @@ def carregar_questao(cur, prova_id: int, q: dict, rev: Optional[dict], fonte_gab
             cur, proteger_revisada=True, **base,
             enunciado=q["enunciado"], anulada=q["anulada"],
             incluida_corpus=False, motivo_exclusao="pendente de revisão manual",
+            depende_descricao=q["depende_descricao"],
             revisar_manual=True, motivo_revisao=q["motivo_revisao"],
             revisado_em=None, revisado_por=None,
         )
@@ -211,6 +214,7 @@ def carregar_questao(cur, prova_id: int, q: dict, rev: Optional[dict], fonte_gab
         cur, proteger_revisada=True, **base,
         enunciado=q["enunciado"], anulada=q["anulada"],
         incluida_corpus=q["incluida_corpus"], motivo_exclusao=q["motivo_exclusao"],
+        depende_descricao=q["depende_descricao"],
         revisar_manual=False, motivo_revisao=None, revisado_em=None, revisado_por=None,
     )
     if qid is None:

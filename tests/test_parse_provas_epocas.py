@@ -135,5 +135,40 @@ class TestCincoAlternativas(unittest.TestCase):
                     self.assertEqual(falhas, esperadas)
 
 
+@lru_cache(maxsize=None)
+def _questoes_com_figuras(ano: int, dia: int) -> dict:
+    doc = fitz.open(_pdf(ano, dia))
+    try:
+        linhas = pp.extrair_linhas(doc)
+        faixas, le_faixa = pp.detectar_faixas_area(linhas)
+        questoes = pp.segmentar(linhas, faixas, le_faixa)
+        pp.marcar_figuras(doc, questoes)
+    finally:
+        doc.close()
+    pp.marcar_descricoes(questoes)
+    return {q.chave(): q for q in questoes}
+
+
+# (ano, dia, número, língua, tem_imagem, depende_descricao)
+FIGURAS = [
+    (2024, 1, 6, "", False, False),     # tarja lateral decorativa não é figura
+    (2024, 1, 17, "", False, False),
+    (2024, 1, 22, "", False, False),
+    (2021, 2, 146, "", True, True),     # figura com descrição
+    (2022, 2, 109, "", True, False),    # figura sem descrição
+    (2016, 1, 1, "", False, False),
+]
+
+
+class TestFiguraEDescricao(unittest.TestCase):
+    def test_amostras(self):
+        for ano, dia, numero, lingua, img, desc in FIGURAS:
+            with self.subTest(ano=ano, dia=dia, numero=numero):
+                if not _pdf(ano, dia).exists():
+                    self.skipTest(f"PDF de {ano}/d{dia} não baixado")
+                q = _questoes_com_figuras(ano, dia)[(numero, lingua)]
+                self.assertEqual((q.tem_imagem, q.depende_descricao), (img, desc))
+
+
 if __name__ == "__main__":
     unittest.main()

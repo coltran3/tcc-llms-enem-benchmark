@@ -9,7 +9,7 @@ direto — não há JSON intermediário em disco. O CLI só parseia e reporta;
 
 Princípios (detalhes em docs/architecture.md, ADR-003):
   * EXTRAÇÃO fiel (todas as questões) × SELEÇÃO de corpus (flag reversível
-    incluida_corpus/motivo_exclusao): exclui questões visuais, língua não
+    incluida_corpus/motivo_exclusao): exclui figura sem descrição, língua não
     escolhida, anuladas e extração incompleta — sem descartar o registro.
   * Área, faixa de numeração e língua vêm do CABEÇALHO do PDF, não do manifesto
     (que fixa dia->área pelo layout pós-2017, incorreto para edições antigas).
@@ -52,7 +52,7 @@ LOG = logging.getLogger("parse_provas")
 COLUNA_DIVISOR_FRAC = 0.5      # fração da largura que separa as 2 colunas
 BANDA_TOPO = 115.0            # y abaixo disto é cabeçalho (logo/título/barcode)
 BANDA_RODAPE = 742.0         # y acima disto é rodapé (numeração/área corrente)
-# Limiares de detecção de FIGURA (que exclui a questão do corpus) vs. fórmula
+# Limiares de detecção de FIGURA (sem descrição, exclui a questão) vs. fórmula
 # inline renderizada como imagem. 2025 codifica figuras como raster, 2015 como
 # vetor — daí dois conjuntos de constantes. Calibração detalhada em
 # docs/architecture.md (ADR-003).
@@ -131,6 +131,10 @@ WATERMARK_RE = re.compile(r"(?i)^(enem\s*\d{4}){2,}")
 MATH_SIMBOLO_RE = re.compile(
     r"[λπΩμθαβγδΔΣσφψω√∑∫∂∇≤≥≠≈±∓×÷·∙∞°′″²³¹⁰⁴⁵⁶⁷⁸⁹₀₁₂₃₄₅₆₇₈₉½¼¾→]")
 ILEGIVEL_RE = re.compile(r"[\x00-\x08\x0b-\x1f\ufffd]")
+# Bloco de descri\u00e7\u00e3o do caderno adaptado ("Descri\u00e7\u00e3o da figura:", "Descri\u00e7\u00e3o do
+# gr\u00e1fico:"\u2026). Mai\u00fascula e dois-pontos o separam de prosa ("descri\u00e7\u00e3o do espa\u00e7o").
+DESCRICAO_RE = re.compile(r"\bDescri[\u00e7c][\u00e3a]o d[aoe]s? [^:.;]{1,60}:")
+MOTIVO_FIGURA = "figura sem descri\u00e7\u00e3o"
 
 # Limiar de enunciado curto: abaixo disto a questão provavelmente depende de um
 # texto-base compartilhado que não se repete no PDF (referencia "esse texto").
@@ -165,6 +169,7 @@ class Questao:
     area_codigo: str
     paginas: list                   # páginas (1-based) que o item ocupa
     tem_imagem: bool = False
+    depende_descricao: bool = False  # texto traz descrição de elemento visual
     anulada: bool = False
     letra_correta: Optional[str] = None
     incluida_corpus: bool = True
@@ -507,6 +512,11 @@ def _questao_em(regs: list, pos: tuple):
     return None
 
 
+def _decorativo(r: fitz.Rect, W: float, H: float) -> bool:
+    """Fundo de página ou faixa que vaza a borda (ex.: tarja lateral de 2024)."""
+    return (r.width > 0.85 * W and r.height > 0.85 * H) or r.x0 < -5 or r.y0 < -5
+
+
 def marcar_figuras(doc: fitz.Document, questoes: list) -> None:
     """Marca tem_imagem nas questões cuja região contém uma FIGURA, em raster
     (≈2025) e vetor (≈2015), atribuindo cada elemento à questão pela ordem de
@@ -533,6 +543,8 @@ def marcar_figuras(doc: fitz.Document, questoes: list) -> None:
                 continue
             vistos.add(xref)
             for r in pg.get_image_rects(xref):
+                if _decorativo(r, W, H):
+                    continue
                 yc = (r.y0 + r.y1) / 2
                 if yc < BANDA_TOPO or yc > BANDA_RODAPE:
                     continue
@@ -547,11 +559,7 @@ def marcar_figuras(doc: fitz.Document, questoes: list) -> None:
         # --- vetor: maior traço e nº de segmentos por questão ---
         for d in pg.get_drawings():
             r = d["rect"]
-            if r.width <= 0 or r.height <= 0:
-                continue
-            if r.width > 0.85 * W and r.height > 0.85 * H:   # borda/fundo
-                continue
-            if r.x0 < -5 or r.y0 < -5:                       # fora da página
+            if r.width <= 0 or r.height <= 0 or _decorativo(r, W, H):
                 continue
             area = r.width * r.height
             if area < VEC_SEG_AREA_MIN:
@@ -653,14 +661,23 @@ def _n_alts_preenchidas(q: Questao) -> int:
     return sum(1 for L in LETRAS if q.alternativas.get(L, "").strip())
 
 
+def marcar_descricoes(questoes: list) -> None:
+    """Marca depende_descricao quando enunciado (com texto-base) ou alternativa
+    traz um bloco "Descrição d…:", haja ou não figura detectada no PDF."""
+    for q in questoes:
+        q.depende_descricao = any(DESCRICAO_RE.search(t)
+                                  for t in [q.enunciado, *q.alternativas.values()])
+
+
 def aplicar_politica(questoes: list, lingua_corpus: str) -> None:
+    """Figura entra no corpus só com descrição textual (mantida no enunciado)."""
     for q in questoes:
         if q.anulada:
             q.incluida_corpus = False
             q.motivo_exclusao = "anulada pelo INEP"
-        elif q.tem_imagem:
+        elif q.tem_imagem and not q.depende_descricao:
             q.incluida_corpus = False
-            q.motivo_exclusao = "depende de elemento visual"
+            q.motivo_exclusao = MOTIVO_FIGURA
         elif q.lingua is not None and q.lingua != lingua_corpus:
             q.incluida_corpus = False
             q.motivo_exclusao = f"língua não selecionada ({LINGUAS.get(q.lingua, q.lingua)})"
@@ -758,7 +775,8 @@ def processar_grupo(g: Grupo, raw: Path, lingua_corpus: str) -> list:
 
         questoes = segmentar(linhas, faixas, le_faixa)
         marcar_figuras(doc, questoes)
-        cor = _cor_caderno(linhas, g.prova.get("caderno_cor"))
+        marcar_descricoes(questoes)
+        cor =_cor_caderno(linhas, g.prova.get("caderno_cor"))
     finally:
         doc.close()
 
@@ -817,7 +835,8 @@ def montar_saida(g: Grupo, area: str, cor: Optional[str],
             "total": len(questoes),
             "incluidas": len(incluidas),
             "revisar_manual": len(revisar),
-            "excluidas_imagem": sum(1 for q in questoes if q.motivo_exclusao == "depende de elemento visual"),
+            "com_descricao": sum(1 for q in incluidas if q.depende_descricao),
+            "excluidas_imagem": sum(1 for q in questoes if q.motivo_exclusao == MOTIVO_FIGURA),
             "excluidas_lingua": sum(1 for q in questoes if q.motivo_exclusao and q.motivo_exclusao.startswith("língua")),
             "anuladas": sum(1 for q in questoes if q.anulada),
             "sem_gabarito": sum(1 for q in questoes if q.letra_correta is None and not q.anulada),
@@ -832,6 +851,7 @@ def montar_saida(g: Grupo, area: str, cor: Optional[str],
                 "alternativas": q.alternativas,
                 "letra_correta": q.letra_correta,
                 "tem_imagem": q.tem_imagem,
+                "depende_descricao": q.depende_descricao,
                 "anulada": q.anulada,
                 "incluida_corpus": q.incluida_corpus,
                 "motivo_exclusao": q.motivo_exclusao,
@@ -903,9 +923,9 @@ def main(argv: Optional[list] = None) -> int:
         try:
             for saida in processar_grupo(g, args.raw, args.lingua):
                 s = saida["stats"]
-                LOG.info("OK %s/%s_%s  [%d itens: %d corpus (%d p/ revisar) | %d img, %d língua, %d anul, %d alt≠5]",
+                LOG.info("OK %s/%s_%s  [%d itens: %d corpus (%d c/ descrição, %d p/ revisar) | %d img, %d língua, %d anul, %d alt≠5]",
                          g.ano, g.aplicacao, saida["area"], s["total"], s["incluidas"],
-                         s["revisar_manual"], s["excluidas_imagem"], s["excluidas_lingua"],
+                         s["com_descricao"], s["revisar_manual"], s["excluidas_imagem"], s["excluidas_lingua"],
                          s["anuladas"], s["alternativas_incompletas"])
                 if args.dump_json:
                     destino = args.dump_json / str(g.ano) / f"{g.ano}_{g.aplicacao}_{saida['area']}.json"

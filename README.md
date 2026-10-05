@@ -115,9 +115,10 @@ python scripts/parse_provas.py --dump-json /tmp/dbg   # (debug) grava os JSON
 ```
 
 A extração é **fiel** (captura todas as questões); a inclusão no corpus é uma
-flag reversível. Saem do corpus: questões que dependem de figura, itens de língua
+flag reversível. Saem do corpus: figura sem descrição textual, itens de língua
 estrangeira não selecionada, anuladas e extração incompleta — todas com
-`motivo_exclusao` registrado.
+`motivo_exclusao` registrado. Questões com bloco "Descrição d…:" do caderno
+adaptado entram com a descrição no enunciado e `depende_descricao = true`.
 
 ### 3. Carga — `carregar_bd.py`
 

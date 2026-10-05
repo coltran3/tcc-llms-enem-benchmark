@@ -110,6 +110,63 @@ class TestRuido(unittest.TestCase):
         self.assertFalse(pp._eh_ruido("6", 400.0, pagina=6))
 
 
+ALTS_OK = {L: L.lower() for L in pp.LETRAS}
+
+
+def _questao(enunciado="Comando", alternativas=None, tem_imagem=False):
+    return pp.Questao(numero=1, lingua=None, enunciado=enunciado,
+                      alternativas=dict(ALTS_OK if alternativas is None else alternativas),
+                      area_codigo="MT", paginas=[1], tem_imagem=tem_imagem, letra_correta="A")
+
+
+class TestDescricao(unittest.TestCase):
+    def test_bloco_no_enunciado_ou_alternativa(self):
+        for enun, alts in (("Descrição do gráfico: barras crescentes. Qual?", None),
+                           ("Comando", {**ALTS_OK, "C": "Descrição da figura 2: um cubo."})):
+            with self.subTest(enun=enun):
+                q = _questao(enun, alts)
+                pp.marcar_descricoes([q])
+                self.assertTrue(q.depende_descricao)
+
+    def test_prosa_nao_conta(self):
+        for enun in ("A descrição do espaço, como em: “Nesta sala”.",
+                     "Pela descrição da paisagem, o texto conclui algo."):
+            with self.subTest(enun=enun):
+                q = _questao(enun)
+                pp.marcar_descricoes([q])
+                self.assertFalse(q.depende_descricao)
+
+
+class TestPolitica(unittest.TestCase):
+    def _aplicar(self, enunciado, tem_imagem):
+        q = _questao(enunciado, tem_imagem=tem_imagem)
+        pp.marcar_descricoes([q])
+        pp.aplicar_politica([q], "ingles")
+        return q
+
+    def test_figura_com_descricao_entra(self):
+        q = self._aplicar("Descrição da figura: um triângulo. Calcule a área.", True)
+        self.assertTrue(q.incluida_corpus)
+        self.assertTrue(q.depende_descricao)
+
+    def test_figura_sem_descricao_sai(self):
+        q = self._aplicar("Observe a figura. Calcule a área.", True)
+        self.assertFalse(q.incluida_corpus)
+        self.assertEqual(q.motivo_exclusao, pp.MOTIVO_FIGURA)
+
+    def test_descricao_sem_figura_detectada_entra_marcada(self):
+        q = self._aplicar("Descrição do quadro: duas colunas. Qual?", False)
+        self.assertTrue(q.incluida_corpus)
+        self.assertTrue(q.depende_descricao)
+
+
+class TestDecorativo(unittest.TestCase):
+    def test_faixa_que_vaza_a_borda(self):
+        self.assertTrue(pp._decorativo(pp.fitz.Rect(-10, -13, 12, 794), 595, 842))
+        self.assertTrue(pp._decorativo(pp.fitz.Rect(10, 10, 590, 830), 595, 842))
+        self.assertFalse(pp._decorativo(pp.fitz.Rect(31, 174, 536, 334), 595, 842))
+
+
 class TestToUnicode(unittest.TestCase):
     def test_ler_bfchar_e_bfrange(self):
         cmap = ("1 beginbfchar\n<20> <0020>\nendbfchar\n"
