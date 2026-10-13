@@ -1,5 +1,8 @@
 """Validação de cobertura do gabarito."""
+import hashlib
+import json
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -42,6 +45,24 @@ class TestValidarCoberturaGabarito(unittest.TestCase):
         gab = {(1, None): "A"}
         avisos = pp.validar_cobertura_gabarito(questoes, gab)
         self.assertFalse(any("sem resposta" in a for a in avisos))
+
+
+class TestParseGabarito(unittest.TestCase):
+    def test_anulada_inline(self):
+        gab, anuladas = pp._parse_gabarito_texto("149\nE\n150\nAnulado\n151\nE", None)
+        self.assertEqual(anuladas, {150})
+        self.assertEqual(gab, {(149, None): "E", (151, None): "E"})
+
+    def test_anulada_em_nota_de_rodape(self):
+        # 2020 D2: célula da letra vazia ("*") e a anulação só na nota.
+        texto = "93\nD\n94\n95\nD\n* Questão 94 Anulada\n*"
+        gab, anuladas = pp._parse_gabarito_texto(texto, None)
+        self.assertEqual(anuladas, {94})
+        self.assertEqual(gab, {(93, None): "D", (95, None): "D"})
+
+    def test_le_com_duas_letras(self):
+        gab, _ = pp._parse_gabarito_texto("1\nB\nC\n6\nA", (1, 5))
+        self.assertEqual(gab, {(1, "ingles"): "B", (1, "espanhol"): "C", (6, None): "A"})
 
 
 def _ln(texto, alt=None, y0=0.0, x0=31.0, pagina=1, coluna=0, altura=12.0):
@@ -158,6 +179,70 @@ class TestPolitica(unittest.TestCase):
         q = self._aplicar("Descrição do quadro: duas colunas. Qual?", False)
         self.assertTrue(q.incluida_corpus)
         self.assertTrue(q.depende_descricao)
+
+
+class TestCarregarRevisoesGabarito(unittest.TestCase):
+    CSV = "CO_POSICAO;SG_AREA;CO_ITEM;TX_GABARITO;CO_PROVA\n91;CN;64045;E;307\n"
+
+    def _escrever(self, d: Path, letra="E", sha=None):
+        (d / "itens.csv").write_text(self.CSV, encoding="latin-1")
+        sha = sha or hashlib.sha256((d / "itens.csv").read_bytes()).hexdigest()
+        dados = {"fontes": {"md": {"tipo": "microdados_inep", "descricao": "Microdados",
+                                   "arquivo": "itens.csv", "sha256": sha}},
+                 "itens": [{"ano": 2016, "area": "CN", "numero": 48, "letra": letra,
+                            "fonte": "md", "ref": {"co_prova": 307, "co_item": 64045}}],
+                 "sem_gabarito": [{"ano": 2016, "area": "CH", "numero": 34, "motivo": "m"}]}
+        (d / "rev.json").write_text(json.dumps(dados), encoding="utf-8")
+        return d / "rev.json"
+
+    def test_carrega_e_formata_fonte(self):
+        with tempfile.TemporaryDirectory() as t:
+            idx = pp.carregar_revisoes_gabarito(self._escrever(Path(t)))
+        self.assertEqual(idx[(2016, "CN", 48)],
+                         {"letra": "E", "fonte": "Microdados (CO_PROVA 307, CO_ITEM 64045)"})
+        self.assertEqual(idx[(2016, "CH", 34)], {"motivo": "m"})
+
+    def test_letra_divergente_da_fonte_levanta(self):
+        with tempfile.TemporaryDirectory() as t:
+            with self.assertRaisesRegex(ValueError, "letra A ≠ E"):
+                pp.carregar_revisoes_gabarito(self._escrever(Path(t), letra="A"))
+
+    def test_sha_divergente_levanta(self):
+        with tempfile.TemporaryDirectory() as t:
+            with self.assertRaisesRegex(ValueError, "sha256"):
+                pp.carregar_revisoes_gabarito(self._escrever(Path(t), sha="0" * 64))
+
+    def test_arquivo_do_repo_confere_com_a_fonte(self):
+        self.assertEqual(len(pp.carregar_revisoes_gabarito(pp.REVISOES_GABARITO)), 16)
+
+
+class TestAplicarRevisoesGabarito(unittest.TestCase):
+    EXT = {(2016, "MT", 1): {"letra": "C", "fonte": "microdados"},
+           (2016, "CH", 2): {"motivo": "sem gabarito oficial"}}
+
+    def _q(self, numero, area, letra):
+        q = _questao()
+        q.numero, q.area_codigo, q.letra_correta = numero, area, letra
+        return q
+
+    def test_externo_vence_e_registra_fonte(self):
+        q = self._q(1, "MT", "A")
+        pp.aplicar_revisoes_gabarito(2016, [q], self.EXT)
+        self.assertEqual((q.letra_correta, q.fonte_gabarito), ("C", "microdados"))
+
+    def test_outro_ano_nao_e_afetado(self):
+        q = self._q(1, "MT", "A")
+        pp.aplicar_revisoes_gabarito(2017, [q], self.EXT)
+        self.assertEqual((q.letra_correta, q.fonte_gabarito), ("A", None))
+
+    def test_sem_gabarito_exclui_com_motivo_e_sem_aviso(self):
+        q = self._q(2, "CH", "B")
+        pp.aplicar_revisoes_gabarito(2016, [q], self.EXT)
+        pp.aplicar_politica([q], "ingles")
+        self.assertIsNone(q.letra_correta)
+        self.assertFalse(q.incluida_corpus)
+        self.assertEqual(q.motivo_exclusao, "sem gabarito oficial")
+        self.assertEqual(pp.validar_cobertura_gabarito([q], {(2, None): "B"}), [])
 
 
 class TestDecorativo(unittest.TestCase):

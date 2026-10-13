@@ -1,0 +1,33 @@
+{
+  "_sobre": "Revisões de GABARITO a partir de fonte oficial fora do PDF de gabarito da prova. parse_provas.py aplica cada entrada por cima do gabarito em PDF (a entrada vence) e grava a fonte por questão em gabarito.fonte. Cada fonte declara 'tipo' e 'arquivo' (relativo a este JSON, pinado por sha256); ao carregar, o código confere o hash e cada 'letra' contra o arquivo (verificador por tipo) e falha alto se divergir. 'sem_gabarito' = item sem gabarito oficial em fonte nenhuma → excluído do corpus (regra: não usar gabarito de terceiros). Chave: (ano, area, numero), numero = numeração impressa no caderno. Diferente de revisoes.json: não marca a questão como revisada, então ela continua na fila de revisão manual.",
+  "fontes": {
+    "microdados_2016": {
+      "tipo": "microdados_inep",
+      "descricao": "INEP — Microdados ENEM 2016, DADOS/itens_prova_2016.csv",
+      "arquivo": "fontes/itens_prova_2016.csv",
+      "sha256": "9043f322d31c30c31637ee946f86f50759311c87405f532f9d34c20cc4163406",
+      "url": "https://download.inep.gov.br/microdados/microdados_enem_2016.zip",
+      "nota": "Caderno ledor 2016 (D1 CD3 Branco, D2 CD6 Cinza) = provas adaptadas CO_PROVA 307 CN, 308 CH, 310 MT (IN_ITEM_ADAPTADO=1). CO_POSICAO é por área (CH 46–90, CN 91–135, MT 136–180); impresso: CH 1–45, CN 46–90, MT 136–180. Os itens abaixo são os substituídos no ledor (CO_ITEM ≠ caderno regular 293/297/306). O zip não traz caderno nem gabarito em PDF do ledor."
+    }
+  },
+  "itens": [
+    {"ano": 2016, "area": "CN", "numero": 48,  "letra": "E", "fonte": "microdados_2016", "ref": {"co_prova": 307, "co_item": 64045}},
+    {"ano": 2016, "area": "CN", "numero": 50,  "letra": "C", "fonte": "microdados_2016", "ref": {"co_prova": 307, "co_item": 40637}},
+    {"ano": 2016, "area": "CN", "numero": 51,  "letra": "A", "fonte": "microdados_2016", "ref": {"co_prova": 307, "co_item": 8946}},
+    {"ano": 2016, "area": "CN", "numero": 52,  "letra": "D", "fonte": "microdados_2016", "ref": {"co_prova": 307, "co_item": 28618}},
+    {"ano": 2016, "area": "CN", "numero": 56,  "letra": "B", "fonte": "microdados_2016", "ref": {"co_prova": 307, "co_item": 25337}},
+    {"ano": 2016, "area": "CN", "numero": 59,  "letra": "D", "fonte": "microdados_2016", "ref": {"co_prova": 307, "co_item": 40679}},
+    {"ano": 2016, "area": "CN", "numero": 70,  "letra": "E", "fonte": "microdados_2016", "ref": {"co_prova": 307, "co_item": 17893}},
+    {"ano": 2016, "area": "CN", "numero": 75,  "letra": "C", "fonte": "microdados_2016", "ref": {"co_prova": 307, "co_item": 8940}},
+    {"ano": 2016, "area": "CN", "numero": 77,  "letra": "D", "fonte": "microdados_2016", "ref": {"co_prova": 307, "co_item": 27150}},
+    {"ano": 2016, "area": "CN", "numero": 83,  "letra": "C", "fonte": "microdados_2016", "ref": {"co_prova": 307, "co_item": 25269}},
+    {"ano": 2016, "area": "CN", "numero": 85,  "letra": "E", "fonte": "microdados_2016", "ref": {"co_prova": 307, "co_item": 17769}},
+    {"ano": 2016, "area": "CN", "numero": 86,  "letra": "D", "fonte": "microdados_2016", "ref": {"co_prova": 307, "co_item": 8866}},
+    {"ano": 2016, "area": "MT", "numero": 136, "letra": "C", "fonte": "microdados_2016", "ref": {"co_prova": 310, "co_item": 23575}},
+    {"ano": 2016, "area": "MT", "numero": 139, "letra": "C", "fonte": "microdados_2016", "ref": {"co_prova": 310, "co_item": 33047}},
+    {"ano": 2016, "area": "MT", "numero": 145, "letra": "E", "fonte": "microdados_2016", "ref": {"co_prova": 310, "co_item": 59545}}
+  ],
+  "sem_gabarito": [
+    {"ano": 2016, "area": "CH", "numero": 34, "motivo": "item substituído no caderno ledor sem gabarito oficial (microdados repetem o CO_ITEM do original)"}
+  ]
+}

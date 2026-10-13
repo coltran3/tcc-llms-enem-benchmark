@@ -339,7 +339,8 @@ def main(argv: Optional[list] = None) -> int:
                 for q in saida["questoes"]:
                     chave = (saida["ano"], saida["aplicacao"], saida["area"], q["numero"], q["lingua"])
                     rev = revisoes.get(chave)
-                    status = carregar_questao(cur, prova_id, q, rev, fonte_gab)
+                    status = carregar_questao(cur, prova_id, q, rev,
+                                              q.get("fonte_gabarito") or fonte_gab)
                     contadores[status] += 1
                     if rev is not None:
                         revisoes_aplicadas.add(chave)

@@ -27,6 +27,8 @@ Uso:
 from __future__ import annotations
 
 import argparse
+import csv
+import hashlib
 import logging
 import re
 import sys
@@ -120,6 +122,8 @@ TEXTO_BASE_RE = re.compile(
 OPCAO_RE = re.compile(r"(?i)\(op[çc][ãa]o:?\s+(ingl[êe]s|espanhol)\)")
 COR_RE = re.compile(r"(?i)\b(" + "|".join(CORES) + r")\b")  # CORES compartilhada com download_provas
 BARCODE_RE = re.compile(r"^\*[0-9A-Z]+\*$")
+# Anulação em nota de rodapé ("* Questão 94 Anulada", 2020 D2): a célula da letra traz só "*".
+ANULADA_NOTA_RE = re.compile(r"(?i)quest[ãa]o\s+(\d{1,3})\s+anulad[ao]")
 # Título de área, inteiro ou quebrado em 2 linhas; sempre em caixa-alta.
 AREA_TITULO_RE = re.compile(
     r"^(?:(?:LINGUAGENS, CÓDIGOS|CIÊNCIAS HUMANAS|CIÊNCIAS DA NATUREZA|MATEMÁTICA)"
@@ -172,6 +176,8 @@ class Questao:
     depende_descricao: bool = False  # texto traz descrição de elemento visual
     anulada: bool = False
     letra_correta: Optional[str] = None
+    fonte_gabarito: Optional[str] = None      # None = gabarito em PDF da prova
+    motivo_sem_gabarito: Optional[str] = None  # sem gabarito oficial (revisoes_gabarito.json)
     incluida_corpus: bool = True
     motivo_exclusao: Optional[str] = None
     revisar_manual: bool = False    # no corpus, mas com qualidade a conferir
@@ -591,12 +597,17 @@ def parse_gabarito(doc: fitz.Document, le_faixa: Optional[tuple]) -> tuple:
 
     gab: (numero, lingua) -> letra. Itens de LE (na le_faixa) trazem duas letras
     seguidas (inglês, espanhol); os demais, uma só. Questões anuladas aparecem
-    como "Anulado(a)" no lugar da letra. Tokeniza e varre número + letras/anulado.
+    como "Anulado(a)" no lugar da letra ou em nota de rodapé. Tokeniza e varre
+    número + letras/anulado.
     """
     texto = "\n".join(doc[p].get_text("text") for p in range(doc.page_count))
+    return _parse_gabarito_texto(texto, le_faixa)
+
+
+def _parse_gabarito_texto(texto: str, le_faixa: Optional[tuple]) -> tuple:
     tokens = [t.strip() for t in texto.split("\n") if t.strip()]
     gab: dict = {}
-    anuladas: set = set()
+    anuladas: set = {int(m.group(1)) for m in ANULADA_NOTA_RE.finditer(texto)}
     i = 0
     n = len(tokens)
     while i < n:
@@ -646,7 +657,8 @@ def validar_cobertura_gabarito(questoes: list, gab: dict) -> list:
         avisos.append(f"gabarito traz resposta p/ {len(estranhos)} número(s) sem "
                       f"questão parseada (tokenização?): {estranhos}")
     sem_resposta = sorted({q.numero for q in questoes
-                           if q.letra_correta is None and not q.anulada})
+                           if q.letra_correta is None and not q.anulada
+                           and not getattr(q, "motivo_sem_gabarito", None)})
     if sem_resposta:
         avisos.append(f"{len(sem_resposta)} questão(ões) sem resposta no gabarito "
                       f"(nem anuladas): {sem_resposta}")
@@ -675,6 +687,9 @@ def aplicar_politica(questoes: list, lingua_corpus: str) -> None:
         if q.anulada:
             q.incluida_corpus = False
             q.motivo_exclusao = "anulada pelo INEP"
+        elif q.motivo_sem_gabarito:
+            q.incluida_corpus = False
+            q.motivo_exclusao = q.motivo_sem_gabarito
         elif q.tem_imagem and not q.depende_descricao:
             q.incluida_corpus = False
             q.motivo_exclusao = MOTIVO_FIGURA
@@ -753,7 +768,68 @@ def _cor_caderno(linhas: list, fallback: Optional[str]) -> Optional[str]:
     return fallback
 
 
-def processar_grupo(g: Grupo, raw: Path, lingua_corpus: str) -> list:
+def _letra_microdados_inep(arquivo: Path, ref: dict) -> Optional[str]:
+    """TX_GABARITO do item (CO_PROVA, CO_ITEM) no itens_prova_{ano}.csv do INEP."""
+    with arquivo.open(encoding="latin-1", newline="") as fh:
+        for r in csv.DictReader(fh, delimiter=";"):
+            if (int(r["CO_PROVA"]), int(r["CO_ITEM"])) == (ref["co_prova"], ref["co_item"]):
+                return r["TX_GABARITO"]
+    return None
+
+
+# tipo de fonte -> (arquivo, ref) -> letra oficial (None = item ausente)
+VERIFICADORES_GABARITO = {"microdados_inep": _letra_microdados_inep}
+
+
+def carregar_revisoes_gabarito(caminho: Path) -> dict:
+    """(ano, area, numero) -> {'letra', 'fonte'} ou {'motivo'} (sem gabarito oficial).
+
+    Confere o sha256 de cada fonte e cada letra contra ela; levanta se divergir."""
+    if not caminho.exists():
+        LOG.warning("revisões de gabarito não encontradas (%s) — só o PDF vale", caminho)
+        return {}
+    dados = ler_json(caminho)
+    fontes: dict = {}
+    for nome, f in dados.get("fontes", {}).items():
+        arquivo = caminho.parent / f["arquivo"]
+        sha = hashlib.sha256(arquivo.read_bytes()).hexdigest()
+        if sha != f["sha256"]:
+            raise ValueError(f"fonte de gabarito {nome}: sha256 de {arquivo} não confere")
+        fontes[nome] = (f, arquivo, VERIFICADORES_GABARITO[f["tipo"]])
+    idx: dict = {}
+    for it in dados.get("itens", []):
+        chave = (it["ano"], it["area"], it["numero"])
+        f, arquivo, letra_oficial = fontes[it["fonte"]]
+        oficial = letra_oficial(arquivo, it["ref"])
+        if oficial != it["letra"]:
+            raise ValueError(f"revisão de gabarito {chave}: letra {it['letra']} ≠ "
+                             f"{oficial} em {f['arquivo']} {it['ref']}")
+        ref = ", ".join(f"{k.upper()} {v}" for k, v in it["ref"].items())
+        idx[chave] = {"letra": it["letra"], "fonte": f"{f['descricao']} ({ref})"}
+    for it in dados.get("sem_gabarito", []):
+        idx[(it["ano"], it["area"], it["numero"])] = {"motivo": it["motivo"]}
+    return idx
+
+
+def aplicar_revisoes_gabarito(ano: int, questoes: list, rev_gab: dict) -> None:
+    """Revisão de gabarito vence o PDF; avisa se a letra divergir."""
+    for q in questoes:
+        ext = rev_gab.get((ano, q.area_codigo, q.numero))
+        if ext is None:
+            continue
+        if "motivo" in ext:
+            q.letra_correta = None
+            q.motivo_sem_gabarito = ext["motivo"]
+            continue
+        if q.letra_correta and q.letra_correta != ext["letra"]:
+            LOG.warning("%s %s Q%d: gabarito PDF %s ≠ revisão %s (vale a revisão)",
+                        ano, q.area_codigo, q.numero, q.letra_correta, ext["letra"])
+        q.letra_correta = ext["letra"]
+        q.fonte_gabarito = ext["fonte"]
+
+
+def processar_grupo(g: Grupo, raw: Path, lingua_corpus: str,
+                    rev_gab: Optional[dict] = None) -> list:
     """Processa um dia (prova + gabarito) e devolve uma saída por área."""
     if not g.prova:
         LOG.warning("%s/d%s: sem prova no manifesto — pulando", g.ano, g.dia)
@@ -794,6 +870,7 @@ def processar_grupo(g: Grupo, raw: Path, lingua_corpus: str) -> list:
     for q in questoes:
         q.anulada = q.numero in anuladas
         q.letra_correta = gab.get((q.numero, q.lingua)) or gab.get((q.numero, None))
+    aplicar_revisoes_gabarito(g.ano, questoes, rev_gab or {})
 
     for aviso in validar_cobertura_gabarito(questoes, gab):
         LOG.warning("%s/d%s: %s", g.ano, g.dia, aviso)
@@ -850,6 +927,7 @@ def montar_saida(g: Grupo, area: str, cor: Optional[str],
                 "enunciado": q.enunciado,
                 "alternativas": q.alternativas,
                 "letra_correta": q.letra_correta,
+                "fonte_gabarito": q.fonte_gabarito,
                 "tem_imagem": q.tem_imagem,
                 "depende_descricao": q.depende_descricao,
                 "anulada": q.anulada,
@@ -867,17 +945,22 @@ def montar_saida(g: Grupo, area: str, cor: Optional[str],
 # --- Interface de biblioteca --------------------------------------------------
 
 
+REVISOES_GABARITO = Path(__file__).resolve().parent.parent / "data" / "revisoes" / "revisoes_gabarito.json"
+
+
 def gerar_saidas(raw: Path, lingua_corpus: str,
-                 only: Optional[Iterable[int]] = None) -> Iterable[dict]:
+                 only: Optional[Iterable[int]] = None,
+                 revisoes_gabarito: Path = REVISOES_GABARITO) -> Iterable[dict]:
     """Itera as saídas (uma por edição × área) EM MEMÓRIA — interface consumida
     por ``carregar_bd.py``. Deixa exceções propagarem (o loader quer falhar alto)."""
     manifesto = carregar_manifesto(raw / "manifest.json")
     grupos = agrupar_por_dia(manifesto)
+    rev_gab = carregar_revisoes_gabarito(revisoes_gabarito)
     if only:
         alvo = set(only)
         grupos = [g for g in grupos if g.ano in alvo]
     for g in grupos:
-        yield from processar_grupo(g, raw, lingua_corpus)
+        yield from processar_grupo(g, raw, lingua_corpus, rev_gab)
 
 
 # --- IO ----------------------------------------------------------------------
@@ -898,6 +981,8 @@ def parse_args(argv: Optional[list] = None) -> argparse.Namespace:
     )
     p.add_argument("--raw", type=Path, default=raiz / "data" / "raw",
                    help="diretório com os PDFs e o manifest.json")
+    p.add_argument("--revisoes-gabarito", type=Path, default=REVISOES_GABARITO,
+                   help="revisões de gabarito de fonte oficial fora do PDF (ex.: microdados)")
     p.add_argument("--dump-json", type=Path, default=None, metavar="DIR",
                    help="(debug) escreve um JSON por prova nesse diretório; sem isto, "
                         "só parseia e reporta — a gravação no BD é feita por carregar_bd.py")
@@ -916,12 +1001,13 @@ def main(argv: Optional[list] = None) -> int:
     grupos = agrupar_por_dia(manifesto)
     if args.only:
         grupos = [g for g in grupos if g.ano in set(args.only)]
+    rev_gab = carregar_revisoes_gabarito(args.revisoes_gabarito)
 
     processadas = 0
     falhas: list = []
     for g in grupos:
         try:
-            for saida in processar_grupo(g, args.raw, args.lingua):
+            for saida in processar_grupo(g, args.raw, args.lingua, rev_gab):
                 s = saida["stats"]
                 LOG.info("OK %s/%s_%s  [%d itens: %d corpus (%d c/ descrição, %d p/ revisar) | %d img, %d língua, %d anul, %d alt≠5]",
                          g.ano, g.aplicacao, saida["area"], s["total"], s["incluidas"],
