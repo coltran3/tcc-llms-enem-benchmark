@@ -1,4 +1,16 @@
 {
   "_sobre": "Revisões manuais das questões, fonte de verdade VERSIONADA do conteúdo corrigido. carregar_bd.py aplica cada entrada por cima da extração automática do parser (a revisão vence) e carimba revisado_em/revisado_por no BD, travando a linha contra sobrescrita futura. Chave da questão: (ano, aplicacao, area, numero, lingua). Campos de conteúdo (enunciado, alternativas, letra_correta, incluida_corpus, motivo_exclusao, anulada) são OPCIONAIS — o que vier sobrescreve o parser; o que faltar é herdado dele. O histórico de revisões é o git log deste arquivo.",
-  "revisoes": []
+  "revisoes": [
+    {
+      "ano": 2023,
+      "aplicacao": "regular",
+      "area": "LC",
+      "numero": 2,
+      "lingua": "ingles",
+      "revisado_por": "lucassantos",
+      "revisado_em": "2026-10-12T22:00:00+00:00",
+      "observacao": "Falso positivo de figura: o cartaz 'Food for thought' da LC 3 (coluna direita, x0=283 ≈ divisor de colunas) foi atribuído à LC 2 (ADR-009). A LC 2 é só o poema 'Things We Carry on the Sea', sem figura; enunciado e alternativas íntegros na extração. Gabarito D.",
+      "incluida_corpus": true
+    }
+  ]
 }
