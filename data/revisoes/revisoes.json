@@ -2,6 +2,79 @@
   "_sobre": "Revisões manuais das questões, fonte de verdade VERSIONADA do conteúdo corrigido. carregar_bd.py aplica cada entrada por cima da extração automática do parser (a revisão vence) e carimba revisado_em/revisado_por no BD, travando a linha contra sobrescrita futura. Chave da questão: (ano, aplicacao, area, numero, lingua). Campos de conteúdo (enunciado, alternativas, letra_correta, incluida_corpus, motivo_exclusao, anulada) são OPCIONAIS — o que vier sobrescreve o parser; o que faltar é herdado dele. O histórico de revisões é o git log deste arquivo.",
   "revisoes": [
     {
+      "ano": 2016,
+      "aplicacao": "regular",
+      "area": "MT",
+      "numero": 170,
+      "lingua": null,
+      "revisado_por": "lucassantos",
+      "revisado_em": "2026-10-13T12:00:00+00:00",
+      "observacao": "Confirmada OK — enunciado e alternativas íntegros; falso positivo de '°' em 'Lei n° 8.213/91'."
+    },
+    {
+      "ano": 2018,
+      "aplicacao": "regular",
+      "area": "CH",
+      "numero": 79,
+      "lingua": null,
+      "revisado_por": "lucassantos",
+      "revisado_em": "2026-10-13T12:00:00+00:00",
+      "observacao": "Confirmada OK — enunciado curto por natureza (máxima de Epicuro + comando); não há texto-base faltando."
+    },
+    {
+      "ano": 2018,
+      "aplicacao": "regular",
+      "area": "MT",
+      "numero": 149,
+      "lingua": null,
+      "revisado_por": "lucassantos",
+      "revisado_em": "2026-10-13T12:00:00+00:00",
+      "observacao": "Confirmada OK — alternativas íntegras; falso positivo de '×'. O '2n' do enunciado é texto normal no PDF (não expoente)."
+    },
+    {
+      "ano": 2019,
+      "aplicacao": "regular",
+      "area": "MT",
+      "numero": 136,
+      "lingua": null,
+      "revisado_por": "lucassantos",
+      "revisado_em": "2026-10-13T12:00:00+00:00",
+      "observacao": "Expoentes negativos em sobrescrito no PDF achatados ('10-1'). Alternativas reconstruídas. Gabarito D (0,00011 = 1,1 × 10^(-4)).",
+      "alternativas": {"A": "1,1 × 10^(-1)", "B": "1,1 × 10^(-2)", "C": "1,1 × 10^(-3)", "D": "1,1 × 10^(-4)", "E": "1,1 × 10^(-5)"}
+    },
+    {
+      "ano": 2019,
+      "aplicacao": "regular",
+      "area": "MT",
+      "numero": 151,
+      "lingua": null,
+      "revisado_por": "lucassantos",
+      "revisado_em": "2026-10-13T12:00:00+00:00",
+      "observacao": "Expoentes em sobrescrito no PDF achatados ('1010'). Alternativas reconstruídas na ordem do caderno Laranja (fora de ordem crescente, como no PDF). Gabarito D vem de revisoes_gabarito.json (microdados 2019; o PDF do gabarito traz E).",
+      "alternativas": {"A": "3,93 × 10^10", "B": "3,93 × 10^11", "C": "3,93 × 10^13", "D": "3,93 × 10^14", "E": "3,93 × 10^12"}
+    },
+    {
+      "ano": 2019,
+      "aplicacao": "regular",
+      "area": "MT",
+      "numero": 168,
+      "lingua": null,
+      "revisado_por": "lucassantos",
+      "revisado_em": "2026-10-13T12:00:00+00:00",
+      "observacao": "Setas das sequências separadas dos números na extração ('1 4 5 … → → →'). Reconstruídas conforme o PDF. Gabarito A confere com os acumulados do gráfico (20, 35, 40, 55, 75, 85, 105, 120).",
+      "alternativas": {"A": "1 → 4 → 5 → 4 → 1 → 6 → 1 → 4", "B": "1 → 2 → 3 → 1 → 4 → 1 → 4 → 4", "C": "1 → 4 → 5 → 4 → 1 → 6 → 1 → 2 → 3", "D": "1 → 2 → 3 → 5 → 4 → 1 → 6 → 1 → 4", "E": "1 → 4 → 2 → 3 → 5 → 1 → 6 → 1 → 4"}
+    },
+    {
+      "ano": 2020,
+      "aplicacao": "regular",
+      "area": "MT",
+      "numero": 154,
+      "lingua": null,
+      "revisado_por": "lucassantos",
+      "revisado_em": "2026-10-13T12:00:00+00:00",
+      "observacao": "Confirmada OK — '2 R' é 2R no PDF (sem radical desenhado); falso positivo de fração achatada."
+    },
+    {
       "ano": 2023,
       "aplicacao": "regular",
       "area": "LC",
