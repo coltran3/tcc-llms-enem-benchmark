@@ -218,7 +218,7 @@ class TestCarregarRevisoesGabarito(unittest.TestCase):
 
 
 class TestAplicarRevisoesGabarito(unittest.TestCase):
-    EXT = {(2016, "MT", 1): {"letra": "C", "fonte": "microdados"},
+    REV = {(2016, "MT", 1): {"letra": "C", "fonte": "microdados"},
            (2016, "CH", 2): {"motivo": "sem gabarito oficial"}}
 
     def _q(self, numero, area, letra):
@@ -226,24 +226,49 @@ class TestAplicarRevisoesGabarito(unittest.TestCase):
         q.numero, q.area_codigo, q.letra_correta = numero, area, letra
         return q
 
-    def test_externo_vence_e_registra_fonte(self):
+    def test_revisao_vence_e_registra_fonte(self):
         q = self._q(1, "MT", "A")
-        pp.aplicar_revisoes_gabarito(2016, [q], self.EXT)
+        pp.aplicar_revisoes_gabarito(2016, [q], self.REV)
         self.assertEqual((q.letra_correta, q.fonte_gabarito), ("C", "microdados"))
 
     def test_outro_ano_nao_e_afetado(self):
         q = self._q(1, "MT", "A")
-        pp.aplicar_revisoes_gabarito(2017, [q], self.EXT)
+        pp.aplicar_revisoes_gabarito(2017, [q], self.REV)
         self.assertEqual((q.letra_correta, q.fonte_gabarito), ("A", None))
 
     def test_sem_gabarito_exclui_com_motivo_e_sem_aviso(self):
         q = self._q(2, "CH", "B")
-        pp.aplicar_revisoes_gabarito(2016, [q], self.EXT)
+        pp.aplicar_revisoes_gabarito(2016, [q], self.REV)
         pp.aplicar_politica([q], "ingles")
         self.assertIsNone(q.letra_correta)
         self.assertFalse(q.incluida_corpus)
         self.assertEqual(q.motivo_exclusao, "sem gabarito oficial")
         self.assertEqual(pp.validar_cobertura_gabarito([q], {(2, None): "B"}), [])
+
+
+class TestTextoVazado(unittest.TestCase):
+    def test_alternativa_desproporcional(self):
+        alts = {"A": "4.", "B": "7.", "C": "9.", "D": "10.", "E": "12. φ5 φ6 φ7 5φ + 3 8φ + 5"}
+        self.assertTrue(pp._alternativa_desproporcional(alts))
+        self.assertFalse(pp._alternativa_desproporcional({L: "texto de tamanho parecido" for L in "ABCDE"}))
+
+    def test_sufixo_vazado_atravessa_frase_sem_ponto_final(self):
+        rot = ". Volume de água (L) 0 1 2 3 t (s)"
+        alts = {L: f"Segmento liga os pontos (8 ; {i}) e (11 ; 4){rot}" for i, L in enumerate("ABCDE")}
+        self.assertTrue(pp._sufixo_vazado(alts))
+
+    def test_sufixo_legitimo_nao_marca(self):
+        for suf in (" metros quadrados.", " vezes 10 elevado a 3", ", fecha parêntese"):
+            with self.subTest(suf=suf):
+                alts = {L: f"{i}{suf}" for i, L in enumerate("ABCDE")}
+                self.assertFalse(pp._sufixo_vazado(alts))
+
+    def test_redacao_e_marca_dagua(self):
+        self.assertTrue(pp.REDACAO_RE.match("INSTRUÇÕES PARA A REDAÇÃO"))
+        self.assertTrue(pp.REDACAO_RE.match("PROPOSTA DE REDAÇÃO"))
+        self.assertFalse(pp.REDACAO_RE.match("A proposta de redação do texto"))
+        self.assertTrue(pp.WATERMARK_RE.match("ENEM 2022 ENEM 2022 ENEM 2022"))
+        self.assertFalse(pp.WATERMARK_RE.match("ENEM 2022"))
 
 
 class TestDecorativo(unittest.TestCase):

@@ -30,7 +30,9 @@ import argparse
 import csv
 import hashlib
 import logging
+import os
 import re
+import statistics
 import sys
 import unicodedata
 from collections import defaultdict
@@ -130,7 +132,9 @@ AREA_TITULO_RE = re.compile(
     r"(?: E SUAS TECNOLOGIAS)?|E SUAS TECNOLOGIAS)(?: E REDAÇÃO)?$")
 # Folha de rascunho da redação: encerra a última questão do 1º dia.
 RASCUNHO_RE = re.compile(r"(?i)^(transcreva a sua reda[çc][ãa]o|rascunho$)")
-WATERMARK_RE = re.compile(r"(?i)^(enem\s*\d{4}){2,}")
+# Início da proposta de redação (no D1, entre a LC 45 e a CH 46): encerra a questão aberta.
+REDACAO_RE = re.compile(r"^(INSTRU[ÇC][ÕO]ES PARA A REDA[ÇC][ÃA]O|PROPOSTA DE REDA[ÇC][ÃA]O)")
+WATERMARK_RE = re.compile(r"(?i)^(enem\s*\d{4}\s*){2,}")  # por prefixo: a marca d'água tem erros de digitação ("ENEN2025")
 # Sinais de fórmula/símbolo que a extração de texto costuma corromper (CN/MT).
 MATH_SIMBOLO_RE = re.compile(
     r"[λπΩμθαβγδΔΣσφψω√∑∫∂∇≤≥≠≈±∓×÷·∙∞°′″²³¹⁰⁴⁵⁶⁷⁸⁹₀₁₂₃₄₅₆₇₈₉½¼¾→]")
@@ -184,6 +188,7 @@ class Questao:
     motivo_revisao: Optional[str] = None
     # interno (não serializado): regiões para casar imagens
     _ordem_inicio: tuple = field(default=None, repr=False)
+    _ordem_fim: tuple = field(default=None, repr=False)  # fim explícito (redação/rascunho)
 
     def chave(self) -> tuple:
         return (self.numero, self.lingua or "")
@@ -438,7 +443,8 @@ def segmentar(linhas: list, faixas: list, le_faixa: Optional[tuple]) -> list:
             continue
         if atual is None:
             continue
-        if RASCUNHO_RE.match(ln.texto.strip()):
+        if RASCUNHO_RE.match(ln.texto.strip()) or REDACAO_RE.match(ln.texto.strip()):
+            atual._ordem_fim = ln.ordem  # figuras da redação não são da questão
             fechar()
             continue
         if _eh_ruido(ln.texto, ln.y0, ln.pagina) or HEADER_RANGE_RE.match(ln.texto.strip()):
@@ -507,6 +513,8 @@ def _regioes(questoes: list) -> list:
     for i, q in enumerate(marks):
         fim = marks[i + 1]._ordem_inicio if i + 1 < len(marks) \
             else (q._ordem_inicio[0], q._ordem_inicio[1], 1e9)
+        if q._ordem_fim is not None:  # redação/rascunho só encurta a região
+            fim = min(fim, q._ordem_fim)
         regs.append((q, q._ordem_inicio, fim))
     return regs
 
@@ -712,10 +720,35 @@ def _fracao_achatada(s: str) -> bool:
     return " " in s.strip() and bool(re.search(r"\d", s)) and len(re.sub(r"\s+", "", s)) <= 3
 
 
+def _alternativa_desproporcional(alts: dict) -> bool:
+    """Alguma alternativa > 3× a mediana das outras: texto de figura ou da questão
+    seguinte vazado para o fim dela (tipicamente a E)."""
+    for letra, texto in alts.items():
+        outras = [len(t) for L, t in alts.items() if L != letra]
+        if outras and len(texto) > 20 and len(texto) > 3 * statistics.median(outras):
+            return True
+    return False
+
+
+def _sufixo_vazado(alts: dict) -> bool:
+    """>= 3 alternativas com o mesmo sufixo que atravessa um fim de frase e não
+    termina em pontuação: rótulos de eixo/figura colados em cada alternativa."""
+    vs = list(alts.values())
+    for i, a in enumerate(vs):
+        for b in vs[i + 1:]:
+            s = os.path.commonprefix([a[::-1], b[::-1]])[::-1]
+            if (len(s) >= 15 and sum(v.endswith(s) for v in vs) >= 3
+                    and not s.rstrip().endswith((".", "!", "?"))
+                    and re.search(r"[.)]\s+\S", s)):
+                return True
+    return False
+
+
 def marcar_revisao(questoes: list) -> None:
     """Sinaliza questões NO corpus cuja qualidade precisa de conferência humana:
-    notação matemática possivelmente corrompida (CN/MT) e enunciado curto
-    (provável texto-base compartilhado ausente). Não exclui — só marca."""
+    notação matemática possivelmente corrompida (CN/MT), enunciado curto
+    (provável texto-base compartilhado ausente) e texto vazado nas alternativas.
+    Não exclui — só marca."""
     for q in questoes:
         if not q.incluida_corpus:
             continue
@@ -730,6 +763,10 @@ def marcar_revisao(questoes: list) -> None:
                 motivos.append("notação matemática possivelmente corrompida")
         if any(ILEGIVEL_RE.search(t) for t in [q.enunciado, *q.alternativas.values()]):
             motivos.append("caracteres ilegíveis na extração")
+        if _alternativa_desproporcional(q.alternativas):
+            motivos.append("alternativa desproporcional (texto vazado?)")
+        if _sufixo_vazado(q.alternativas):
+            motivos.append("sufixo repetido nas alternativas (rótulo vazado?)")
         if motivos:
             q.revisar_manual = True
             q.motivo_revisao = "; ".join(motivos)
