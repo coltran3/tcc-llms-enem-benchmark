@@ -12,6 +12,39 @@
       "observacao": "Confirmada OK — enunciado e alternativas íntegros; falso positivo de '°' em 'Lei n° 8.213/91'."
     },
     {
+      "ano": 2017,
+      "aplicacao": "regular",
+      "area": "CN",
+      "numero": 94,
+      "lingua": null,
+      "revisado_por": "lucassantos",
+      "revisado_em": "2026-10-18T15:00:00+00:00",
+      "observacao": "Confirmada OK — alternativa E longa por natureza (nome da doença); falso positivo de alternativa desproporcional."
+    },
+    {
+      "ano": 2017,
+      "aplicacao": "regular",
+      "area": "LC",
+      "numero": 45,
+      "lingua": null,
+      "revisado_por": "lucassantos",
+      "revisado_em": "2026-10-18T15:00:00+00:00",
+      "observacao": "Texto II (coluna direita, sobre Rauschenberg) estava colado na alternativa E; movido para o enunciado após a descrição do Texto I, conforme o PDF. Gabarito B.",
+      "enunciado": "TEXTO I Descrição da imagem: Obra de Robert Rauschenberg, intitulada Cama, de 1955. A obra é composta por uma cama pendurada verticalmente na parede, com todos os seus elementos característicos: travesseiro, lençóis e colcha. Um lençol está puxado, como se estivesse pronto para receber uma pessoa. Na parte superior da obra, onde está o travesseiro, há muitas manchas de tinta, colocadas de forma quase aleatória. Boa parte dessas grossas camadas de tinta escorreu para a parte central da cama. Na metade inferior, há uma colcha de tecido com desenhos de quadrados. TEXTO II No verão de 1954, o artista Robert Rauschenberg (n.1925) criou o termo combine para se referir a suas novas obras que possuíam aspectos tanto da pintura como da escultura. Em 1958, Cama foi selecionada para ser incluída em uma exposição de jovens artistas americanos e italianos no Festival dos Dois Mundos em Spoleto, na Itália. Os responsáveis pelo festival, entretanto, se recusaram a expor a obra e a removeram para um depósito. Embora o mundo da arte debatesse a inovação de se pendurar uma cama numa parede, Rauschenberg considerava sua obra “um dos quadros mais acolhedores que já pintei, mas sempre tive medo de que alguém quisesse se enfiar nela”. A obra de Rauschenberg chocou o público na época em que foi feita, e recebeu forte influência de um movimento artístico que se caracterizava pela",
+      "alternativas": {"A": "dissolução das tonalidades e dos contornos, revelando uma produção rápida.", "B": "exploração insólita de elementos do cotidiano, dialogando com os ready-mades.", "C": "repetição exaustiva de elementos visuais, levando à simplificação máxima da composição.", "D": "incorporação das transformações tecnológicas, valorizando o dinamismo da vida moderna.", "E": "geometrização das formas, diluindo os detalhes sem se preocupar com a fidelidade ao real."}
+    },
+    {
+      "ano": 2017,
+      "aplicacao": "regular",
+      "area": "MT",
+      "numero": 180,
+      "lingua": null,
+      "revisado_por": "lucassantos",
+      "revisado_em": "2026-10-18T15:00:00+00:00",
+      "observacao": "Alternativa E com '2017' vazado (o PDF traz só '5'). A alternativa A (fração por extenso) está correta. Gabarito C.",
+      "alternativas": {"A": "5 menos fração com numerador raiz quadrada de 91 sobre denominador 2", "B": "10 menos raiz quadrada de 91", "C": "1", "D": "4", "E": "5"}
+    },
+    {
       "ano": 2018,
       "aplicacao": "regular",
       "area": "CH",
@@ -30,6 +63,16 @@
       "revisado_por": "lucassantos",
       "revisado_em": "2026-10-13T12:00:00+00:00",
       "observacao": "Confirmada OK — alternativas íntegras; falso positivo de '×'. O '2n' do enunciado é texto normal no PDF (não expoente)."
+    },
+    {
+      "ano": 2018,
+      "aplicacao": "regular",
+      "area": "MT",
+      "numero": 166,
+      "lingua": null,
+      "revisado_por": "lucassantos",
+      "revisado_em": "2026-10-18T15:00:00+00:00",
+      "observacao": "Confirmada OK — alternativas são equações por extenso; falso positivo de alternativa desproporcional."
     },
     {
       "ano": 2019,
@@ -75,6 +118,29 @@
       "observacao": "Confirmada OK — '2 R' é 2R no PDF (sem radical desenhado); falso positivo de fração achatada."
     },
     {
+      "ano": 2020,
+      "aplicacao": "regular",
+      "area": "MT",
+      "numero": 163,
+      "lingua": null,
+      "revisado_por": "lucassantos",
+      "revisado_em": "2026-10-18T15:00:00+00:00",
+      "observacao": "Ligadura 'fi' separada na extração ('fi xadas', 'fi ca', 'fi gura'); unida. Texto conferido.",
+      "enunciado": "Um clube deseja produzir miniaturas em escala do troféu que ganhou no último campeonato. O troféu está representado na Figura 1 e é composto por uma base em formato de um paralelepípedo reto-retângulo de madeira, sobre a qual estão fixadas três hastes verticais que sustentam uma esfera de 30 centímetros de diâmetro, que fica centralizada sobre a base de madeira. O troféu tem 100 centímetros de altura, incluída sua base. Descrição da figura 1: Desenho de um troféu cuja forma é um paralelepípedo reto-retângulo de base quadrada de lados medindo 50 centímetros, no qual estão fixadas três hastes verticais que sustentam uma esfera. Descrição da figura 2: Desenho de uma caixa cuja base retangular tem indicações de 10 centímetros de comprimento, 8 centímetros de largura e altura desconhecida. ? 8 cm 50 cm 10 cm 50 cm Figura 1 Figura 2 A miniatura desse troféu deverá ser instalada no interior de uma caixa de vidro, em formato de paralelepípedo reto-retângulo, cujas dimensões internas de sua base estão indicadas na Figura 2, de modo que a base do troféu seja colada na base da caixa e distante das paredes laterais da caixa de vidro em pelo menos 1 centímetro. Deve ainda haver uma distância de exatos 2 centímetros entre o topo da esfera e a tampa dessa caixa de vidro. Nessas condições deseja-se fazer a maior miniatura possível. A medida da altura, em centímetro, dessa caixa de vidro deverá ser igual a"
+    },
+    {
+      "ano": 2020,
+      "aplicacao": "regular",
+      "area": "MT",
+      "numero": 179,
+      "lingua": null,
+      "revisado_por": "lucassantos",
+      "revisado_em": "2026-10-18T15:00:00+00:00",
+      "observacao": "Rótulos da figura vazados ('Comprimento do quadro externo' no enunciado e 'Largura do quadro externo' na alternativa E); a descrição cobre a figura. Gabarito D.",
+      "enunciado": "A fabricação da Bandeira Nacional deve obedecer ao descrito na Lei nº 5.700, de 1º de setembro de 1971, que trata dos Símbolos Nacionais. No artigo que se refere às dimensões da Bandeira, observa-se: “Para cálculos das dimensões, será tomada por base a largura, dividindo-a em 14 (quatorze) partes iguais, sendo que cada uma das partes será considerada uma medida ou módulo (M). Os demais requisitos dimensionais seguem o critério abaixo: 1. Comprimento será de vinte módulos (20M); 2. A distância dos vértices do losango amarelo ao quadro externo será de um módulo e sete décimos (1,7M); 3. O raio do círculo azul no meio do losango amarelo será de três módulos e meio (3,5M).” A figura indica as cores da bandeira do Brasil e localiza o quadro externo a que se refere a Lei nº 5.700. Descrição da imagem: Bandeira do Brasil em formato de retângulo de cor verde; losango de cor amarela e círculo de cor azul. Sendo que o lado maior do retângulo é o comprimento do quadro externo e o lado menor é a largura do quadro externo. Um torcedor, preparando-se para a Copa do Mundo e dispondo de cortes de tecidos verde (180 centímetros por 150 centímetros) e amarelo (o quanto baste), deseja confeccionar a maior Bandeira Nacional possível a partir das medidas do tecido verde. Qual a medida, em centímetro, do lado do menor quadrado de tecido azul que deverá ser comprado para confecção do círculo da bandeira desejada?",
+      "alternativas": {"A": "27", "B": "32", "C": "53", "D": "63", "E": "90"}
+    },
+    {
       "ano": 2021,
       "aplicacao": "regular",
       "area": "CN",
@@ -95,6 +161,38 @@
       "revisado_em": "2026-10-18T12:00:00+00:00",
       "observacao": "Removida a tabela de correção vazada após a descrição (duplicata achatada). Gabarito C.",
       "enunciado": "O alcoolômetro Gay Lussac é um instrumento destinado a medir o teor de álcool, em porcentagem de volume (v/v), de soluções de água e álcool na faixa de 0 grau GL a 100 graus GL, com divisões de 0,1 grau GL. A concepção do alcoolômetro se baseia no princípio de flutuabilidade de Arquimedes, semelhante ao funcionamento de um densímetro. A escala do instrumento é aferida a 20 graus Celsius, sendo necessária a correção da medida, caso a temperatura da solução não esteja na temperatura de aferição. É apresentada parte da tabela de correção de um alcoolômetro, com a temperatura. Descrição da imagem: Tabela que indica os valores da concentração de álcool em graus GL em função da temperatura para o intervalo de 20 a 25 graus Celsius. Na primeira linha: 35 graus GL a 20 graus Celsius; 34,6 graus GL a 21 graus Celsius; 34,2 graus GL a 22 graus Celsius; 33,8 graus GL a 23 graus Celsius; 33,4 graus GL a 24 graus Celsius; 33,0 graus GL a 25 graus Celsius. Na segunda linha: 36 graus GL a 20 graus Celsius; 35,6 graus GL a 21 graus Celsius; 35,2 graus GL a 22 graus Celsius; 34,8 graus GL a 23 graus Celsius; 34,4 graus GL a 24 graus Celsius; 34,0 graus GL a 25 graus Celsius. É necessária a correção da medida do instrumento, pois um aumento na temperatura promove o(a)"
+    },
+    {
+      "ano": 2021,
+      "aplicacao": "regular",
+      "area": "CN",
+      "numero": 101,
+      "lingua": null,
+      "revisado_por": "lucassantos",
+      "revisado_em": "2026-10-18T15:00:00+00:00",
+      "observacao": "Ligadura 'fi' separada na extração ('fi car', 'fi nal'); unida. Texto conferido.",
+      "enunciado": "A imagem apresenta as etapas do funcionamento de uma estação individual para tratamento do esgoto residencial. Descrição da imagem: Figura intitulada Como funciona a estação individual, com as etapas de 1 a 6. Etapa 1: Caixa de gordura – retém os detritos da pia e cozinha, liberando a água quase isenta de gordura. Etapa 2: Caixa de passagem – recebe o que vem dos banheiros e lavanderia, reunindo todo o esgoto residencial. Etapa 3: Tanque séptico – aqui o esgoto deve ficar em repouso por um período relativamente maior que nas outras etapas. Etapa 4: Caixa de inspeção – facilita a distribuição dos efl uentes. Etapa 5: Filtro biológico – aqui, colônias de bactérias consomem a matéria orgânica. Etapa 6: Cisterna – aqui, como etapa final, o sistema será tratado com cloro. Como funciona a estação individual 6 Cisternas Aqui, como etapa final, o sistema será tratado com cloro. 4 Caixa de inspeção Facilita a distribuição dos efluentes. 1 Caixa de gordura 2 Caixa de 3 Tanque séptico Retém os detritos passagem Aqui o esgoto deve ficar em da pia e cozinha, Recebe o que repouso por um período liberando água vem dos relativamente maior que quase isenta de banheiros e nas outras etapas. gordura. lavanderia, 5 Filtro biológico reunindo todo o esgoto Aqui colônias de residencial. bactérias consomem a matéria orgânica. Em qual etapa decanta-se o lodo a ser separado do esgoto residencial?"
+    },
+    {
+      "ano": 2021,
+      "aplicacao": "regular",
+      "area": "CN",
+      "numero": 106,
+      "lingua": null,
+      "revisado_por": "lucassantos",
+      "revisado_em": "2026-10-18T15:00:00+00:00",
+      "observacao": "Confirmada OK — alternativa E é a fórmula da ureia por extenso; falso positivo de alternativa desproporcional."
+    },
+    {
+      "ano": 2021,
+      "aplicacao": "regular",
+      "area": "CN",
+      "numero": 108,
+      "lingua": null,
+      "revisado_por": "lucassantos",
+      "revisado_em": "2026-10-18T15:00:00+00:00",
+      "observacao": "Texto de quadrinho de outra questão colado na alternativa E; ligadura 'fi' separada em 'fi ltração' na B. Gabarito C.",
+      "alternativas": {"A": "catação.", "B": "filtração.", "C": "vaporização.", "D": "cristalização.", "E": "centrifugação."}
     },
     {
       "ano": 2021,
@@ -144,6 +242,17 @@
     {
       "ano": 2021,
       "aplicacao": "regular",
+      "area": "CN",
+      "numero": 134,
+      "lingua": null,
+      "revisado_por": "lucassantos",
+      "revisado_em": "2026-10-18T15:00:00+00:00",
+      "observacao": "Ligadura 'fi' separada na extração ('fi gura'); unida. Texto conferido.",
+      "enunciado": "O sino dos ventos é composto por várias barras metálicas de mesmo material e espessura, mas de comprimentos diferentes, conforme a figura. Descrição da imagem: Ilustração de um sino dos ventos formado por seis barras metálicas cilíndricas. Essas barras estão penduradas em uma circunferência e igualmente espaçadas. A barra mais curta corresponde ao comprimento 1 e a barra mais longa corresponde ao comprimento 2. Comprimento 1 Comprimento 2 Considere f1 e v1, respectivamente, como a frequência fundamental e a velocidade de propagação do som emitido pela barra de menor comprimento, e f2 e v2 são essas mesmas grandezas para o som emitido pela barra de maior comprimento. As relações entre as frequências fundamentais e entre as velocidades de propagação são, respectivamente,"
+    },
+    {
+      "ano": 2021,
+      "aplicacao": "regular",
       "area": "MT",
       "numero": 137,
       "lingua": null,
@@ -151,6 +260,28 @@
       "revisado_em": "2026-10-18T12:00:00+00:00",
       "observacao": "Removidos os dois quadros vazados após as descrições (símbolo '+' ilegível). Gabarito D (9 + 12 = 21 = 10101).",
       "enunciado": "Uma das bases mais utilizadas para representar um número é a base decimal. Entretanto, os computadores trabalham com números na base binária. Nessa base, qualquer número natural é representado usando apenas os algarismos 0 e 1. Por exemplo, as representações dos números 9 e 12, na base binária, são abre parêntese um zero zero um fecha parêntese e abre parêntese um um zero zero fecha parêntese, respectivamente. A operação de adição, na base binária, segue um algoritmo similar ao utilizado na base decimal, como detalhado no quadro: Descrição da imagem: O quadro apresenta as seguintes informações: “a, b e a mais b”. Quando a é igual a zero e b é igual a zero, a mais b é igual a zero. Quando a é igual a zero e b é igual a um, a mais b é igual a um. Quando a é igual a um e b é igual a zero, a mais b é igual a um. Quando a é igual a um e b é igual a um, a mais b é igual a abre parêntese um zero fecha parêntese. Por exemplo, na base binária, a soma dos números abre parêntese um zero fecha parêntese e abre parêntese um zero fecha parêntese é abre parêntese um zero zero fecha parêntese, como apresentado: Descrição da imagem: Adição: abre parêntese um zero fecha parêntese mais abre parêntese um zero fecha parêntese é igual a abre parêntese um zero zero fecha parêntese. Considerando as informações do texto, o resultado da adição 9 mais 12 será representado, na base binária, por"
+    },
+    {
+      "ano": 2021,
+      "aplicacao": "regular",
+      "area": "MT",
+      "numero": 154,
+      "lingua": null,
+      "revisado_por": "lucassantos",
+      "revisado_em": "2026-10-18T15:00:00+00:00",
+      "observacao": "Rótulos dos eixos colados no fim de cada alternativa (após a descrição do gráfico); removidos. Gabarito A.",
+      "alternativas": {"A": "Descrição da imagem: O gráfico apresenta no eixo horizontal o preço (R) do produto: 0, 5 000, 10 000 e 15 000, e no eixo vertical o imposto devido (I): 0, 500 e 2 000. O segmento do gráfico inicia no ponto (0, 0), segue constante até o ponto (5 000, 0), a partir desse ponto segue crescente linearmente até o ponto (10 000, 500) e continua crescente, linearmente, porém de forma mais acentuada até o ponto (15 000, 2 000).", "B": "Descrição da imagem: O gráfico apresenta no eixo horizontal o preço (R) do produto: 0, 5 000, 10 000 e 15 000, e no eixo vertical o imposto devido (I): 0, 500 e 1 000. O segmento do gráfico inicia no ponto (0, 0), segue constante até o ponto (5 000, 0), a partir desse ponto segue crescente linearmente até o ponto (15 000, 1 000), passando pelo ponto (10 000, 500).", "C": "Descrição da imagem: O gráfico apresenta no eixo horizontal o preço (R) do produto: 0, 5 000, 10 000 e 15 000, e no eixo vertical o imposto devido (I): 0, 500 e 1 000. O segmento do gráfico é crescente linearmente, inicia no ponto (0, 0), passa pelo ponto (10 000, 500) e termina no ponto (15 000, 1 000).", "D": "Descrição da imagem: O gráfico apresenta no eixo horizontal o preço (R) do produto: 0, 5 000, 10 000 e 15 000, e no eixo vertical o imposto devido (I): 0, 500 e 2 000. O gráfico é formado por três segmentos paralelos ao eixo R: O primeiro segmento inicia no ponto (0, 0) e termina fechado no ponto (5 000, 0). O segundo segmento inicia aberto no ponto (5 000, 500) e termina fechado no ponto (10 000, 500). O terceiro segmento inicia aberto no ponto (10 000, 2 000) e termina fechado no ponto (15 000, 2 000).", "E": "Descrição da imagem: O gráfico apresenta no eixo horizontal o preço (R) do produto: 0, 5 000, 10 000 e 15 000, e no eixo vertical o imposto devido (I): 0, 500 e 1 000. O segmento do gráfico é crescente linearmente, inicia no ponto (5 000, 0), passa pelo ponto (10 000, 500) e termina no ponto (15 000, 1 000)."}
+    },
+    {
+      "ano": 2021,
+      "aplicacao": "regular",
+      "area": "MT",
+      "numero": 155,
+      "lingua": null,
+      "revisado_por": "lucassantos",
+      "revisado_em": "2026-10-18T15:00:00+00:00",
+      "observacao": "Rótulos dos eixos colados no fim de cada alternativa (após a descrição do gráfico); removidos. Gabarito E.",
+      "alternativas": {"A": "Descrição da imagem: No gráfico, no eixo horizontal está o desconto numerado de 0 a 23, e no eixo vertical está a arrecadação numerada de 0 a 7 000 com intervalo de 500 entre os números. O gráfico é um segmento crescente que inicia no ponto (0, 4 000) e finaliza no ponto (20, aproximadamente 5 500).", "B": "Descrição da imagem: No gráfico, no eixo horizontal está o desconto numerado de 0 a 23, e no eixo vertical está a arrecadação numerada de 0 a 7 000 com intervalo de 500 entre os números. O gráfico é construído com pontos, o primeiro ponto está em (0, 4 000), segue com intervalo não contínuo de desconto de um em um, crescente linearmente em relação à arrecadação, e finaliza no ponto (20, 5 500).", "C": "Descrição da imagem: No gráfico, no eixo horizontal está o desconto numerado de 0 a 23, e no eixo vertical está a arrecadação numerada de 0 a 7 000 com intervalo de 500 entre os números. O gráfico é um segmento decrescente que inicia no ponto (0, 4 000) e finaliza no ponto (20, aproximadamente 3 500).", "D": "Descrição da imagem: No gráfico, no eixo horizontal está o desconto numerado de 0 a 23, e no eixo vertical está a arrecadação numerada de 0 a 7 000 com intervalo de 500 entre os números. O gráfico é parte de uma parábola com concavidade para baixo que inicia no ponto (0, 4 000), seu ponto mais alto é aproximadamente (8, 6 000) e finaliza no ponto (20, 0).", "E": "Descrição da imagem: No gráfico, no eixo horizontal está o desconto numerado de 0 a 23, e no eixo vertical está a arrecadação numerada de 0 a 7 000 com intervalo de 500 entre os números. O gráfico é construído com pontos, o primeiro ponto está em (0, 4 000), segue em formato de parte de uma parábola, não contínua, com concavidade para baixo com o ponto mais alto em aproximadamente (7, 6 000) e finaliza no ponto (20, 0)."}
     },
     {
       "ano": 2021,
@@ -184,6 +315,18 @@
       "revisado_em": "2026-10-18T12:00:00+00:00",
       "observacao": "Vazamento entre questões: a alternativa E terminava com os rótulos do gráfico da MT 161; cortada após 'denominador 2.'. Gabarito E.",
       "alternativas": {"A": "Raiz quadrada de 5.", "B": "Raiz quadrada de 3.", "C": "Raiz quadrada de 1.", "D": "Fração com numerador menos 1 mais raiz quadrada de 5 e denominador 2.", "E": "Fração com numerador 3 mais raiz quadrada de 5 e denominador 2."}
+    },
+    {
+      "ano": 2021,
+      "aplicacao": "regular",
+      "area": "MT",
+      "numero": 167,
+      "lingua": null,
+      "revisado_por": "lucassantos",
+      "revisado_em": "2026-10-18T15:00:00+00:00",
+      "observacao": "Rótulos do gráfico vazados no enunciado (após a descrição) e na alternativa E; removidos. Gabarito C.",
+      "enunciado": "Um casal está planejando comprar um apartamento de dois quartos num bairro de uma cidade e consultou a página de uma corretora de imóveis, encontrando 105 apartamentos de dois quartos à venda no bairro desejado. Eles usaram um aplicativo da corretora para gerar a distribuição dos preços do conjunto de imóveis selecionados. O gráfico ilustra a distribuição de frequências dos preços de venda dos apartamentos dessa lista (em mil reais), no qual as faixas de preço são dadas por intervalo aberto em 300 e fechado em 400; intervalo aberto em 400 e fechado em 500; intervalo aberto em 500 e fechado em 600; intervalo aberto em 600 e fechado em 700; intervalo aberto em 700 e fechado em 800; intervalo aberto em 800 e fechado em 900; intervalo aberto em 900 e fechado em 1 000; intervalo aberto em 1 000 e fechado em 1 100; intervalo aberto em 1 100 e fechado em 1 200; e intervalo aberto em 1 200 e fechado em 1 300. A mesma corretora anuncia que cerca de 50 por cento dos apartamentos de dois quartos nesse bairro, publicados em sua página, têm preço de venda inferior a 550 mil reais. No entanto, o casal achou que essa última informação não era compatível com o gráfico obtido. Descrição da imagem: O gráfico Distribuição dos preços apresenta o número de imóveis por preço (em mil reais). O eixo horizontal apresenta os preços (em mil reais), e o eixo vertical, o número de imóveis: Cinco imóveis estão com preço entre 300 e 400 mil reais. Dez imóveis estão com preço entre 400 e 500 mil reais. Cinco imóveis estão com preço entre 500 e 600 mil reais. Quinze imóveis estão com preço entre 600 e 700 mil reais. Vinte imóveis estão com preço entre 700 e 800 mil reais. Quinze imóveis estão com preço entre 800 e 900 mil reais. Quinze imóveis estão com preço entre 900 mil e 1 milhão de reais. Dez imóveis estão com preço entre 1 milhão e 1 milhão e 100 mil reais. Cinco imóveis estão com preço entre 1 milhão e 100 mil e 1 milhão e 200 mil reais. Cinco imóveis estão com preço entre 1 milhão e 200 mil e 1 milhão e 300 mil reais. Com base no gráfico obtido, o menor preço, p (em mil reais), para o qual pelo menos 50 por cento dos apartamentos apresenta preço inferior a p é",
+      "alternativas": {"A": "600.", "B": "700.", "C": "800.", "D": "900.", "E": "1 000."}
     },
     {
       "ano": 2021,
@@ -228,6 +371,17 @@
       "revisado_em": "2026-10-12T22:00:00+00:00",
       "observacao": "Falso positivo de figura: o cartaz 'Food for thought' da LC 3 (coluna direita, x0=283 ≈ divisor de colunas) foi atribuído à LC 2 (ADR-009). A LC 2 é só o poema 'Things We Carry on the Sea', sem figura; enunciado e alternativas íntegros na extração. Gabarito D.",
       "incluida_corpus": true
+    },
+    {
+      "ano": 2024,
+      "aplicacao": "regular",
+      "area": "MT",
+      "numero": 147,
+      "lingua": null,
+      "revisado_por": "lucassantos",
+      "revisado_em": "2026-10-18T15:00:00+00:00",
+      "observacao": "Ligadura 'fi' separada na extração ('fi guras'); unida. Texto conferido.",
+      "enunciado": "Uma criança, utilizando um aplicativo, escreveu uma mensagem para enviar a um amigo. Essa mensagem foi escrita seguindo estas etapas: Descrição do quadro: Quadro que descreve as etapas realizadas para escrever uma mensagem e o correspondente visor de escrita, que mostra carinhas sorridentes, apresentando a seguinte configuração: Primeira etapa: “inseriu três figuras do tipo carinha sorridente no visor de escrita da mensagem”; Visor de escrita: três carinhas sorridentes; Segunda etapa: “copiou o que havia inserido anteriormente e colou (inseriu o que havia copiado) ao lado”; Visor de escrita: seis carinhas sorridentes; Terceira etapa: “copiou o que tinha no visor na segunda etapa e colou ao lado”; Visor de escrita: doze carinhas sorridentes. Etapas Visor de escrita 1ª etapa: inseriu três figuras no visor de do tipo escrita da mensagem; 2ª etapa: copiou o que havia inserido anteriormente e colou (inseriu o que havia copiado) ao lado; 3ª etapa: copiou o que tinha no visor na 2ª etapa e colou ao lado. A criança seguiu copiando e colando, em cada etapa, o que tinha no visor na etapa imediatamente anterior, até concluir a vigésima etapa. Em seguida, enviou a mensagem. Qual foi o total de figuras contidas na mensagem enviada?"
     }
   ]
 }
