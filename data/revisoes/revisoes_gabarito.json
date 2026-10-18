@@ -8,6 +8,14 @@
       "sha256": "9043f322d31c30c31637ee946f86f50759311c87405f532f9d34c20cc4163406",
       "url": "https://download.inep.gov.br/microdados/microdados_enem_2016.zip",
       "nota": "Caderno ledor 2016 (D1 CD3 Branco, D2 CD6 Cinza) = provas adaptadas CO_PROVA 307 CN, 308 CH, 310 MT (IN_ITEM_ADAPTADO=1). CO_POSICAO é por área (CH 46–90, CN 91–135, MT 136–180); impresso: CH 1–45, CN 46–90, MT 136–180. Os itens abaixo são os substituídos no ledor (CO_ITEM ≠ caderno regular 293/297/306). O zip não traz caderno nem gabarito em PDF do ledor."
+    },
+    "microdados_2019": {
+      "tipo": "microdados_inep",
+      "descricao": "INEP — Microdados ENEM 2019, DADOS/ITENS_PROVA_2019.csv",
+      "arquivo": "fontes/itens_prova_2019.csv",
+      "sha256": "360fbd34557a4e9889b969c8e80e8fe139f109677bde5e6082e750a4fa227efc",
+      "url": "https://download.inep.gov.br/microdados/microdados_enem_2019.zip",
+      "nota": "MT Laranja (D2 CD11, 1ª aplicação) = CO_PROVA 522; CO_POSICAO 136–180 = numeração impressa. Das 45, só a 151 diverge do PDF de gabarito (PDF E, microdados D)."
     }
   },
   "itens": [
@@ -25,7 +33,9 @@
     {"ano": 2016, "area": "CN", "numero": 86,  "letra": "D", "fonte": "microdados_2016", "ref": {"co_prova": 307, "co_item": 8866}},
     {"ano": 2016, "area": "MT", "numero": 136, "letra": "C", "fonte": "microdados_2016", "ref": {"co_prova": 310, "co_item": 23575}},
     {"ano": 2016, "area": "MT", "numero": 139, "letra": "C", "fonte": "microdados_2016", "ref": {"co_prova": 310, "co_item": 33047}},
-    {"ano": 2016, "area": "MT", "numero": 145, "letra": "E", "fonte": "microdados_2016", "ref": {"co_prova": 310, "co_item": 59545}}
+    {"ano": 2016, "area": "MT", "numero": 145, "letra": "E", "fonte": "microdados_2016", "ref": {"co_prova": 310, "co_item": 59545}},
+    {"ano": 2019, "area": "MT", "numero": 151, "letra": "D", "fonte": "microdados_2019", "ref": {"co_prova": 522, "co_item": 96479},
+     "observacao": "PDF do gabarito Laranja traz E (3,93 × 10^12), inconsistente com '393 trilhões' = 3,93 × 10^14 (D); os microdados dão D."}
   ],
   "sem_gabarito": [
     {"ano": 2016, "area": "CH", "numero": 34, "motivo": "item substituído no caderno ledor sem gabarito oficial (microdados repetem o CO_ITEM do original)"}
