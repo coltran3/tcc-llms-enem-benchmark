@@ -705,6 +705,86 @@
       "revisado_por": "lucassantos",
       "revisado_em": "2026-10-18T22:00:00+00:00",
       "observacao": "Confirmada OK — alternativas são expressões combinatórias por extenso; falso positivo de alternativa desproporcional. Gabarito E."
+    },
+    {
+      "ano": 2025,
+      "aplicacao": "regular",
+      "area": "CN",
+      "numero": 117,
+      "lingua": null,
+      "revisado_por": "lucassantos",
+      "revisado_em": "2026-10-18T23:00:00+00:00",
+      "observacao": "Equação simbólica repetida após a descrição; removida. Gabarito E (100 mol Nb → 166,7 mol Al × 27 g × 1,1 ≈ 4,95 kg).",
+      "enunciado": "O Brasil é o maior produtor mundial de nióbio (massa molar igual a 93 gramas por mol), metal utilizado na fabricação de vários tipos de aço: automotivos, estruturais e inoxidáveis. O processo utilizado na produção do nióbio é a redução aluminotérmica de Nb2O5 com excesso de 10 por cento de Al (massa molar igual a 27 gramas por mol), em relação à quantidade estequiométrica da reação, representada pela equação química: Descrição da equação química: Equação na qual os reagentes 3 Nb2O5 (sólido) e 10 Al (sólido) formam os produtos 6 Nb (sólido) e 5 Al2O3 (sólido). Uma engenheira metalúrgica estimou a massa de alumínio necessária para produzir 9,3 quilogramas de nióbio, nas condições descritas, para a produção de um lote de peças de aço encomendado por uma indústria, considerando um rendimento de 100 por cento. A massa de alumínio, em quilograma, estimada pela engenheira é mais próxima de"
+    },
+    {
+      "ano": 2025,
+      "aplicacao": "regular",
+      "area": "CN",
+      "numero": 119,
+      "lingua": null,
+      "revisado_por": "lucassantos",
+      "revisado_em": "2026-10-18T23:00:00+00:00",
+      "observacao": "Semirreações simbólicas repetidas após a descrição; removidas. Gabarito B (1,23 + 0,69 = 1,92; −0,69 + 1,68 = 0,99).",
+      "enunciado": "Escurecimento e limpeza de objetos de prata: um experimento simples e de fácil execução envolvendo reações de oxidação-redução Objetos de prata escurecem em contato com compostos contendo enxofre por causa da formação de uma fina camada de sulfeto de prata. Um método simples para clarear o objeto consiste em forrar um recipiente com papel alumínio, adicionar ao recipiente uma solução aquosa de cloreto de sódio e, enfim, mergulhar o objeto de prata enegrecido. Em cerca de três minutos, a prata volta à coloração original. As seguintes semirreações e os respectivos potenciais-padrão de redução são úteis para a compreensão dos fenômenos ocorridos. Descrição das semirreações e seus respectivos potenciais-padrão de redução: 1. Os reagentes Ag2S (sólido) e 2 elétrons formam os produtos 2 Ag (sólido) e S de carga dois menos (aquoso). Potencial-padrão menos 0,69 volt. 2. Os reagentes O2 (gasoso), 4 H de carga positiva (aquoso) e 4 elétrons formam o produto 2 H2O (líquido). Potencial-padrão mais 1,23 volt. 3. Os reagentes Al de carga três mais (aquoso) e 3 elétrons formam o produto Al (sólido). Potencial-padrão menos 1,68 volt. Os valores das diferenças de potencial-padrão das reações que representam o escurecimento e o clareamento do objeto de prata são, respectivamente:"
+    },
+    {
+      "ano": 2025,
+      "aplicacao": "regular",
+      "area": "CN",
+      "numero": 120,
+      "lingua": null,
+      "revisado_por": "lucassantos",
+      "revisado_em": "2026-10-18T23:00:00+00:00",
+      "observacao": "Equação simbólica repetida após a descrição; removida. Gabarito B (0,108 mol de gás / 3 / 0,8 × 79 ≈ 3,5 g).",
+      "enunciado": "Apaixonada por culinária e química, uma chefe de cozinha calculou que, para promover o crescimento adequado da massa durante o cozimento de um bolo a 180 graus Celsius (453 Kelvin) e 1,00 atmosfera, ela precisaria utilizar uma quantidade de fermento químico suficiente para produzir um volume de gás igual a 4,00 litros. Com esse objetivo, ela escolheu utilizar o bicarbonato de amônio, um composto que, sob aquecimento, degrada-se em três gases distintos, que são os responsáveis pelo crescimento da massa. A decomposição do bicarbonato de amônio ocorre conforme a equação química apresentada e, nas condições do cozimento, seu rendimento é de 80 por cento. Descrição da equação química: Equação na qual o reagente NH4HCO3 (sólido) forma os produtos NH3 (gasoso), CO2 (gasoso) e H2O (gasoso). Considere que a mistura dos gases se comporta como gás ideal nas condições de cozimento utilizadas pela chefe. Dados: Massa molar do NH4HCO3 igual a 79 gramas por mol e R igual a 0,082 atmosfera vezes litro por mol por Kelvin. A massa, em grama, de bicarbonato de amônio que ela deve utilizar é mais próxima de"
+    },
+    {
+      "ano": 2025,
+      "aplicacao": "regular",
+      "area": "CN",
+      "numero": 123,
+      "lingua": null,
+      "revisado_por": "lucassantos",
+      "revisado_em": "2026-10-18T23:00:00+00:00",
+      "observacao": "Equação simbólica repetida após a descrição (sem a seta de equilíbrio, perdida na extração); removida. Gabarito D.",
+      "enunciado": "Para a produção de titânio metálico ou dióxido de titânio puros, é necessário fazer a cloração do minério que contém dióxido de titânio, com o objetivo de separar esse óxido de outras substâncias presentes no minério. A principal reação química de cloração é representada por: Descrição da reação química: Reação química, em equilíbrio, com os reagentes TiO2 (sólido) e 2 Cl2 (gasoso) e os produtos TiCl4 (gasoso) e O2 (gasoso). Variação de entalpia igual a mais 175 quilojoules por mol. Depois da cloração, o tetracloreto de titânio é condensado e convertido, novamente, a dióxido de titânio. Após o sistema atingir o equilíbrio químico, como a formação do TiCl4 pode ser favorecida?"
+    },
+    {
+      "ano": 2025,
+      "aplicacao": "regular",
+      "area": "CN",
+      "numero": 132,
+      "lingua": null,
+      "revisado_por": "lucassantos",
+      "revisado_em": "2026-10-18T23:00:00+00:00",
+      "observacao": "Quadro vazado após a descrição removido; na alternativa E, o '5' (potência da luminária, do quadro) removido. Gabarito D (1 350 W + 660 W ok; + 900 W = 20,5 A > 20 A).",
+      "enunciado": "Réguas elétricas são dispositivos que permitem a ligação segura e simultânea de dois ou mais aparelhos eletroeletrônicos à rede elétrica. Uma estudante comprou uma régua com seis tomadas, conforme a figura. Essa régua suporta uma intensidade máxima de corrente elétrica igual a 20 ampères. Acima desse valor, o fusível de segurança da régua se rompe, inutilizando-a até que um novo fusível seja instalado. Considere as potências nominais de alguns aparelhos eletroeletrônicos apresentadas no quadro. Descrição da figura: A figura apresenta uma régua elétrica com seis tomadas, dispostas lado a lado. Descrição do quadro: Quadro indicando diferentes aparelhos e suas respectivas potências, em watt. Luminária de LED: 5; Computador: 250; Impressora a laser: 660; Secador de cabelos: 750; Cafeteira: 900; Condicionador de ar portátil: 1 100. Em um dia quente, a estudante mantém o computador e o condicionador de ar portátil ligados à régua permanentemente. Nessa situação, ela tenta realizar algumas atividades, uma de cada vez, utilizando a mesma régua, na seguinte ordem: Primeiro: imprimir um trabalho escolar; Segundo: fazer um café com a cafeteira; Terceiro: ligar a luminária; Quarto: secar os cabelos. Sabe-se que a régua foi ligada à tensão elétrica de 110 volts, adequada para o funcionamento desses aparelhos. Considerando a ordem das tentativas, quantas atividades a estudante conseguiu realizar sem queimar o fusível?",
+      "alternativas": {"A": "4", "B": "3", "C": "2", "D": "1", "E": "0"}
+    },
+    {
+      "ano": 2025,
+      "aplicacao": "regular",
+      "area": "LC",
+      "numero": 40,
+      "lingua": null,
+      "revisado_por": "lucassantos",
+      "revisado_em": "2026-10-18T23:00:00+00:00",
+      "observacao": "O quadro da direita do texto (PEC 269/2013 e sua tradução) estava colado na alternativa E; movido para o enunciado após o primeiro quadro, conforme o PDF. 'TRADUÇãO' (versalete) corrigido para 'TRADUÇÃO'. Gabarito A.",
+      "enunciado": "TRADUZINDO O JURIDIQUÊS “Denego a liminar pleiteada na exordial, inobstante após a oitiva da parte adversa e da dilação probatória possa lograr alcançar um outro epílogo para o deslinde da quaestio sub examine.” TRADUÇÃO Não atendo, por ora, a liminar requerida na petição inicial, ainda que possa chegar a uma outra conclusão após ouvir a outra parte e avaliar as provas produzidas. Proposta de emenda à Constituição 269 de 2013. Aplica-se aos Governadores e Prefeitos o Regime Geral de Previdência Social, vedada a concessão graciosa, após o término do mandato, de vantagem pecuniária, verba de representação, pensão ou subsídio. TRADUÇÃO Torna-se proibido pagar benefícios vitalícios para ex-prefeitos e ex-governadores. Nesse texto, contribui para a construção da ironia a tradução das passagens escritas em “juridiquês” para uma variedade",
+      "alternativas": {"A": "padrão, que alcança o público em geral.", "B": "histórica, que registra a evolução das leis.", "C": "coloquial, que reproduz as relações sociais cotidianas.", "D": "erudita, que resgata a origem latina da língua portuguesa.", "E": "técnica, que facilita a circulação de informações no sistema judiciário."}
+    },
+    {
+      "ano": 2025,
+      "aplicacao": "regular",
+      "area": "MT",
+      "numero": 146,
+      "lingua": null,
+      "revisado_por": "lucassantos",
+      "revisado_em": "2026-10-18T23:00:00+00:00",
+      "observacao": "Quadro vazado após a descrição e valores colados na alternativa E; removidos. Gabarito C (mediana de 10 valores = (380 + 380)/2).",
+      "enunciado": "Uma empresa de tecnologia vai padronizar a velocidade de conexão de internet que oferece a seus clientes em dez cidades. A direção da empresa decide que seu novo padrão de velocidade de referência será a mediana dos valores das velocidades de referência de conexões nessas dez cidades. Esses valores, em megabyte por segundo, são apresentados no quadro. Descrição do quadro: O quadro apresenta a velocidade de referência, em megabyte por segundo, em relação a cada cidade: Cidade C1: 390; Cidade C2: 380; Cidade C3: 320; Cidade C4: 390; Cidade C5: 340; Cidade C6: 380; Cidade C7: 390; Cidade C8: 400; Cidade C9: 350; Cidade C10: 360. A velocidade de referência, em megabyte por segundo, a ser adotada por essa empresa é",
+      "alternativas": {"A": "360.", "B": "370.", "C": "380.", "D": "390.", "E": "400."}
     }
   ]
 }
