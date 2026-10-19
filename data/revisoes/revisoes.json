@@ -644,6 +644,39 @@
     {
       "ano": 2024,
       "aplicacao": "regular",
+      "area": "CN",
+      "numero": 106,
+      "lingua": null,
+      "revisado_por": "lucassantos",
+      "revisado_em": "2026-10-18T22:00:00+00:00",
+      "observacao": "Equações em notação simbólica repetidas após as descrições (no enunciado e em cada alternativa); removidas, mantidas as descrições. Gabarito C (eq. 1 + 2 × eq. 2).",
+      "enunciado": "Biobaterias geram eletricidade a partir de esgoto sanitário e efluentes agroindustriais Células a combustível microbianas (CCM) são capazes de gerar eletricidade a partir de águas residuárias urbanas e agroindustriais. As CCM são compostas de duas câmaras. Numa delas, onde ocorre o tratamento da matéria orgânica, as bactérias eletrogênicas crescem formando um biofilme e se alimentam dos poluentes presentes no efluente. Ao se alimentarem, essas bactérias geram uma corrente elétrica que percorre o material sobre o qual elas formaram o biofilme. Um fio condutor externo possibilita a migração dessa corrente para uma segunda câmara, promovendo uma reação química. A figura esquematiza uma CCM e as reações envolvidas. Descrição da figura: Duas câmaras separadas por uma membrana. A câmara da esquerda tem um ânodo, e a da direita, um cátodo. Um fio ligado ao ânodo sai da câmara da esquerda e entra na câmara da direita, ligando-se ao cátodo. Pelo fio passa uma corrente elétrica do ânodo para o cátodo. Na câmara esquerda, há entrada de matéria orgânica (CH3COO com carga negativa) e saída de CO2. Na câmara direita, há entrada de O2 e saída de H2O. Íons H de carga positiva passam da esquerda para a direita através da membrana. Descrição de duas equações químicas: Primeira equação: CH3COO com carga negativa aquoso reage com 2 H2O líquido resultando em 2 CO2 gasoso, 7 H com carga positiva aquoso e 8 elétrons. Segunda equação: 4 H com carga positiva aquoso reage com O2 gasoso e 4 elétrons resultando em 2 H2O líquido. Qual das equações representa a reação global que ocorre durante o funcionamento dessa CCM?",
+      "alternativas": {"A": "Descrição da equação química: CH3COO com carga negativa aquoso reage com O2 gasoso resultando em 2 CO2 gasoso e 3 H com carga positiva aquoso.", "B": "Descrição da equação química: CO2 gasoso reage com O2 gasoso e H com carga positiva aquoso resultando em H2O líquido e CH3COO com carga negativa aquoso.", "C": "Descrição da equação química: CH3COO com carga negativa aquoso reage com H com carga positiva aquoso e 2 O2 gasoso resultando em 2 CO2 gasoso e 2 H2O líquido.", "D": "Descrição da equação química: CH3COO com carga negativa aquoso reage com 6 H2O líquido resultando em 2 CO2 gasoso, 2 O2 gasoso e 15 H com carga positiva aquoso.", "E": "Descrição da equação química: 2 CO2 gasoso reage com 11 H com carga positiva aquoso e O2 gasoso resultando em CH3COO com carga negativa aquoso e 4 H2O líquido."}
+    },
+    {
+      "ano": 2024,
+      "aplicacao": "regular",
+      "area": "CN",
+      "numero": 133,
+      "lingua": null,
+      "revisado_por": "lucassantos",
+      "revisado_em": "2026-10-18T22:00:00+00:00",
+      "observacao": "Confirmada OK — a equação simbólica legível é a única representação (a descrição só remete ao texto); falso positivo de notação ('→', '2+'). Gabarito A."
+    },
+    {
+      "ano": 2024,
+      "aplicacao": "regular",
+      "area": "LC",
+      "numero": 10,
+      "lingua": null,
+      "revisado_por": "lucassantos",
+      "revisado_em": "2026-10-18T22:00:00+00:00",
+      "observacao": "Caractere de controle (\\x07) antes dos quatro itens numerados; removido. Texto íntegro. Gabarito A.",
+      "enunciado": "O Brasil somou cerca de 60 mil novos casos de câncer de mama até o final de 2019, número que corresponde a 25 por cento de todos os diagnósticos da condição registrados no país, segundo dados do Instituto Nacional do Câncer (Inca). Apesar de o Outubro Rosa ser o mês de conscientização sobre a questão voltada para as mulheres, é muito importante lembrar que um dos grandes mitos da medicina é o de que o câncer de mama não afeta o sexo masculino. Fatores importantes para detectar o câncer de mama masculino: 1. Genética: se houver casos na família, as chances são um pouco mais elevadas. 2. Hormônios: homens podem desenvolver tecido real das glândulas mamárias por tomarem certos medicamentos ou apresentarem níveis hormonais anormais. 3. Caroços: é necessário que os médicos se atentem a alguns sintomas suspeitos, como um caroço na área do tórax. 4. Retração na pele: em situações mais graves do câncer de mama masculino, é possível também ocorrer uma retração do mamilo. As informações dessa reportagem auxiliam no combate ao câncer de mama masculino por apresentarem um alerta sobre o(s)"
+    },
+    {
+      "ano": 2024,
+      "aplicacao": "regular",
       "area": "MT",
       "numero": 147,
       "lingua": null,
@@ -651,6 +684,27 @@
       "revisado_em": "2026-10-18T15:00:00+00:00",
       "observacao": "Ligadura 'fi' separada na extração ('fi guras'); unida. Texto conferido.",
       "enunciado": "Uma criança, utilizando um aplicativo, escreveu uma mensagem para enviar a um amigo. Essa mensagem foi escrita seguindo estas etapas: Descrição do quadro: Quadro que descreve as etapas realizadas para escrever uma mensagem e o correspondente visor de escrita, que mostra carinhas sorridentes, apresentando a seguinte configuração: Primeira etapa: “inseriu três figuras do tipo carinha sorridente no visor de escrita da mensagem”; Visor de escrita: três carinhas sorridentes; Segunda etapa: “copiou o que havia inserido anteriormente e colou (inseriu o que havia copiado) ao lado”; Visor de escrita: seis carinhas sorridentes; Terceira etapa: “copiou o que tinha no visor na segunda etapa e colou ao lado”; Visor de escrita: doze carinhas sorridentes. Etapas Visor de escrita 1ª etapa: inseriu três figuras no visor de do tipo escrita da mensagem; 2ª etapa: copiou o que havia inserido anteriormente e colou (inseriu o que havia copiado) ao lado; 3ª etapa: copiou o que tinha no visor na 2ª etapa e colou ao lado. A criança seguiu copiando e colando, em cada etapa, o que tinha no visor na etapa imediatamente anterior, até concluir a vigésima etapa. Em seguida, enviou a mensagem. Qual foi o total de figuras contidas na mensagem enviada?"
+    },
+    {
+      "ano": 2024,
+      "aplicacao": "regular",
+      "area": "MT",
+      "numero": 163,
+      "lingua": null,
+      "revisado_por": "lucassantos",
+      "revisado_em": "2026-10-18T22:00:00+00:00",
+      "observacao": "Rótulos de gráfico de outra questão colados na alternativa E; removidos. Os dados dos engenheiros (lista com '•') voltaram pelo parser (filtro de rodapé corrigido). Gabarito C (R$ 500/h: 11 000 − 7 500 = 3 500).",
+      "alternativas": {"A": "1 000", "B": "1 500", "C": "3 500", "D": "3 800", "E": "5 250"}
+    },
+    {
+      "ano": 2024,
+      "aplicacao": "regular",
+      "area": "MT",
+      "numero": 164,
+      "lingua": null,
+      "revisado_por": "lucassantos",
+      "revisado_em": "2026-10-18T22:00:00+00:00",
+      "observacao": "Confirmada OK — alternativas são expressões combinatórias por extenso; falso positivo de alternativa desproporcional. Gabarito E."
     }
   ]
 }
