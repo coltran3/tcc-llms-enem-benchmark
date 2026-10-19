@@ -511,6 +511,61 @@
     {
       "ano": 2023,
       "aplicacao": "regular",
+      "area": "CH",
+      "numero": 67,
+      "lingua": null,
+      "revisado_por": "lucassantos",
+      "revisado_em": "2026-10-18T21:00:00+00:00",
+      "observacao": "Rótulos de gráfico de outra questão (IPCC, aquecimento global) colados na alternativa E; removidos. Gabarito B.",
+      "alternativas": {"A": "elaboração conceitual de entendimentos.", "B": "utilização persuasiva do discurso.", "C": "narração alegórica dos rapsodos.", "D": "investigação empírica da physis.", "E": "expressão pictográfica da pólis."}
+    },
+    {
+      "ano": 2023,
+      "aplicacao": "regular",
+      "area": "CN",
+      "numero": 102,
+      "lingua": null,
+      "revisado_por": "lucassantos",
+      "revisado_em": "2026-10-18T21:00:00+00:00",
+      "observacao": "Rótulos de esquema de outra questão (citocromo c oxidase) colados na alternativa E; removidos. Gabarito D.",
+      "alternativas": {"A": "a meia-vida do carbono-14.", "B": "se o fóssil é animal ou vegetal.", "C": "se o fóssil tem mais de 5 730 anos.", "D": "a quantidade de carbono-14 presente no fóssil.", "E": "a relação entre as quantidades de carbono-14 em uma parte do fóssil e no fóssil todo."}
+    },
+    {
+      "ano": 2023,
+      "aplicacao": "regular",
+      "area": "CN",
+      "numero": 108,
+      "lingua": null,
+      "revisado_por": "lucassantos",
+      "revisado_em": "2026-10-18T21:00:00+00:00",
+      "observacao": "Rótulos da figura vazados após a descrição; a descrição cobre o conteúdo. Alternativa E longa por natureza. Gabarito C.",
+      "enunciado": "O circuito com três lâmpadas incandescentes idênticas, representado na figura, consiste em uma associação mista de resistores. Cada lâmpada (L1, L2 e L3) é associada, em paralelo, a um resistor de resistência R, formando um conjunto. Esses conjuntos são associados em série, tendo todas as lâmpadas o mesmo brilho quando ligadas à fonte de energia. Após vários dias em uso, apenas a lâmpada L2 queima, enquanto as demais permanecem acesas. Descrição da figura: Uma fonte de energia ligada a três conjuntos, dispostos em série no sentido horário, na seguinte sequência: o conjunto em paralelo de L1 e R, o conjunto em paralelo de L2 e R, e o conjunto em paralelo de L3 e R. Em relação à situação em que todas as lâmpadas funcionam, após a queima de L2, os brilhos das lâmpadas serão"
+    },
+    {
+      "ano": 2023,
+      "aplicacao": "regular",
+      "area": "CN",
+      "numero": 114,
+      "lingua": null,
+      "revisado_por": "lucassantos",
+      "revisado_em": "2026-10-18T21:00:00+00:00",
+      "observacao": "Fragmento de equação de outra questão colado na alternativa E; removido. Gabarito C.",
+      "alternativas": {"A": "Altura.", "B": "Período.", "C": "Amplitude.", "D": "Velocidade.", "E": "Comprimento de onda."}
+    },
+    {
+      "ano": 2023,
+      "aplicacao": "regular",
+      "area": "CN",
+      "numero": 129,
+      "lingua": null,
+      "revisado_por": "lucassantos",
+      "revisado_em": "2026-10-18T21:00:00+00:00",
+      "observacao": "Removido o quadro vazado após a descrição (inclui a nota '*Grandezas com módulo nulo…' e 'Indefi nido'); a descrição cobre o conteúdo. Gabarito C.",
+      "enunciado": "Um professor lança uma esfera verticalmente para cima, a qual retorna, depois de alguns segundos, ao ponto de lançamento. Em seguida, lista em um quadro todas as possibilidades para as grandezas cinemáticas. Descrição do quadro: O quadro apresenta as grandezas cinemáticas da esfera: velocidade v e aceleração a. Quando o módulo de v é diferente de zero, o sentido é para cima ou para baixo. Quando o módulo de v é igual a zero, o sentido é indefinido. Quando o módulo de a é diferente de zero, o sentido é para cima ou para baixo. Quando o módulo de a é igual a zero, o sentido é indefinido. Ele solicita aos alunos que analisem as grandezas cinemáticas no instante em que a esfera atinge a altura máxima, escolhendo uma combinação para os módulos e sentidos da velocidade e da aceleração. A escolha que corresponde à combinação correta é"
+    },
+    {
+      "ano": 2023,
+      "aplicacao": "regular",
       "area": "LC",
       "numero": 2,
       "lingua": "ingles",
@@ -518,6 +573,73 @@
       "revisado_em": "2026-10-12T22:00:00+00:00",
       "observacao": "Falso positivo de figura: o cartaz 'Food for thought' da LC 3 (coluna direita, x0=283 ≈ divisor de colunas) foi atribuído à LC 2 (ADR-009). A LC 2 é só o poema 'Things We Carry on the Sea', sem figura; enunciado e alternativas íntegros na extração. Gabarito D.",
       "incluida_corpus": true
+    },
+    {
+      "ano": 2023,
+      "aplicacao": "regular",
+      "area": "MT",
+      "numero": 137,
+      "lingua": null,
+      "revisado_por": "lucassantos",
+      "revisado_em": "2026-10-18T21:00:00+00:00",
+      "observacao": "Rótulos de figura de outra questão colados na alternativa E; removidos. Gabarito B (cartela vermelha = 9 × 0,70 = 6,30).",
+      "alternativas": {"A": "4,68", "B": "6,30", "C": "9,30", "D": "10,50", "E": "10,65"}
+    },
+    {
+      "ano": 2023,
+      "aplicacao": "regular",
+      "area": "MT",
+      "numero": 147,
+      "lingua": null,
+      "revisado_por": "lucassantos",
+      "revisado_em": "2026-10-18T21:00:00+00:00",
+      "observacao": "Rótulos dos eixos colados no fim de cada alternativa (após a descrição do gráfico); removidos. Gabarito B.",
+      "alternativas": {"A": "O gráfico é formado por três segmentos de reta: o primeiro liga os pontos (0 ; 0) e (3 ; 2); o segundo liga os pontos (3 ; 0) e (8 ; 0) e o terceiro liga os pontos (8 ; 2) e (11 ; 4).", "B": "O gráfico é formado por três segmentos de reta: o primeiro liga os pontos (0 ; 0) e (3 ; 2); o segundo liga os pontos (3 ; 2) e (8 ; 2) e o terceiro liga os pontos (8 ; 2) e (11 ; 4).", "C": "O gráfico é formado por três segmentos de reta: o primeiro liga os pontos (0 ; 2) e (3 ; 2); o segundo liga os pontos (3 ; 0) e (8 ; 0) e o terceiro liga os pontos (8 ; 2) e (11 ; 2).", "D": "O gráfico é formado por um segmento de reta que liga os pontos (0 ; 0) e (11 ; 4).", "E": "O gráfico é formado por três segmentos de reta: o primeiro liga os pontos (0 ; 0) e (3 ; 2); o segundo liga os pontos (3 ; 0) e (8 ; 0) e o terceiro liga os pontos (8 ; 0) e (11 ; 4)."}
+    },
+    {
+      "ano": 2023,
+      "aplicacao": "regular",
+      "area": "MT",
+      "numero": 164,
+      "lingua": null,
+      "revisado_por": "lucassantos",
+      "revisado_em": "2026-10-18T21:00:00+00:00",
+      "observacao": "Rótulos da figura ('P Solo') vazados após a descrição e rótulos dos eixos colados no fim de cada alternativa; removidos. Gabarito A.",
+      "enunciado": "A figura ilustra uma roda-gigante no exato instante em que a cadeira onde se encontra a pessoa P está no ponto mais alto dessa roda-gigante. Descrição da figura: A figura representa uma roda- gigante, cujos suportes estão apoiados ao solo, no instante em que a cadeira onde se encontra uma pessoa P está no ponto mais alto dessa roda. Uma seta indica que a roda-gigante gira no sentido horário. Com o passar do tempo, à medida que a roda-gigante gira, com velocidade angular constante e no sentido horário, a altura da cadeira onde se encontra a pessoa P, em relação ao solo, vai se alterando. O gráfico que melhor representa a variação dessa altura, em função do tempo, contado a partir do instante em que a cadeira da pessoa P se encontra na posição mais alta da roda-gigante, é Descrição das alternativas: Em cada alternativa há a representação de um gráfico cartesiano, em que o eixo horizontal representa o tempo; e o eixo vertical representa a altura da cadeira onde está a pessoa P em relação ao solo. Todos os gráficos são curvas contínuas que oscilam de um valor máximo a um valor mínimo, sendo o valor mínimo positivo, e iniciam no ponto de abscissa 0 e ordenada igual ao valor máximo.",
+      "alternativas": {"A": "O gráfico é representado por uma cossenoide.", "B": "O gráfico é representado por uma linha poligonal formada por 4 segmentos de reta de mesmo comprimento, decrescentes e crescentes alternadamente.", "C": "O gráfico é representado por uma linha poligonal formada por 7 segmentos de reta, 4 deles decrescentes e crescentes alternadamente e de mesmo comprimento, interligados por 3 segmentos de reta horizontais de mesmo comprimento.", "D": "O gráfico é representado por 3 arcos de parábolas com concavidades para baixo, formando uma única curva contínua.", "E": "O gráfico é representado por 2 arcos de parábolas com concavidades para cima, formando uma única curva contínua."}
+    },
+    {
+      "ano": 2023,
+      "aplicacao": "regular",
+      "area": "MT",
+      "numero": 169,
+      "lingua": null,
+      "revisado_por": "lucassantos",
+      "revisado_em": "2026-10-18T21:00:00+00:00",
+      "observacao": "Rótulos da figura vazados após a descrição; a descrição cobre o conteúdo. Gabarito B.",
+      "enunciado": "Num certo momento de um jogo digital, a tela apresenta a imagem representada na figura. O ponto Q índice 1 representa a posição de um jogador que está com a bola, os pontos Q índice 2, Q índice 3, Q índice 4, Q índice 5 e Q índice 6 também indicam posições de jogadores da mesma equipe, e os pontos A e B indicam os dois pés da trave mais próxima deles. No momento da partida retratado, o jogador Q índice 1 tem a posse da bola, que será passada para um dos outros jogadores das posições Q índice n, tal que n pertence ao conjunto formado pelos elementos 2, 3, 4, 5, 6, cujo ângulo A, Q índice n, B tenha a mesma medida do ângulo alfa que é igual ao ângulo A, Q índice 1, B. Descrição da figura: A figura apresenta um campo de futebol, no qual os pontos A e B marcam as extremidades de uma das traves; o ponto Q índice 1 é vértice do triângulo A, Q índice 1, B, e o ângulo A, Q índice 1, B mede alfa graus. A figura apresenta, também, cinco circunferências: circunferência 1 passa pelos pontos A, Q índice 4 e B; circunferência 2 passa pelos pontos A, Q índice 2 e B; circunferência 3 passa pelos pontos A, Q índice 3, Q índice 1 e B; circunferência 4 passa pelos pontos A, Q índice 5 e B; circunferência 5 passa pelos pontos A, Q índice 6 e B. O raio da circunferência 1 é menor que o raio da circunferência 2, que é menor que o raio da circunferência 3, que é menor que o raio da circunferência 4, que é menor que o raio da circunferência 5. Qual é o jogador que receberá a bola?"
+    },
+    {
+      "ano": 2023,
+      "aplicacao": "regular",
+      "area": "MT",
+      "numero": 176,
+      "lingua": null,
+      "revisado_por": "lucassantos",
+      "revisado_em": "2026-10-18T21:00:00+00:00",
+      "observacao": "Rótulos da figura vazados após a descrição; a descrição cobre o conteúdo. Gabarito C (12/sen 45° = 12√2 é o menor).",
+      "enunciado": "O mastro de uma bandeira foi instalado perpendicularmente ao solo em uma região plana. Devido aos fortes ventos, três cabos de aço, de mesmo comprimento, serão instalados para dar sustentação ao mastro. Cada cabo de aço ficará perfeitamente esticado, com uma extremidade num ponto P do mastro, a uma altura h do solo, e a outra extremidade, num ponto no chão, como mostra a figura. Descrição da figura: A figura representa o mastro de uma bandeira instalado perpendicularmente ao solo de uma região plana. No mastro há um ponto P, a uma altura h do solo, que é vértice comum a três triângulos; os outros dois vértices de cada triângulo são: o ponto de fixação do mastro no chão e o ponto de fixação de um cabo no chão. Em cada triângulo, o ângulo oposto ao lado que contém parte do mastro mede alfa. Os cabos de aço formam um ângulo alfa com o plano do chão. Por medida de segurança, há apenas três opções de instalação: • opção 1: h é igual a 11 metros e alfa é igual a 30 graus • opção 2: h é igual a 12 metros e alfa é igual a 45 graus • opção 3: h é igual a 18 metros e alfa é igual a 60 graus A opção a ser escolhida é aquela em que a medida dos cabos seja a menor possível. Qual será a medida, em metro, de cada um dos cabos a serem instalados?"
+    },
+    {
+      "ano": 2023,
+      "aplicacao": "regular",
+      "area": "MT",
+      "numero": 179,
+      "lingua": null,
+      "revisado_por": "lucassantos",
+      "revisado_em": "2026-10-18T21:00:00+00:00",
+      "observacao": "Rótulos das duas figuras vazados após as descrições; a descrição cobre o conteúdo. Gabarito C.",
+      "enunciado": "Sejam a, b e c as medidas dos lados de um triângulo retângulo, tendo a como medida da hipotenusa. Esses valores a, b e c são, respectivamente, os diâmetros dos círculos C índice 1, C índice 2 e C índice 3, como apresentados na figura. Descrição da figura: A figura apresenta um triângulo retângulo de lados a, b e c; o círculo C índice 1, que tem o lado a do triângulo como diâmetro; o círculo C índice 2, que tem o lado b do triângulo como diâmetro, e o círculo C índice 3, que tem o lado c do triângulo como diâmetro. Essa construção assegura, pelo teorema de Pitágoras, que área de C índice 1 é igual a área de C índice 2 mais área de C índice 3. Um professor de matemática era conhecedor dessa construção e, confraternizando com dois amigos em uma pizzaria onde são vendidas pizzas somente em formato de círculo, lançou um desafio: mesmo sem usar um instrumento de medição, poderia afirmar com certeza se a área do círculo correspondente à pizza que ele pedisse era maior, igual ou menor do que a soma das áreas das pizzas dos dois amigos. Assim, foram pedidas três pizzas. O professor as dividiu ao meio e formou um triângulo com os diâmetros das pizzas, conforme indicado na figura. Descrição da figura: Figura de um triângulo, em que um dos ângulos tem medida igual a alfa e cada um de seus lados é diâmetro de um semicírculo. O semicírculo, cujo diâmetro é o lado oposto ao ângulo alfa, representa a meia pizza do professor de matemática; os outros dois semicírculos representam a meia pizza do amigo 1 e a meia pizza do amigo 2. A partir da medida do ângulo alfa, o professor afirmou que a área de sua pizza é maior do que a soma das áreas das outras duas pizzas. A área da pizza do professor de matemática é maior do que a soma das áreas das outras duas pizzas, pois"
     },
     {
       "ano": 2024,
