@@ -217,8 +217,10 @@ def _eh_ruido(texto: str, y0: float, pagina: Optional[int] = None) -> bool:
         return True
     if BARCODE_RE.match(t) or WATERMARK_RE.match(t):
         return True
-    # rodapé institucional: "ÁREA ... | Nº DIA | CADERNO N | COR" ("|" ou "•")
-    if ("|" in t or "•" in t) and re.search(r"(?i)\bdia\b|caderno", t):
+    # rodapé institucional: "ÁREA ... | Nº DIA | CADERNO N | COR" ("|" ou "•");
+    # exige o formato completo: lista com "•" e "por dia" é conteúdo de questão
+    if (("|" in t or "•" in t) and re.search(r"(?i)\d\s*[ºo°]\s*dia\b", t)
+            and re.search(r"(?i)caderno\s*\d", t)):
         return True
     if AREA_TITULO_RE.match(t):
         return True

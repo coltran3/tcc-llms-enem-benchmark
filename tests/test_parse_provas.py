@@ -118,6 +118,12 @@ class TestRuido(unittest.TestCase):
     def test_rodape_com_bullet(self):
         self.assertTrue(pp._eh_ruido("–LC • 1º DIA • CADERNO 9 • LARANJA–", 741.0))
 
+    def test_rodape_com_barra(self):
+        self.assertTrue(pp._eh_ruido("MT - 2° dia | Caderno 11 - LARANJA - Página 19", 757.0))
+
+    def test_lista_com_marcador_nao_e_rodape(self):
+        self.assertFalse(pp._eh_ruido("•\t engenheiro 1: 4 dias, numa jornada de 5 horas e meia por dia;", 614.0))
+
     def test_titulo_de_area_inteiro_e_quebrado(self):
         for t in ("LINGUAGENS, CÓDIGOS E SUAS TECNOLOGIAS E REDAÇÃO",
                   "CIÊNCIAS HUMANAS E SUAS TECNOLOGIAS", "E SUAS TECNOLOGIAS"):
