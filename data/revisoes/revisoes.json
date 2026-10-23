@@ -332,6 +332,17 @@
       "ano": 2021,
       "aplicacao": "regular",
       "area": "MT",
+      "numero": 170,
+      "lingua": null,
+      "revisado_por": "lucassantos",
+      "revisado_em": "2026-10-23T12:00:00+00:00",
+      "observacao": "Rótulos do gráfico vazados após a descrição; a descrição cobre o conteúdo. Gabarito D (volumes 21, 30, 10, 32 e 24 bilhões de litros).",
+      "enunciado": "O gráfico apresenta o nível de ocupação dos cinco reservatórios de água que abasteciam uma cidade em 2 de fevereiro de 2015. Descrição da imagem: O gráfico de barras Nível dos reservatórios em 2 de fevereiro de 2015 apresenta a capacidade, em bilhão de litros, dos reservatórios 1, 2, 3, 4 e 5 e seus respectivos níveis de ocupação, em porcentagem: O reservatório 1 tem capacidade de 105 bilhões de litros e estava com nível igual a 20 por cento da ocupação. O reservatório 2 tem capacidade de 100 bilhões de litros e estava com nível igual a 30 por cento da ocupação. O reservatório 3 tem capacidade de 20 bilhões de litros e estava com nível igual a 50 por cento da ocupação. O reservatório 4 tem capacidade de 80 bilhões de litros e estava com nível igual a 40 por cento da ocupação. O reservatório 5 tem capacidade de 40 bilhões de litros e estava com nível igual a 60 por cento da ocupação. Nessa data, o reservatório com o maior volume de água era o"
+    },
+    {
+      "ano": 2021,
+      "aplicacao": "regular",
+      "area": "MT",
       "numero": 175,
       "lingua": null,
       "revisado_por": "lucassantos",
