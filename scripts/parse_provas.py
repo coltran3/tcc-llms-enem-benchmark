@@ -39,7 +39,7 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Iterable, Optional
+from typing import Callable, Iterable, Optional
 
 import fitz  # PyMuPDF
 
@@ -211,27 +211,36 @@ def _coluna(x0: float, largura: float) -> int:
     return 0 if x0 < largura * COLUNA_DIVISOR_FRAC else 1
 
 
-def _eh_ruido(texto: str, y0: float, pagina: Optional[int] = None) -> bool:
-    """Linhas de cabeçalho/rodapé que não fazem parte de nenhuma questão."""
+def _motivo_ruido(texto: str, y0: float, pagina: Optional[int] = None) -> Optional[str]:
+    """Regra que classifica a linha como cabeçalho/rodapé, ou None se for conteúdo.
+
+    O nome da regra alimenta a auditoria de descartes (scripts/auditar_ruido.py)."""
     t = texto.strip()
     if not t:
-        return True
-    if BARCODE_RE.match(t) or WATERMARK_RE.match(t):
-        return True
+        return "vazia"
+    if BARCODE_RE.match(t):
+        return "barcode"
+    if WATERMARK_RE.match(t):
+        return "watermark"
     # rodapé institucional: "ÁREA ... | Nº DIA | CADERNO N | COR" ("|" ou "•");
     # exige o formato completo: lista com "•" e "por dia" é conteúdo de questão
     if (("|" in t or "•" in t) and re.search(r"(?i)\d\s*[ºo°]\s*dia\b", t)
             and re.search(r"(?i)caderno\s*\d", t)):
-        return True
+        return "rodape_institucional"
     if AREA_TITULO_RE.match(t):
-        return True
+        return "titulo_area"
     # número isolado (página, ano, código da contracapa) nas bandas
     if re.fullmatch(r"\d{1,4}", t) and (y0 < BANDA_TOPO_NUMERO or y0 > BANDA_RODAPE):
-        return True
+        return "numero_banda"
     # nº da página logo acima da banda de rodapé (2023)
     if pagina is not None and t == str(pagina) and y0 > BANDA_RODAPE - 10:
-        return True
-    return False
+        return "num_pagina_pre_rodape"
+    return None
+
+
+def _eh_ruido(texto: str, y0: float, pagina: Optional[int] = None) -> bool:
+    """Linhas de cabeçalho/rodapé que não fazem parte de nenhuma questão."""
+    return _motivo_ruido(texto, y0, pagina) is not None
 
 
 def _ler_tounicode(cmap: str) -> dict:
@@ -383,12 +392,17 @@ def _area_do_numero(numero: int, faixas: list) -> Optional[str]:
 # --- Segmentação em questões -------------------------------------------------
 
 
-def segmentar(linhas: list, faixas: list, le_faixa: Optional[tuple]) -> list:
+def segmentar(linhas: list, faixas: list, le_faixa: Optional[tuple],
+              ao_descartar: Optional[Callable] = None) -> list:
     """Quebra o fluxo de linhas em questões pelos marcadores "Questão NN".
 
     Aplica o contexto de língua ("(opção …)") só aos itens da faixa de LE; blocos
     de texto-base são capturados à parte e repetidos no enunciado de cada questão
     do intervalo (senão as que só trazem o comando ficariam incompletas).
+
+    ``ao_descartar(ln, motivo, questao, texto_base)``, se dado, é chamado para cada
+    linha descartada por conteúdo dentro de uma questão (``questao``) ou de um
+    texto-base (``texto_base`` = intervalo (lo, hi)); só observa, não altera o parse.
     """
     questoes: list = []
     atual: Optional[Questao] = None
@@ -440,8 +454,13 @@ def segmentar(linhas: list, faixas: list, le_faixa: Optional[tuple]) -> list:
             continue
         if cap_base is not None:     # acumulando o corpo do texto-base
             t = ln.texto.strip()
-            if _eh_ruido(t, ln.y0, ln.pagina) or re.fullmatch(r"\d{1,3}", t):
-                continue             # ruído ou número de linha na margem do texto
+            # ruído ou número de linha na margem do texto
+            motivo = _motivo_ruido(t, ln.y0, ln.pagina) or (
+                "numero_texto_base" if re.fullmatch(r"\d{1,3}", t) else None)
+            if motivo:
+                if ao_descartar:
+                    ao_descartar(ln, motivo, None, cap_base)
+                continue
             base_buf.append(t)
             continue
         if atual is None:
@@ -450,7 +469,11 @@ def segmentar(linhas: list, faixas: list, le_faixa: Optional[tuple]) -> list:
             atual._ordem_fim = ln.ordem  # figuras da redação não são da questão
             fechar()
             continue
-        if _eh_ruido(ln.texto, ln.y0, ln.pagina) or HEADER_RANGE_RE.match(ln.texto.strip()):
+        motivo = _motivo_ruido(ln.texto, ln.y0, ln.pagina) or (
+            "header_range" if HEADER_RANGE_RE.match(ln.texto.strip()) else None)
+        if motivo:
+            if ao_descartar:
+                ao_descartar(ln, motivo, atual, None)
             continue
         corpo.append(ln)
     fechar()
@@ -869,8 +892,11 @@ def aplicar_revisoes_gabarito(ano: int, questoes: list, rev_gab: dict) -> None:
 
 
 def processar_grupo(g: Grupo, raw: Path, lingua_corpus: str,
-                    rev_gab: Optional[dict] = None) -> list:
-    """Processa um dia (prova + gabarito) e devolve uma saída por área."""
+                    rev_gab: Optional[dict] = None,
+                    ao_descartar: Optional[Callable] = None) -> list:
+    """Processa um dia (prova + gabarito) e devolve uma saída por área.
+
+    ``ao_descartar`` é repassado a ``segmentar`` (auditoria de descartes)."""
     if not g.prova:
         LOG.warning("%s/d%s: sem prova no manifesto — pulando", g.ano, g.dia)
         return []
@@ -889,7 +915,7 @@ def processar_grupo(g: Grupo, raw: Path, lingua_corpus: str,
             LOG.warning("%s/d%s: áreas do PDF %s ≠ manifesto %s (usando o PDF)",
                         g.ano, g.dia, areas_detectadas, areas_manifesto)
 
-        questoes = segmentar(linhas, faixas, le_faixa)
+        questoes = segmentar(linhas, faixas, le_faixa, ao_descartar)
         marcar_figuras(doc, questoes)
         marcar_descricoes(questoes)
         cor =_cor_caderno(linhas, g.prova.get("caderno_cor"))

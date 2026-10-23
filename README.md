@@ -120,6 +120,14 @@ estrangeira não selecionada, anuladas e extração incompleta — todas com
 `motivo_exclusao` registrado. Questões com bloco "Descrição d…:" do caderno
 adaptado entram com a descrição no enunciado e `depende_descricao = true`.
 
+Para auditar o que o parser descarta como ruído (cabeçalho, rodapé, marca
+d'água, número de linha do texto-base), `auditar_ruido.py` grava um CSV com cada
+linha descartada, a regra que a descartou e a proveniência da prova:
+
+```bash
+python scripts/auditar_ruido.py descartes.csv            # mesmas opções --only/--lingua
+```
+
 ### 3. Carga — `carregar_bd.py`
 
 Persiste tudo no Postgres de forma **idempotente** (rodar N vezes converge no
@@ -266,6 +274,7 @@ Atributos derivados (ex.: `acerto`) ficam em **views**, não nas tabelas:
 ├── scripts/
 │   ├── download_provas.py    # etapa 1: baixa PDFs + manifest
 │   ├── parse_provas.py       # etapa 2: PDF → questões (biblioteca)
+│   ├── auditar_ruido.py      # auditoria das linhas descartadas como ruído (CSV)
 │   ├── carregar_bd.py        # etapa 3: carga idempotente no Postgres
 │   ├── executar_llms.py      # etapa 4: submete o corpus às LLMs → execucao/resposta
 │   ├── estatisticas.py       # etapa 5: acurácia (geral/área) + ASR (lê o BD, pandas)

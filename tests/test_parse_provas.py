@@ -140,6 +140,58 @@ class TestRuido(unittest.TestCase):
         self.assertTrue(pp._eh_ruido("11", 42.2))
         self.assertFalse(pp._eh_ruido("105", 102.0))
 
+    def test_motivo_nomeia_a_regra(self):
+        casos = [
+            ("  ", 400.0, None, "vazia"),
+            ("*0123ABC*", 30.0, None, "barcode"),
+            ("ENEM2025ENEM2025", 400.0, None, "watermark"),
+            ("MT - 2° dia | Caderno 11 - LARANJA - Página 19", 757.0, None, "rodape_institucional"),
+            ("CIÊNCIAS HUMANAS E SUAS TECNOLOGIAS", 400.0, None, "titulo_area"),
+            ("11", 42.2, None, "numero_banda"),
+            ("6", 740.4, 6, "num_pagina_pre_rodape"),
+            ("Matemática", 400.0, None, None),
+        ]
+        for texto, y0, pagina, esperado in casos:
+            self.assertEqual(pp._motivo_ruido(texto, y0, pagina), esperado, texto)
+            self.assertEqual(pp._eh_ruido(texto, y0, pagina), esperado is not None, texto)
+
+
+class TestDescartes(unittest.TestCase):
+    """O callback ao_descartar só observa: o parse sai igual com ou sem ele."""
+    FAIXAS = [("MT", 136, 180)]
+
+    def _linhas(self):
+        return [
+            _ln("Texto para as questões de 136 a 137", y0=200.0),
+            _ln("O texto-base.", y0=212.0),
+            _ln("5", y0=224.0),                      # nº de linha na margem do texto-base
+            _ln("Questão 136", y0=300.0),
+            _ln("Enunciado.", y0=312.0),
+            _ln("Questões de 136 a 180", y0=324.0),  # cabeçalho de faixa no corpo
+            _ln("ENEM2025ENEM2025", y0=336.0),
+            _ln("Fim do enunciado.", y0=348.0),
+        ]
+
+    def test_registra_motivo_questao_e_texto_base(self):
+        descartes = []
+        qs = pp.segmentar(self._linhas(), self.FAIXAS, None,
+                          lambda ln, motivo, q, base: descartes.append(
+                              (ln.texto, motivo, q.numero if q else None, base)))
+        self.assertEqual(descartes, [
+            ("5", "numero_texto_base", None, (136, 137)),
+            ("Questões de 136 a 180", "header_range", 136, None),
+            ("ENEM2025ENEM2025", "watermark", 136, None),
+        ])
+        self.assertEqual(len(qs), 1)
+
+    def test_callback_nao_altera_o_parse(self):
+        sem = pp.segmentar(self._linhas(), self.FAIXAS, None)
+        com = pp.segmentar(self._linhas(), self.FAIXAS, None, lambda *a: None)
+        self.assertEqual([(q.numero, q.enunciado) for q in sem],
+                         [(q.numero, q.enunciado) for q in com])
+        self.assertIn("O texto-base.", sem[0].enunciado)
+        self.assertNotIn("ENEM2025", sem[0].enunciado)
+
 
 ALTS_OK = {L: L.lower() for L in pp.LETRAS}
 
