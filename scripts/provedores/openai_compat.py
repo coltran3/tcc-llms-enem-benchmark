@@ -58,5 +58,7 @@ class ProvedorOpenAICompat(ProvedorLLM):
             # logprob da letra exige alinhar token<->letra; adiado (fica NULL). Os
             # logprobs crus (quando pedidos) ficam em 'bruto'.
             logprob_escolhida=None,
+            modelo_retornado=getattr(resp, "model", None),
+            system_fingerprint=getattr(resp, "system_fingerprint", None),  # nem todo provedor envia
             bruto=getattr(escolha, "logprobs", None),
         )

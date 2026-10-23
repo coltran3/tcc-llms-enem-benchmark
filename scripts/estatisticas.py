@@ -122,10 +122,9 @@ def answer_stability_rate(df: pd.DataFrame) -> pd.DataFrame:
     """ASR (Onan2026): fração de questões em que TODAS as execuções deram a mesma
     alternativa. ADR (drift) = 1 − ASR. NULL (não respondeu) é categoria própria.
 
-    ⚠ Difere de Onan2026: aqui as execuções repetidas saem de UMA sessão (5/questão),
-    não de 3 runs espalhados numa semana — capturamos variância de amostragem, não
-    *temporal consistency*. Limitação assumida da POC (TCC 1); adiada ao TCC final.
-    Ver docs/architecture.md (ADR-007)."""
+    ⚠ Difere de Onan2026: as execuções são consecutivas, não espaçadas no tempo —
+    mede variância de amostragem, não *temporal consistency* (descartada: via API a
+    causa de uma variação temporal não é identificável). Ver docs/architecture.md (ADR-007)."""
     por_q = df.groupby(["modelo", "questao_id"]).agg(
         n_exec=("letra_escolhida", "size"),
         n_letras=("letra_escolhida", lambda s: s.fillna("-").nunique()),

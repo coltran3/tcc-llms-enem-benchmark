@@ -355,15 +355,20 @@ alternativa em todas as execuções repetidas; `ADR = 1 − ASR`. Resposta nula 
 letra) é categoria própria; questões com uma só execução não entram (sem o que ser
 "estável").
 
-### Limitação assumida (5 execuções em-sessão × *temporal consistency*)
+### Sem *temporal consistency* (revisto em 2026-10)
 
-Onan2026 mede o ASR sobre **3 runs espalhados numa janela de uma semana** (sessões
-frescas, com timestamp) — *temporal consistency*. Esta POC usa as **5 execuções de
-uma sessão** já coletadas pela etapa 4: capturam variância de amostragem, **não**
-robustez temporal. É uma divergência **assumida e documentada** do TCC 1 (entrega
-apertada, sem reestruturar o agendamento); a *temporal consistency* de verdade (5
-runs ao longo do tempo) fica para o TCC final — o schema já guarda os timestamps
-(`iniciada_em`/`respondida_em`), então é só mudar o agendamento, sem migração.
+Onan2026 mede o ASR sobre execuções espaçadas no tempo (*temporal consistency*).
+Aqui o ASR é sobre as **5 execuções consecutivas** de cada questão: mede variância
+de amostragem, e é só isso que pretende medir. Execuções espaçadas foram
+**descartadas**, não adiadas: via API, uma variação entre momentos distintos não tem
+causa identificável (versão nova atrás do mesmo nome, infraestrutura do provedor ou
+a própria amostragem), então diria algo sobre o serviço, não sobre o modelo.
+
+A mudança do serviço durante a coleta (semanas) é tratada como **risco à
+comparação**, não como métrica: a etapa 4 grava a versão devolvida pela API
+(`resposta.modelo_retornado`, `resposta.system_fingerprint`) e embaralha a ordem
+das chamadas entre modelos e questões (`executar_llms.py --semente`), para que uma
+mudança não se concentre em um modelo ou edição.
 
 ### Opções consideradas
 
@@ -382,7 +387,7 @@ runs ao longo do tempo) fica para o TCC final — o schema já guarda os timesta
 - ✅ Stack pronto para o bloco de inferência (scipy/statsmodels/scikit-learn).
 - ⚠️ Depende de `pandas` (usado só na etapa de análise; traz o `numpy` junto); o
   teste das métricas é pulado se ele não estiver instalado.
-- ⚠️ ASR não é numericamente comparável ao de Onan2026 enquanto for em-sessão.
+- ⚠️ ASR não é numericamente comparável ao de Onan2026 (execuções consecutivas, não espaçadas).
 
 ---
 
@@ -489,6 +494,7 @@ responde a partir da descrição, não da figura — é um estrato diferente do 
 | 5 execuções por questão/modelo | Variância não medida se a temperatura for 0 | **Resolvido:** default passou a usar a temperatura **padrão da API** (NULL = não enviada); código/schema/prompt alinhados (code-review #2) |
 | `modelo.provedor` (seed) × chave do `registro.py` | Drift de string → falha só em runtime | **Resolvido:** `tests/test_provedores.py` checa seed↔registro nos dois sentidos; `--listar-modelos` complementa (code-review #11) |
 | `logprob_escolhida` nunca preenchido | Análise pode assumir dado que não existe | **Documentado** como inativo no schema, `base.py` e `openai_compat.py`; alinhamento token↔letra segue adiado (code-review #4) |
+| `_eh_ruido` descarta linha pelo conteúdo | Texto de questão apagado sem flag | **Auditado (2026-10-23)** nos 10 anos: rodapé exigia o formato completo (fix `2ff4e03`, 2019 MT 142 e 2024 MT 163); número isolado usava `BANDA_TOPO` (115), mas em 2021 a questão começa em y≈77 → `BANDA_TOPO_NUMERO` (70), recupera 2021 MT 137/170. Demais descartes conferidos: só cabeçalho, rodapé, marca d'água e numeração de linha |
 | `scripts/` não é pacote | Quebra fora do cwd esperado | Guard de `sys.path` nos scripts torna os imports-irmãos robustos a cwd/`-m`; `pyproject.toml` segue como evolução (code-review #6) |
 | `identificador_api`/`base_url` errados num provedor | Chamada falha / modelo errado | Seed conferível no schema; `--dry-run` não depende deles; `--listar-modelos` mostra o estado |
 | Classificação de erro (`classificacao_erro`) ainda não implementada | Bloco seguinte | Schema e dupla anotação já preparados |

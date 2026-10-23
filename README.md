@@ -194,9 +194,9 @@ python scripts/estatisticas.py --formato json > stats.json
 
 O SQL é só a fronteira de extração (um *long frame* de `vw_resposta_avaliada` ⋈
 `vw_questao`); a agregação é toda em **pandas**. Decisões e a definição do ASR estão
-em [`docs/architecture.md`](docs/architecture.md) (ADR-007), incluindo a limitação
-assumida nesta POC: as execuções repetidas saem de uma sessão (não capturam
-*temporal consistency* à la Onan2026, adiada ao TCC final).
+em [`docs/architecture.md`](docs/architecture.md) (ADR-007), incluindo por que o ASR
+mede só variância de amostragem (execuções consecutivas) e não *temporal
+consistency* à la Onan2026.
 
 ## Revisão manual
 

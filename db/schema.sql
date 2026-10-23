@@ -198,10 +198,14 @@ CREATE TABLE resposta (
     tokens_saida        integer CHECK (tokens_saida >= 0),
     logprob_escolhida   double precision,-- logprob da alternativa escolhida (INATIVO — ver comentário)
     num_reapresentacoes smallint NOT NULL DEFAULT 0,  -- reprompts até obter alternativa válida
+    modelo_retornado    text,            -- campo 'model' da resposta da API
+    system_fingerprint  text,            -- config de backend (OpenAI); NULL se o provedor não envia
     respondida_em       timestamptz
 );
 CREATE INDEX resposta_letra_idx ON resposta (letra_escolhida);
 COMMENT ON TABLE resposta IS 'Resultado parseado de uma execução: alternativa escolhida, raciocínio, tokens e logprob.';
+COMMENT ON COLUMN resposta.modelo_retornado IS
+    'Versão que a API diz ter servido. Acusa troca de modelo atrás de um identificador sem data durante a coleta (ADR-007).';
 COMMENT ON COLUMN resposta.logprob_escolhida IS
     'Logprob do token da alternativa escolhida. INATIVO: o adaptador não alinha token<->letra, então fica sempre NULL — não assuma o dado na análise.';
 

@@ -40,6 +40,10 @@ class RespostaLLM:
     # INATIVO: nenhum adaptador preenche (alinhar token<->letra ficou p/ depois) —
     # fica NULL, não assuma na análise. Logprobs crus, quando pedidos, vão em `bruto`.
     logprob_escolhida: Optional[float] = None
+    # Versão que o provedor diz ter servido. Não explica uma variação, mas acusa
+    # troca de modelo/backend atrás do mesmo identificador durante a coleta.
+    modelo_retornado: Optional[str] = None
+    system_fingerprint: Optional[str] = None
     bruto: Any = field(default=None, repr=False)  # payload cru, p/ auditoria/debug
 
 

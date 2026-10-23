@@ -136,6 +136,10 @@ class TestRuido(unittest.TestCase):
         self.assertFalse(pp._eh_ruido("6", 740.4, pagina=7))
         self.assertFalse(pp._eh_ruido("6", 400.0, pagina=6))
 
+    def test_numero_no_topo_so_acima_do_cabecalho(self):
+        self.assertTrue(pp._eh_ruido("11", 42.2))       # código da contracapa
+        self.assertFalse(pp._eh_ruido("105", 102.0))    # eixo de gráfico, 2021 MT 170
+
 
 ALTS_OK = {L: L.lower() for L in pp.LETRAS}
 

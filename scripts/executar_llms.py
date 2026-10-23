@@ -22,6 +22,7 @@ from __future__ import annotations
 import argparse
 import logging
 import os
+import random
 import re
 import sys
 from collections import Counter
@@ -261,10 +262,11 @@ def gravar_resposta(cur, exec_id: int, resp: RespostaLLM, letra: Optional[str],
     cur.execute(
         "INSERT INTO resposta (execucao_id, letra_escolhida, cadeia_raciocinio, "
         "texto_bruto, tokens_entrada, tokens_saida, logprob_escolhida, "
-        "num_reapresentacoes, respondida_em) "
-        "VALUES (%s,%s,%s,%s,%s,%s,%s,%s, now())",
+        "num_reapresentacoes, modelo_retornado, system_fingerprint, respondida_em) "
+        "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s, now())",
         (exec_id, letra, cadeia or None, resp.texto, resp.tokens_entrada,
-         resp.tokens_saida, resp.logprob_escolhida, num_reaps),
+         resp.tokens_saida, resp.logprob_escolhida, num_reaps,
+         resp.modelo_retornado, resp.system_fingerprint),
     )
     cur.execute("UPDATE execucao SET status='concluida', finalizada_em=now() WHERE id=%s",
                 (exec_id,))
@@ -328,6 +330,10 @@ def parse_args(argv: Optional[list] = None) -> argparse.Namespace:
     p.add_argument("--temperatura", type=float, default=None,
                    help="temperatura enviada à API (default: padrão da API, p/ capturar "
                         "variância entre as 5 execuções; informe 0 p/ fixar determinístico)")
+    p.add_argument("--semente", type=int, default=0,
+                   help="semente da ordem aleatória das chamadas entre modelos e questões; "
+                        "a coleta leva semanas e uma mudança no serviço não deve se "
+                        "concentrar em um modelo ou edição (ADR-007)")
     p.add_argument("--limit", type=int, default=None, metavar="N",
                    help="processa no máximo N questões (para testes)")
     p.add_argument("--dry-run", action="store_true",
@@ -377,6 +383,7 @@ def main(argv: Optional[list] = None) -> int:
                      "  [DRY-RUN]" if args.dry_run else "")
 
             houve_erro_fatal = False
+            ativos: list[tuple[dict, ProvedorLLM]] = []
             for m in modelos:
                 # Resolve o provedor: no dry-run usamos o falso p/ todo modelo;
                 # senão, pulamos (com aviso) o que não pode rodar — a menos que
@@ -393,52 +400,64 @@ def main(argv: Optional[list] = None) -> int:
                         else:
                             LOG.warning("pulando %s — %s", m["nome"], e.motivo)
                         continue
+                LOG.info("▶ %s (%s) via %s", m["nome"], m["identificador_api"], provedor.nome)
+                ativos.append((m, provedor))
 
-                LOG.info("\n▶ %s (%s) via %s", m["nome"], m["identificador_api"], provedor.nome)
-                cont: Counter = Counter()
-                for q in corpus:
-                    mensagens = montar_mensagens(sistema_tpl, usuario_tpl, q, q["alternativas"])
-                    for n in range(1, args.execucoes + 1):
-                        if args.dry_run:
-                            # dry-run NÃO grava no banco: só simula o fluxo (corpus
-                            # -> prompt -> provedor falso -> parse) e conta. Assim não
-                            # contamina o benchmark real via idempotência.
-                            _, letra, _, _ = responder_com_reprompt(
-                                provedor, m["identificador_api"], mensagens,
-                                temperatura=args.temperatura,
-                                pedir_logprobs=m["expoe_logprobs"],
-                                max_reprompts=args.max_reprompts)
-                            cont["concluida"] += 1
-                            if letra is None:
-                                cont["sem_letra"] += 1
-                            continue
-                        with conn.transaction():
-                            exec_id, ja = garantir_execucao(
-                                cur, questao_id=q["id"], modelo_id=m["id"],
-                                fase=args.fase, numero=n, temperatura=args.temperatura)
-                        if ja:
-                            cont["pulada"] += 1
-                            continue
-                        try:
-                            resp, letra, cadeia, reaps = responder_com_reprompt(
-                                provedor, m["identificador_api"], mensagens,
-                                temperatura=args.temperatura,
-                                pedir_logprobs=m["expoe_logprobs"],
-                                max_reprompts=args.max_reprompts)
-                        except ErroProvedor as e:
-                            with conn.transaction():
-                                cur.execute("UPDATE execucao SET status='erro', "
-                                            "finalizada_em=now() WHERE id=%s", (exec_id,))
-                            cont["erro"] += 1
-                            LOG.warning("  erro Q%s exec %d: %s", q["numero"], n, e)
-                            continue
-                        with conn.transaction():
-                            gravar_resposta(cur, exec_id, resp, letra, cadeia, reaps)
+            # Ordem aleatória entre modelos e questões: uma mudança no serviço durante
+            # a coleta se espalha, em vez de cair inteira num modelo ou edição. As 5
+            # execuções de cada par seguem juntas (medem variância de amostragem).
+            tarefas = [(m, provedor, q) for m, provedor in ativos for q in corpus]
+            random.Random(args.semente).shuffle(tarefas)
+
+            conts: dict[int, Counter] = {m["id"]: Counter() for m, _ in ativos}
+            for m, provedor, q in tarefas:
+                cont = conts[m["id"]]
+                mensagens = montar_mensagens(sistema_tpl, usuario_tpl, q, q["alternativas"])
+                for n in range(1, args.execucoes + 1):
+                    if args.dry_run:
+                        # dry-run NÃO grava no banco: só simula o fluxo (corpus
+                        # -> prompt -> provedor falso -> parse) e conta. Assim não
+                        # contamina o benchmark real via idempotência.
+                        _, letra, _, _ = responder_com_reprompt(
+                            provedor, m["identificador_api"], mensagens,
+                            temperatura=args.temperatura,
+                            pedir_logprobs=m["expoe_logprobs"],
+                            max_reprompts=args.max_reprompts)
                         cont["concluida"] += 1
                         if letra is None:
                             cont["sem_letra"] += 1
-                LOG.info("  %d concluídas (%d sem letra válida), %d puladas, %d erros",
-                         cont["concluida"], cont["sem_letra"], cont["pulada"], cont["erro"])
+                        continue
+                    with conn.transaction():
+                        exec_id, ja = garantir_execucao(
+                            cur, questao_id=q["id"], modelo_id=m["id"],
+                            fase=args.fase, numero=n, temperatura=args.temperatura)
+                    if ja:
+                        cont["pulada"] += 1
+                        continue
+                    try:
+                        resp, letra, cadeia, reaps = responder_com_reprompt(
+                            provedor, m["identificador_api"], mensagens,
+                            temperatura=args.temperatura,
+                            pedir_logprobs=m["expoe_logprobs"],
+                            max_reprompts=args.max_reprompts)
+                    except ErroProvedor as e:
+                        with conn.transaction():
+                            cur.execute("UPDATE execucao SET status='erro', "
+                                        "finalizada_em=now() WHERE id=%s", (exec_id,))
+                        cont["erro"] += 1
+                        LOG.warning("  erro %s Q%s exec %d: %s", m["nome"], q["numero"], n, e)
+                        continue
+                    with conn.transaction():
+                        gravar_resposta(cur, exec_id, resp, letra, cadeia, reaps)
+                    cont["concluida"] += 1
+                    if letra is None:
+                        cont["sem_letra"] += 1
+
+            for m, _ in ativos:
+                cont = conts[m["id"]]
+                LOG.info("%s: %d concluídas (%d sem letra válida), %d puladas, %d erros",
+                         m["nome"], cont["concluida"], cont["sem_letra"],
+                         cont["pulada"], cont["erro"])
 
     if houve_erro_fatal:
         return 2
