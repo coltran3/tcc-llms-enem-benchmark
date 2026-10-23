@@ -56,9 +56,7 @@ LOG = logging.getLogger("parse_provas")
 COLUNA_DIVISOR_FRAC = 0.5      # fração da largura que separa as 2 colunas
 BANDA_TOPO = 115.0            # y abaixo disto é cabeçalho (logo/título/barcode)
 BANDA_RODAPE = 742.0         # y acima disto é rodapé (numeração/área corrente)
-# Topo p/ descartar NÚMERO isolado: em 2021 a questão começa em y≈77, dentro de
-# BANDA_TOPO, e números de tabela/gráfico eram apagados (MT 137, MT 170).
-BANDA_TOPO_NUMERO = 70.0
+BANDA_TOPO_NUMERO = 70.0     # número isolado acima disto é ruído; a questão pode começar em y≈77
 # Limiares de detecção de FIGURA (sem descrição, exclui a questão) vs. fórmula
 # inline renderizada como imagem. 2025 codifica figuras como raster, 2015 como
 # vetor — daí dois conjuntos de constantes. Calibração detalhada em
