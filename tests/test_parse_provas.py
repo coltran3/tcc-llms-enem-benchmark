@@ -114,6 +114,75 @@ class TestParseCorpo(unittest.TestCase):
         self.assertEqual(alts, {})
 
 
+class TestLeiaute(unittest.TestCase):
+    LARGURA = 567.0
+    LARGA = (31.0, 535.0)    # (x0, x1) de linha que atravessa o divisor
+
+    def _ordem(self, brutas):
+        """Textos na ordem de leitura que o leiaute dá às linhas."""
+        lei = pp.leiaute_pagina(brutas, self.LARGURA)
+        return [b[3] for b in sorted(brutas, key=lambda b: (lei.posicao(b[0], b[1]), b[1]))]
+
+    def test_duas_colunas_le_esquerda_depois_direita(self):
+        brutas = [(31.0, 150.0, 270.0, "esq 1", None), (300.0, 150.0, 535.0, "dir 1", None),
+                  (31.0, 165.0, 270.0, "esq 2", None)]
+        self.assertEqual(pp.leiaute_pagina(brutas, self.LARGURA).faixas, [])
+        self.assertEqual(self._ordem(brutas), ["esq 1", "esq 2", "dir 1"])
+
+    def test_rotulo_de_figura_fica_antes_da_questao_seguinte(self):
+        brutas = [(*self.LARGA[:1], 150.0, self.LARGA[1], "Descrição do esquema: texto.", None),
+                  (60.0, 200.0, 90.0, "NAD+", None), (420.0, 200.0, 470.0, "Citocromo c", None),
+                  (31.0, 260.0, 250.0, "Esse bloqueio aumenta", None),
+                  (31.0, 320.0, 100.0, "QUESTÃO 102", None),
+                  (*self.LARGA[:1], 335.0, self.LARGA[1], "Os cientistas conseguem", None)]
+        self.assertEqual(self._ordem(brutas)[:4],
+                         ["Descrição do esquema: texto.", "NAD+", "Citocromo c",
+                          "Esse bloqueio aumenta"])
+
+    def test_textos_lado_a_lado_lidos_por_coluna(self):
+        prosa = "x" * pp.PROSA_MIN
+        brutas = [(31.0, 150.0, 100.0, "QUESTÃO 45", None),
+                  (31.0, 170.0, 270.0, f"TEXTO I {prosa}", None),
+                  (300.0, 170.0, 535.0, f"TEXTO II {prosa}", None),
+                  (31.0, 185.0, 270.0, "fim do I", None), (300.0, 185.0, 535.0, "fim do II", None),
+                  (*self.LARGA[:1], 220.0, self.LARGA[1], "Comando", None)]
+        self.assertEqual(self._ordem(brutas)[1:],
+                         [f"TEXTO I {prosa}", "fim do I", f"TEXTO II {prosa}", "fim do II", "Comando"])
+
+
+class TestDescartarRotulos(unittest.TestCase):
+    def _linhas(self, *depois):
+        """Caixa de descrição seguida das linhas (texto, alt, x0, y0) dadas."""
+        caixa = [pp.Linha(1, 0, 40.0, 100.0, 112.0, "Descrição do gráfico: barras.", None, 0.0, True),
+                 pp.Linha(1, 0, 40.0, 112.0, 124.0, "Valores de 2008 a 2013.", None, 0.0, True)]
+        return caixa + [pp.Linha(1, 0, x0, y0, y0 + 10, t, alt) for t, alt, x0, y0 in depois]
+
+    def _restam(self, linhas):
+        return [l.texto for l in pp.descartar_rotulos(linhas)][2:]
+
+    def test_rotulos_saem_e_comando_justificado_fica(self):
+        linhas = self._linhas(("75", None, 40.0, 140.0), ("Esperança", None, 60.0, 150.0),
+                              ("2008", None, 40.0, 170.0), ("2013", None, 200.0, 170.0),
+                              ("Essa", None, 40.0, 190.0), ("desregulagem", None, 70.0, 190.0),
+                              ("causou, em relação ao", None, 150.0, 190.0),
+                              ("funcionamento do motor, um(a)", None, 40.0, 202.0),
+                              ("A\talgo.", "A", 40.0, 220.0))
+        self.assertEqual(self._restam(linhas), ["Essa", "desregulagem", "causou, em relação ao",
+                                                "funcionamento do motor, um(a)", "A\talgo."])
+
+    def test_rotulo_substantivo_nao_e_frase(self):
+        linhas = self._linhas(("10 20 30", None, 40.0, 140.0), ("Pontos de amostragem", None, 60.0, 150.0),
+                              ("Qual é o ponto mais poluído do rio considerado?", None, 40.0, 170.0))
+        self.assertEqual(self._restam(linhas), ["Qual é o ponto mais poluído do rio considerado?"])
+
+    def test_cabecalho_de_texto_e_referencia_encerram(self):
+        for fim in ("TEXTO 2", "RODRIGUES, S. Acervo pessoal."):
+            with self.subTest(fim=fim):
+                linhas = self._linhas(("Sol", None, 40.0, 140.0), (fim, None, 40.0, 160.0),
+                                      ("verso curto", None, 40.0, 175.0))
+                self.assertEqual(self._restam(linhas), [fim, "verso curto"])
+
+
 class TestRuido(unittest.TestCase):
     def test_rodape_com_bullet(self):
         self.assertTrue(pp._eh_ruido("–LC • 1º DIA • CADERNO 9 • LARANJA–", 741.0))

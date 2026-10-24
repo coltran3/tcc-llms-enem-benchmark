@@ -14,7 +14,8 @@ Princípios (detalhes em docs/architecture.md, ADR-003):
   * Área, faixa de numeração e língua vêm do CABEÇALHO do PDF, não do manifesto
     (que fixa dia->área pelo layout pós-2017, incorreto para edições antigas).
 
-Estrutura dos PDFs (verificada em 2015 e 2025): prova em 2 colunas, marcador
+Estrutura dos PDFs (verificada em 2015 e 2025): prova em 2 colunas ou, página a
+página, em coluna única (ver Leiaute), marcador
 "Questão NN"; gabarito linear "nº/letra" (LE traz inglês+espanhol por número).
 
 Uso:
@@ -54,6 +55,13 @@ LOG = logging.getLogger("parse_provas")
 # --- Constantes do domínio ---------------------------------------------------
 
 COLUNA_DIVISOR_FRAC = 0.5      # fração da largura que separa as 2 colunas
+# Página de coluna única: alguma linha atravessa o divisor com folga dos dois lados.
+# Em página de 2 colunas nenhuma atravessa; layout misto só existe na redação.
+FOLGA_DIVISOR = 20.0           # pt de cada lado do divisor
+TOL_FAIXA = 4.0                # pt — fronteiras mais próximas que isto abrem uma faixa só
+# Linha da metade direita com ao menos isto de caracteres é prosa (TEXTO I | TEXTO II,
+# alternativas lado a lado), não rótulo de figura.
+PROSA_MIN = 40
 BANDA_TOPO = 115.0            # y abaixo disto é cabeçalho (logo/título/barcode)
 BANDA_RODAPE = 742.0         # y acima disto é rodapé (numeração/área corrente)
 BANDA_TOPO_NUMERO = 70.0     # número isolado acima disto é ruído; a questão pode começar em y≈77
@@ -144,6 +152,17 @@ ILEGIVEL_RE = re.compile(r"[\x00-\x08\x0b-\x1f\ufffd]")
 # gr\u00e1fico:"\u2026). Mai\u00fascula e dois-pontos o separam de prosa ("descri\u00e7\u00e3o do espa\u00e7o").
 DESCRICAO_RE = re.compile(r"\bDescri[\u00e7c][\u00e3a]o d[aoe]s? [^:.;]{1,60}:")
 MOTIVO_FIGURA = "figura sem descri\u00e7\u00e3o"
+# Caixa da descri\u00e7\u00e3o: ret\u00e2ngulo preenchido de cinza neutro (fill \u2248 0,85).
+CAIXA_CINZA = (0.7, 0.97)
+CAIXA_ALTURA_MIN = 15.0      # pt \u2014 abaixo disto \u00e9 grifo de palavra, n\u00e3o caixa
+# R\u00f3tulos de figura ap\u00f3s a descri\u00e7\u00e3o: a sequ\u00eancia de linhas curtas termina em
+# conte\u00fado da quest\u00e3o (cabe\u00e7alho de texto, refer\u00eancia bibliogr\u00e1fica).
+TEXTO_N_RE = re.compile(r"(?i)^texto\s+([ivx]+|\d+)$")
+REFERENCIA_RE = re.compile(r"^(?:[A-Z\u00c0-\u00dd][A-Z\u00c0-\u00dd'\u2019 -]+, [A-Z\u00c0-\u00dd]\.|Dispon[\u00edi]vel em)")
+# Palavras que s\u00f3 a frase tem: separam comando curto de r\u00f3tulo ("Pontos de amostragem").
+PALAVRAS_FUNCIONAIS = frozenset(
+    "a o as os ao aos \u00e0 \u00e0s um uma da do das dos em no na nos nas que \u00e9 s\u00e3o foi "
+    "se por pelo pela para com esse essa este esta tem".split())
 
 # Limiar de enunciado curto: abaixo disto a questão provavelmente depende de um
 # texto-base compartilhado que não se repete no PDF (referencia "esse texto").
@@ -162,11 +181,13 @@ class Linha:
     y1: float
     texto: str
     alt: Optional[str] = None   # letra, se a linha abre uma alternativa
+    faixa: float = 0.0          # y de início da faixa (coluna única); 0 em página de 2 colunas
+    na_caixa: bool = False      # dentro de caixa de fundo cinza (bloco de descrição)
 
     @property
     def ordem(self) -> tuple:
-        """Chave de ordenação na ordem de leitura (página, coluna, y)."""
-        return (self.pagina, self.coluna, self.y0)
+        """Chave de ordenação na ordem de leitura (página, faixa, coluna, y)."""
+        return (self.pagina, self.faixa, self.coluna, self.y0)
 
 
 @dataclass
@@ -209,6 +230,51 @@ def _coluna(x0: float, largura: float) -> int:
     elementos centralizados ficam na esquerda; só o que começa após o divisor vai
     para a direita. Classificar pelo centro embaralharia a ordem de leitura."""
     return 0 if x0 < largura * COLUNA_DIVISOR_FRAC else 1
+
+
+@dataclass
+class Leiaute:
+    """Ordem de leitura de uma página. Sem faixas = 2 colunas (esquerda, depois
+    direita). Coluna única = faixas verticais, cada uma lida por coluna quando a
+    metade direita traz prosa, senão por y (rótulos de figura ficam no lugar)."""
+    largura: float
+    faixas: list = field(default_factory=list)   # [(y_inicio, por_coluna)] crescente
+
+    def posicao(self, x0: float, y: float) -> tuple:
+        """(faixa, coluna) de leitura do ponto."""
+        coluna = _coluna(x0, self.largura)
+        if not self.faixas:
+            return 0.0, coluna
+        inicio, por_coluna = next(f for f in reversed(self.faixas) if f[0] <= y)
+        return inicio, coluna if por_coluna else 0
+
+
+def leiaute_pagina(brutas: list, largura: float) -> Leiaute:
+    """Leiaute a partir das linhas de conteúdo da página, (x0, y0, x1, texto, alt).
+
+    Abrem faixa a linha que atravessa o divisor e o marcador de questão. Grade de
+    alternativas (A–C à esquerda, D–E à direita, letra centrada na caixa) fica numa
+    faixa só, lida por coluna."""
+    meio = largura * COLUNA_DIVISOR_FRAC
+
+    def atravessa(x0, x1):
+        return x0 < meio - FOLGA_DIVISOR and x1 > meio + FOLGA_DIVISOR
+
+    corpo = [b for b in brutas if BANDA_TOPO <= b[1] <= BANDA_RODAPE]
+    if not any(atravessa(x0, x1) for x0, _, x1, _, _ in corpo):
+        return Leiaute(largura)
+    inicios = [0.0]
+    for x0, y0, x1, texto, alt in sorted(brutas, key=lambda b: b[1]):
+        if (atravessa(x0, x1) or MARCADOR_RE.match(texto.strip())) \
+                and y0 - inicios[-1] > TOL_FAIXA:
+            inicios.append(y0)
+    faixas = []
+    for i, inicio in enumerate(inicios):
+        fim = inicios[i + 1] if i + 1 < len(inicios) else float("inf")
+        direita = [b for b in brutas if inicio <= b[1] < fim and b[0] >= meio]
+        prosa = any(len(b[3].strip()) >= PROSA_MIN or b[4] for b in direita)
+        faixas.append((inicio, prosa))
+    return Leiaute(largura, faixas)
 
 
 def _motivo_ruido(texto: str, y0: float, pagina: Optional[int] = None) -> Optional[str]:
@@ -313,24 +379,49 @@ def _letra_alternativa(spans: list) -> Optional[str]:
     return None
 
 
+def _linhas_pagina(pg: fitz.Page) -> list:
+    """[(x0, y0, x1, y1, texto, alt)] das linhas com texto, na ordem nativa."""
+    brutas = []
+    for bloco in pg.get_text("dict")["blocks"]:
+        if bloco.get("type", 0) != 0:   # 0 = texto
+            continue
+        for ln in bloco["lines"]:
+            texto = "".join(sp["text"] for sp in ln["spans"])
+            if texto.strip():
+                brutas.append((*ln["bbox"], texto, _letra_alternativa(ln["spans"])))
+    return brutas
+
+
+def _leiaute(brutas: list, largura: float, pagina: int) -> Leiaute:
+    return leiaute_pagina([(x0, y0, x1, t, alt) for x0, y0, x1, _, t, alt in brutas
+                           if not _eh_ruido(t, y0, pagina)], largura)
+
+
+def _caixas_cinza(pg: fitz.Page) -> list:
+    """Retângulos de fundo cinza neutro: a caixa da descrição no caderno adaptado."""
+    caixas = []
+    for d in pg.get_drawings():
+        cor = d.get("fill")
+        if (cor and "f" in d["type"] and d["rect"].height > CAIXA_ALTURA_MIN
+                and max(cor) - min(cor) < 0.02 and CAIXA_CINZA[0] < cor[0] < CAIXA_CINZA[1]):
+            caixas.append(d["rect"])
+    return caixas
+
+
 def extrair_linhas(doc: fitz.Document) -> list:
-    """Todas as linhas de texto do PDF em ordem de leitura (página, coluna, y)."""
+    """Todas as linhas de texto do PDF em ordem de leitura (ver Leiaute)."""
     reparar_tounicode(doc)
     linhas: list = []
     for pno in range(doc.page_count):
         pg = doc[pno]
-        largura = pg.rect.width
-        for bloco in pg.get_text("dict")["blocks"]:
-            if bloco.get("type", 0) != 0:   # 0 = texto
-                continue
-            for ln in bloco["lines"]:
-                texto = "".join(sp["text"] for sp in ln["spans"])
-                if not texto.strip():
-                    continue
-                x0, y0, x1, y1 = ln["bbox"]
-                coluna = _coluna(x0, largura)
-                linhas.append(Linha(pno + 1, coluna, x0, y0, y1, texto,
-                                    _letra_alternativa(ln["spans"])))
+        brutas = _linhas_pagina(pg)
+        leiaute = _leiaute(brutas, pg.rect.width, pno + 1)
+        caixas = _caixas_cinza(pg)
+        for x0, y0, x1, y1, texto, alt in brutas:
+            faixa, coluna = leiaute.posicao(x0, y0)
+            ponto = fitz.Point(x0 + 8, (y0 + y1) / 2)
+            linhas.append(Linha(pno + 1, coluna, x0, y0, y1, texto, alt, faixa,
+                                any(c.contains(ponto) for c in caixas)))
     linhas.sort(key=lambda l: l.ordem)
     return linhas
 
@@ -387,6 +478,86 @@ def _area_do_numero(numero: int, faixas: list) -> Optional[str]:
         if lo <= numero <= hi:
             return cod
     return None
+
+
+# --- Rótulos de figura após a descrição --------------------------------------
+
+
+def _fecha_rotulos(ln: Linha) -> bool:
+    """Linha que encerra a sequência de rótulos: conteúdo estrutural da questão."""
+    t = ln.texto.strip()
+    return bool(ln.alt or ln.na_caixa or MARCADOR_RE.match(t) or TEXTO_N_RE.match(t)
+                or REFERENCIA_RE.match(t) or TEXTO_BASE_RE.match(t)
+                or HEADER_RANGE_RE.match(t) or OPCAO_RE.search(t)
+                or REDACAO_RE.match(t) or RASCUNHO_RE.match(t))
+
+
+def _palavras(texto: str) -> list:
+    return re.findall(r"[^\W\d_]+", texto)
+
+
+def _corrida(texto: str) -> bool:
+    """Linha de texto corrido: maioria das palavras em minúscula."""
+    p = _palavras(texto)
+    return bool(p) and sum(w[0].islower() for w in p) * 2 >= len(p)
+
+
+def _frase(texto: str) -> bool:
+    """Comando/título: começa em maiúscula, >= 4 palavras e alguma palavra funcional
+    (rótulo é número, sigla, caixa-alta ou substantivo solto)."""
+    p = _palavras(texto)
+    return (texto[:1].isupper() and len(p) >= 4
+            and any(w.lower() in PALAVRAS_FUNCIONAIS for w in p))
+
+
+def descartar_rotulos(linhas: list) -> list:
+    """Tira o texto interno de figura que segue a caixa da descrição (a descrição é
+    o conteúdo acessível da figura).
+
+    Após a última linha da caixa, descarta as linhas curtas até a primeira de prosa
+    (>= PROSA_MIN) ou estrutural (_fecha_rotulos). Fica a frase final, se houver:
+    linhas visuais (mesmo y) de texto corrido desde a que começa em maiúscula — o
+    comando curto ou o título do texto seguinte, às vezes justificado palavra a
+    palavra."""
+    fora: set = set()
+    n = len(linhas)
+    i = 0
+    while i < n:
+        ln = linhas[i]
+        if not (ln.na_caixa and DESCRICAO_RE.search(ln.texto)):
+            i += 1
+            continue
+        k = i + 1
+        while k < n and (linhas[k].na_caixa or _eh_ruido(linhas[k].texto, linhas[k].y0, linhas[k].pagina)):
+            k += 1
+        visuais: list = []           # [(texto, índices)] das linhas visuais descartáveis
+        while k < n:
+            l = linhas[k]
+            if _eh_ruido(l.texto, l.y0, l.pagina):
+                k += 1
+                continue
+            if _fecha_rotulos(l) or len(l.texto.strip()) >= PROSA_MIN:
+                break
+            fim = k + 1
+            while (fim < n and linhas[fim].pagina == l.pagina and abs(linhas[fim].y0 - l.y0) < 2
+                   and not _fecha_rotulos(linhas[fim])
+                   and len(linhas[fim].texto.strip()) < PROSA_MIN):
+                fim += 1
+            visuais.append((" ".join(linhas[j].texto.strip() for j in range(k, fim)),
+                            range(k, fim)))
+            k = fim
+        inicio = len(visuais)
+        while inicio > 0 and _corrida(visuais[inicio - 1][0]):
+            inicio -= 1
+            if visuais[inicio][0][:1].isupper():
+                if not _frase(" ".join(t for t, _ in visuais[inicio:])):
+                    inicio = len(visuais)
+                break
+        else:
+            inicio = len(visuais)
+        fora.update(j for _, idx in visuais[:inicio] for j in idx)
+        i = k
+    return [ln for j, ln in enumerate(linhas) if j not in fora]
 
 
 # --- Segmentação em questões -------------------------------------------------
@@ -537,8 +708,11 @@ def _regioes(questoes: list) -> list:
     marks = sorted(questoes, key=lambda q: q._ordem_inicio)
     regs = []
     for i, q in enumerate(marks):
-        fim = marks[i + 1]._ordem_inicio if i + 1 < len(marks) \
-            else (q._ordem_inicio[0], q._ordem_inicio[1], 1e9)
+        if i + 1 < len(marks):
+            fim = marks[i + 1]._ordem_inicio
+        else:  # última: até o fim da coluna (2 colunas) ou da página (coluna única)
+            pagina, faixa, coluna, _ = q._ordem_inicio
+            fim = (pagina, 1e9) if faixa else (pagina, 0.0, coluna, 1e9)
         if q._ordem_fim is not None:  # redação/rascunho só encurta a região
             fim = min(fim, q._ordem_fim)
         regs.append((q, q._ordem_inicio, fim))
@@ -575,6 +749,11 @@ def marcar_figuras(doc: fitz.Document, questoes: list) -> None:
         pg = doc[pno]
         W, H = pg.rect.width, pg.rect.height
         pagina = pno + 1
+        leiaute = _leiaute(_linhas_pagina(pg), W, pagina)
+
+        def ordem(x0: float, y: float) -> tuple:
+            return (pagina, *leiaute.posicao(x0, y), y)
+
         # --- raster ---
         vistos = set()
         for img in pg.get_images(full=True):
@@ -588,7 +767,7 @@ def marcar_figuras(doc: fitz.Document, questoes: list) -> None:
                 yc = (r.y0 + r.y1) / 2
                 if yc < BANDA_TOPO or yc > BANDA_RODAPE:
                     continue
-                q = _questao_em(regs, (pagina, _coluna(r.x0, W), yc))
+                q = _questao_em(regs, ordem(r.x0, yc))
                 if q is None:
                     continue
                 area = r.width * r.height
@@ -607,7 +786,7 @@ def marcar_figuras(doc: fitz.Document, questoes: list) -> None:
             yc = (r.y0 + r.y1) / 2
             if yc < BANDA_TOPO or yc > BANDA_RODAPE:
                 continue
-            q = _questao_em(regs, (pagina, _coluna(r.x0, W), yc))
+            q = _questao_em(regs, ordem(r.x0, yc))
             if q is not None:
                 vec_qtd[id(q)] += 1
                 vec_maior[id(q)] = max(vec_maior[id(q)], area)
@@ -915,7 +1094,7 @@ def processar_grupo(g: Grupo, raw: Path, lingua_corpus: str,
             LOG.warning("%s/d%s: áreas do PDF %s ≠ manifesto %s (usando o PDF)",
                         g.ano, g.dia, areas_detectadas, areas_manifesto)
 
-        questoes = segmentar(linhas, faixas, le_faixa, ao_descartar)
+        questoes = segmentar(descartar_rotulos(linhas), faixas, le_faixa, ao_descartar)
         marcar_figuras(doc, questoes)
         marcar_descricoes(questoes)
         cor =_cor_caderno(linhas, g.prova.get("caderno_cor"))

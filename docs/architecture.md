@@ -480,8 +480,29 @@ responde a partir da descrição, não da figura — é um estrato diferente do 
 - ⚠️ A atribuição figura→questão é por ordem de leitura: figura de uma questão que
   invade a coluna vizinha pode cair na anterior (2023 LC 2 inglês recebe o cartaz da
   LC 3 e sai do corpus).
-- ⚠️ Rótulos internos de figuras vazam para o texto ao lado da descrição (ex.:
-  2021 MT 154/155); a revisão manual decide se os remove.
+- **Ordem de leitura em página de coluna única.** O caderno alterna páginas de 2
+  colunas e de coluna única (layout misto só na redação). Lida como 2 colunas, a
+  metade direita de uma figura larga colava na alternativa E da questão seguinte
+  (2023 CH 67, 2023 CN 102, 2022 LC 45). Agora a página com alguma linha
+  atravessando o divisor é lida em faixas verticais, abertas por linha larga ou
+  marcador de questão; a faixa é lida por coluna se a metade direita traz prosa
+  (TEXTO I | TEXTO II, grade de alternativas) e por y se só traz rótulos. Figuras
+  usam a mesma ordem (`Leiaute`). Diff antes/depois no corpus: 42 questões mudam, sem
+  mudança de `tem_imagem` nem de inclusão; em 19 revisões que cortavam a alternativa
+  E o parser passou a dar o texto revisado, e 3 vazamentos curtos que passavam sem
+  flag sumiram do corpus (2020 MT 147/169, 2023 CH 60).
+- **Rótulos de figura após a descrição saem no parser** (`descartar_rotulos`), pela
+  regra de revisão já adotada: a descrição é o conteúdo acessível da figura. Depois
+  da caixa cinza da descrição, saem as linhas curtas (< 40 caracteres) até a
+  primeira de prosa ou estrutural (alternativa, marcador, outra caixa, `TEXTO n`,
+  referência bibliográfica); a frase final fica (comando curto ou título, mesmo
+  justificado palavra a palavra). Diff: 106 questões do corpus sem revisão perdem
+  rótulos, tabelas e equações já descritos; nenhuma muda de flag, figura ou
+  inclusão. Conferido que os valores removidos constam da descrição.
+- ⚠️ A regra é conservadora: rótulo que forma frase, linha de rótulo com 40+
+  caracteres (título longo de gráfico) e cabeçalho de tabela com fundo cinza
+  continuam no texto (ex.: 2021 MT 164, 2024 MT 162). Descrição sem caixa cinza não
+  aciona a regra.
 
 ---
 
