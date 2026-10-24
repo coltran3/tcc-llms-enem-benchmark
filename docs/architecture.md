@@ -202,6 +202,20 @@ re-extrair. Para um benchmark, poder explicar a composição do corpus é essenc
 - ✅ Detecção de figura (raster + vetor) trata 2025 (raster) e 2015 (vetor).
 - ⚠️ As heurísticas de figura têm limiares (`IMG_FIG_*`, `VEC_*`) que podem exigir
   ajuste fino por edição.
+- **Extração fiel depende de não descartar conteúdo como ruído.** A revisão do
+  corpus 2016–2025 (2026-10) corrigiu três regras do parser:
+  - **Rodapé por formato completo.** A linha só é rodapé institucional se trouxer
+    separador (`|` ou `•`), "Nº dia" e "Caderno N" juntos. Antes bastava o separador
+    com "dia" ou "caderno", e item de lista com `•` e "por dia" era apagado do
+    enunciado (2019 MT 142, 2024 MT 163).
+  - **Corte na proposta de redação.** "INSTRUÇÕES PARA A REDAÇÃO" ou "PROPOSTA DE
+    REDAÇÃO" encerra a questão aberta, como a folha de rascunho (`REDACAO_RE`,
+    `_ordem_fim`). No D1 a proposta fica entre a LC 45 e a CH 46; sem o corte, o
+    texto e as figuras da redação caíam na região da LC 45.
+  - **Marca d'água com espaços.** `WATERMARK_RE` casa a repetição de "ENEM AAAA"
+    com ou sem espaço entre as repetições ("ENEM 2022 ENEM 2022 …"), por prefixo,
+    porque a marca d'água tem erros de digitação ("ENEN2025"). A versão sem espaço
+    deixava a marca d'água colada no texto da questão.
 
 ---
 
@@ -515,7 +529,8 @@ responde a partir da descrição, não da figura — é um estrato diferente do 
 | 5 execuções por questão/modelo | Variância não medida se a temperatura for 0 | **Resolvido:** default passou a usar a temperatura **padrão da API** (NULL = não enviada); código/schema/prompt alinhados (code-review #2) |
 | `modelo.provedor` (seed) × chave do `registro.py` | Drift de string → falha só em runtime | **Resolvido:** `tests/test_provedores.py` checa seed↔registro nos dois sentidos; `--listar-modelos` complementa (code-review #11) |
 | `logprob_escolhida` nunca preenchido | Análise pode assumir dado que não existe | **Documentado** como inativo no schema, `base.py` e `openai_compat.py`; alinhamento token↔letra segue adiado (code-review #4) |
-| `_eh_ruido` descarta linha pelo conteúdo | Texto de questão apagado sem flag | **Auditado (2026-10-23)** nos 10 anos: rodapé exigia o formato completo (fix `2ff4e03`, 2019 MT 142 e 2024 MT 163); número isolado usava `BANDA_TOPO` (115), mas em 2021 a questão começa em y≈77 → `BANDA_TOPO_NUMERO` (70), recupera 2021 MT 137/170. Demais descartes conferidos: só cabeçalho, rodapé, marca d'água e numeração de linha |
+| `_eh_ruido` descarta linha pelo conteúdo | Texto de questão apagado sem flag | **Auditado (2026-10-23)** nos 10 anos: rodapé exigia o formato completo (fix `2ff4e03`, 2019 MT 142 e 2024 MT 163); número isolado usava `BANDA_TOPO` (115), mas em 2021 a questão começa em y≈77 → `BANDA_TOPO_NUMERO` (70), recupera 2021 MT 137/170. Marca d'água com espaço entre as repetições passou a casar (`WATERMARK_RE`, ADR-003). Demais descartes conferidos: só cabeçalho, rodapé, marca d'água e numeração de linha |
+| Questão termina no próximo marcador | Última questão do D1 (LC 45) absorve a proposta de redação | **Resolvido:** `REDACAO_RE` encerra a questão no início da proposta, como a folha de rascunho (ADR-003) |
 | `scripts/` não é pacote | Quebra fora do cwd esperado | Guard de `sys.path` nos scripts torna os imports-irmãos robustos a cwd/`-m`; `pyproject.toml` segue como evolução (code-review #6) |
 | `identificador_api`/`base_url` errados num provedor | Chamada falha / modelo errado | Seed conferível no schema; `--dry-run` não depende deles; `--listar-modelos` mostra o estado |
 | Classificação de erro (`classificacao_erro`) ainda não implementada | Bloco seguinte | Schema e dupla anotação já preparados |
