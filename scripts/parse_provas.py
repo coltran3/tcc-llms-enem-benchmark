@@ -245,7 +245,8 @@ class Leiaute:
         coluna = _coluna(x0, self.largura)
         if not self.faixas:
             return 0.0, coluna
-        inicio, por_coluna = next(f for f in reversed(self.faixas) if f[0] <= y)
+        inicio, por_coluna = next((f for f in reversed(self.faixas) if f[0] <= y),
+                                  self.faixas[0])
         return inicio, coluna if por_coluna else 0
 
 
@@ -510,7 +511,7 @@ def _frase(texto: str) -> bool:
             and any(w.lower() in PALAVRAS_FUNCIONAIS for w in p))
 
 
-def descartar_rotulos(linhas: list) -> list:
+def descartar_rotulos(linhas: list, ao_descartar: Optional[Callable] = None) -> list:
     """Tira o texto interno de figura que segue a caixa da descrição (a descrição é
     o conteúdo acessível da figura).
 
@@ -518,7 +519,10 @@ def descartar_rotulos(linhas: list) -> list:
     (>= PROSA_MIN) ou estrutural (_fecha_rotulos). Fica a frase final, se houver:
     linhas visuais (mesmo y) de texto corrido desde a que começa em maiúscula — o
     comando curto ou o título do texto seguinte, às vezes justificado palavra a
-    palavra."""
+    palavra.
+
+    ``ao_descartar(ln, "rotulo_figura", None, None)``, se dado, é chamado para cada
+    linha descartada (mesmo contrato de ``segmentar``)."""
     fora: set = set()
     n = len(linhas)
     i = 0
@@ -530,9 +534,12 @@ def descartar_rotulos(linhas: list) -> list:
         k = i + 1
         while k < n and (linhas[k].na_caixa or _eh_ruido(linhas[k].texto, linhas[k].y0, linhas[k].pagina)):
             k += 1
+        pagina = linhas[k - 1].pagina   # rótulos ficam na página da caixa
         visuais: list = []           # [(texto, índices)] das linhas visuais descartáveis
         while k < n:
             l = linhas[k]
+            if l.pagina != pagina:
+                break
             if _eh_ruido(l.texto, l.y0, l.pagina):
                 k += 1
                 continue
@@ -557,6 +564,9 @@ def descartar_rotulos(linhas: list) -> list:
             inicio = len(visuais)
         fora.update(j for _, idx in visuais[:inicio] for j in idx)
         i = k
+    if ao_descartar:
+        for j in sorted(fora):
+            ao_descartar(linhas[j], "rotulo_figura", None, None)
     return [ln for j, ln in enumerate(linhas) if j not in fora]
 
 
@@ -734,7 +744,7 @@ def _decorativo(r: fitz.Rect, W: float, H: float) -> bool:
 def marcar_figuras(doc: fitz.Document, questoes: list) -> None:
     """Marca tem_imagem nas questões cuja região contém uma FIGURA, em raster
     (≈2025) e vetor (≈2015), atribuindo cada elemento à questão pela ordem de
-    leitura (página, coluna, y). Dois casos:
+    leitura (ver Leiaute). Dois casos:
       1. Figura no enunciado — raster alto/grande ou traço vetorial grande.
       2. Alternativas em imagem — questão sem 5 alternativas textuais com figura
          na região (limiar relaxado, seguro pelo guard das "5 alternativas").
@@ -1075,7 +1085,8 @@ def processar_grupo(g: Grupo, raw: Path, lingua_corpus: str,
                     ao_descartar: Optional[Callable] = None) -> list:
     """Processa um dia (prova + gabarito) e devolve uma saída por área.
 
-    ``ao_descartar`` é repassado a ``segmentar`` (auditoria de descartes)."""
+    ``ao_descartar`` é repassado a ``descartar_rotulos`` e ``segmentar`` (auditoria
+    de descartes)."""
     if not g.prova:
         LOG.warning("%s/d%s: sem prova no manifesto — pulando", g.ano, g.dia)
         return []
@@ -1094,7 +1105,8 @@ def processar_grupo(g: Grupo, raw: Path, lingua_corpus: str,
             LOG.warning("%s/d%s: áreas do PDF %s ≠ manifesto %s (usando o PDF)",
                         g.ano, g.dia, areas_detectadas, areas_manifesto)
 
-        questoes = segmentar(descartar_rotulos(linhas), faixas, le_faixa, ao_descartar)
+        questoes = segmentar(descartar_rotulos(linhas, ao_descartar), faixas, le_faixa,
+                             ao_descartar)
         marcar_figuras(doc, questoes)
         marcar_descricoes(questoes)
         cor =_cor_caderno(linhas, g.prova.get("caderno_cor"))
