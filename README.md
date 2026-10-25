@@ -160,30 +160,32 @@ python scripts/executar_llms.py --modelo "GPT-4o mini"   # roda só esse modelo 
 python scripts/executar_llms.py --only 2025 --area MT    # filtra ano/área
 ```
 
-Sem `--modelo`, roda todos os modelos semeados, mas **pula com aviso** os que não
-têm adaptador (Claude) ou cuja chave não está no ambiente. Pedir explicitamente um
-modelo que não pode rodar dá erro com o motivo.
+Sem `--modelo`, roda todos os modelos semeados, mas **pula com aviso** os cuja
+chave não está no ambiente. Pedir explicitamente um modelo que não pode rodar dá
+erro com o motivo. Interromper e rodar de novo o mesmo comando **retoma** a coleta:
+execuções concluídas são puladas e as que terminaram em erro são refeitas.
 
 **Integração extensível (ADR-006):** os adaptadores ficam em `scripts/provedores/`,
 sob um contrato neutro à API (mensagens `role`/`content`). 5 dos 6 modelos usam o
-mesmo adaptador OpenAI-compatível (variando só `base_url`); a **Claude** é a única
-fora do padrão OpenAI e ganha um adaptador próprio depois — basta 1 arquivo novo +
-1 entrada em `scripts/provedores/registro.py`, sem tocar no orquestrador. As chaves
-vêm **só de variáveis de ambiente** (o registro guarda o nome da env, nunca o
-segredo):
+mesmo adaptador OpenAI-compatível (variando só `base_url`); a **Claude** usa um
+adaptador próprio (`anthropic.py`, SDK oficial). As chaves vêm **só de variáveis
+de ambiente** (o registro guarda o nome da env, nunca o segredo):
 
-| Provedor | env da chave | modelo |
-|---|---|---|
-| OpenAI | `OPENAI_API_KEY` | GPT-4o mini |
-| Anthropic | `ANTHROPIC_API_KEY` | Claude Haiku 4.5 *(adaptador adiado)* |
-| Google | `GEMINI_API_KEY` | Gemini 2.5 Flash |
-| Moonshot AI | `MOONSHOT_API_KEY` | Kimi K2 |
-| DeepSeek | `DEEPSEEK_API_KEY` | DeepSeek-V3 Chat |
-| Maritaca AI | `MARITACA_API_KEY` | Sabiazinho-4 |
+| Provedor | env da chave | modelo | `identificador_api` |
+|---|---|---|---|
+| OpenAI | `OPENAI_API_KEY` | GPT-4o mini | `gpt-4o-mini-2024-07-18` |
+| Anthropic | `ANTHROPIC_API_KEY` | Claude Haiku 4.5 | `claude-haiku-4-5-20251001` |
+| Google | `GEMINI_API_KEY` | Gemini 2.5 Flash | `gemini-2.5-flash` |
+| Moonshot AI | `MOONSHOT_API_KEY` | Kimi K2.6 | `kimi-k2.6` |
+| DeepSeek | `DEEPSEEK_API_KEY` | DeepSeek Flash | `deepseek-flash` |
+| Maritaca AI | `MARITACA_API_KEY` | Sabiazinho-4 | `sabiazinho-4-2026-01-06` |
 
-> Os `identificador_api`/`base_url` dos provedores não-OpenAI são semeados no
-> schema com o melhor palpite e devem ser conferidos na doc de cada provedor antes
-> de rodadas reais (não afetam o `--dry-run`).
+> Ids e endpoints conferidos na doc de cada provedor em 2026-10-23. Prazos que
+> limitam a coleta: o GPT-4o mini sai do ar em 2027-01-14; a série K2 da Kimi fecha
+> para contas novas em 2026-10-31 e sai do ar até o fim de 2026-12; o Gemini 2.5
+> Flash só é servido a contas que já o usaram. Kimi K2.6 e DeepSeek Flash rodam com
+> `thinking` desligado, como os modelos de chat que substituíram
+> (`kimi-k2-0711-preview` e `deepseek-chat`, ambos retirados).
 
 ### 5. Estatísticas — `estatisticas.py`
 
@@ -279,8 +281,9 @@ Atributos derivados (ex.: `acerto`) ficam em **views**, não nas tabelas:
 │   ├── executar_llms.py      # etapa 4: submete o corpus às LLMs → execucao/resposta
 │   ├── estatisticas.py       # etapa 5: acurácia (geral/área) + ASR (lê o BD, pandas)
 │   ├── provedores/           # camada de integração (adaptadores de LLM, ADR-006)
-│   │   ├── base.py           #   contrato neutro à API (ProvedorLLM, Requisicao/Resposta)
+│   │   ├── base.py           #   contrato neutro à API (ProvedorLLM, Requisicao/Resposta) + ProvedorAPI (regras comuns)
 │   │   ├── openai_compat.py  #   adaptador OpenAI-compatível (5 dos 6 modelos)
+│   │   ├── anthropic.py      #   adaptador da Claude (SDK anthropic)
 │   │   └── registro.py       #   provedor → adaptador/env/base_url (ponto de extensão)
 │   ├── cores.py              # vocabulário de cores de caderno (compartilhado)
 │   ├── jsonio.py             # leitura/escrita atômica de JSON (compartilhado)

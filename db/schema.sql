@@ -149,17 +149,21 @@ COMMENT ON TABLE modelo IS 'LLM avaliada, com identificador exato de versão par
 
 -- As 6 LLMs do benchmark, semeadas aqui (como as áreas) para o schema ser
 -- autossuficiente e reprodutível. 'provedor' casa com o registro de adaptadores
--- em scripts/provedores/registro.py; 'identificador_api' fixa a versão exata.
--- ⚠ os ids marcados abaixo são o melhor palpite e devem ser conferidos na doc do
--- provedor antes de rodadas reais (não afetam o --dry-run).
+-- em scripts/provedores/registro.py; 'identificador_api' fixa a versão exata onde
+-- o provedor oferece pin. Ids e prazos conferidos na doc de cada provedor em 2026-10-23.
 INSERT INTO modelo (nome, provedor, identificador_api, expoe_logprobs,
                     custo_entrada_por_milhao, custo_saida_por_milhao) VALUES
+    -- deprecated em 2026-10-14, sai do ar em 2027-01-14
     ('GPT-4o mini',      'OpenAI',      'gpt-4o-mini-2024-07-18',     true,  0.15, 0.60),
     ('Claude Haiku 4.5', 'Anthropic',   'claude-haiku-4-5-20251001',  false, 1.00, 5.00),
-    ('Gemini 2.5 Flash', 'Google',      'gemini-2.5-flash',           false, NULL, NULL),  -- ⚠ verificar id/pin
-    ('Kimi K2',          'Moonshot AI', 'kimi-k2-0711-preview',       false, NULL, NULL),  -- ⚠ verificar versão
-    ('DeepSeek-V3 Chat', 'DeepSeek',    'deepseek-chat',              true,  NULL, NULL),  -- ⚠ 'deepseek-chat' aponta p/ V3
-    ('Sabiazinho-4',     'Maritaca AI', 'sabiazinho-4',               false, NULL, NULL);  -- ⚠ verificar id
+    -- sem pin, a 2.5 só é servida a contas que já a usaram
+    ('Gemini 2.5 Flash', 'Google',      'gemini-2.5-flash',           false, 0.30, 2.50),
+    -- sem pin, a série K2 fecha para contas novas em 2026-10-31 e sai até o fim de 2026-12
+    ('Kimi K2.6',        'Moonshot AI', 'kimi-k2.6',                  false, NULL, NULL),
+    -- sem pin: hoje servido pelo DeepSeek-V4.1-Flash-1017, preço varia por horário
+    ('DeepSeek Flash',   'DeepSeek',    'deepseek-flash',             false, NULL, NULL),
+    -- preço em BRL (R$ 1,00 / R$ 4,00), fora da unidade das colunas
+    ('Sabiazinho-4',     'Maritaca AI', 'sabiazinho-4-2026-01-06',    false, NULL, NULL);
 
 -- ----------------------------------------------------------------------------
 -- execucao  (uma "tentativa" do desenho experimental)
@@ -200,12 +204,15 @@ CREATE TABLE resposta (
     num_reapresentacoes smallint NOT NULL DEFAULT 0,  -- reprompts até obter alternativa válida
     modelo_retornado    text,            -- campo 'model' da resposta da API
     system_fingerprint  text,            -- config de backend (OpenAI); NULL se o provedor não envia
+    motivo_parada       text,            -- finish_reason / stop_reason, valor cru do provedor
     respondida_em       timestamptz
 );
 CREATE INDEX resposta_letra_idx ON resposta (letra_escolhida);
 COMMENT ON TABLE resposta IS 'Resultado parseado de uma execução: alternativa escolhida, raciocínio, tokens e logprob.';
 COMMENT ON COLUMN resposta.modelo_retornado IS
     'Versão que a API diz ter servido. Acusa troca de modelo atrás de um identificador sem data durante a coleta (ADR-007).';
+COMMENT ON COLUMN resposta.motivo_parada IS
+    'Por que a última chamada parou, no vocabulário do provedor (OpenAI-compat: stop/length/content_filter; Anthropic: end_turn/max_tokens/refusal). Separa resposta cortada pelo limite de tokens de resposta sem letra.';
 COMMENT ON COLUMN resposta.logprob_escolhida IS
     'Logprob do token da alternativa escolhida. INATIVO: o adaptador não alinha token<->letra, então fica sempre NULL — não assuma o dado na análise.';
 
