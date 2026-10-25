@@ -1,7 +1,7 @@
 requests>=2.31
 PyMuPDF>=1.24
 psycopg[binary]>=3.1
-openai>=1.0           # adaptador OpenAI-compatível (5 dos 6 modelos)
+openai>=1.0           # adaptador OpenAI-compatível (6 dos 7 modelos)
 anthropic>=0.40,<1    # adaptador da Claude; o 0.x fala a API 2023-06-01, que ainda aceita temperature
 python-dotenv>=1.0  # carrega o arquivo .env para o ambiente (chaves de API, DATABASE_URL)
 pandas>=2.0         # etapa 5 (estatisticas.py): agregação das métricas em DataFrame

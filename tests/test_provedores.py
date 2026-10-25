@@ -45,8 +45,8 @@ class TestContratoSeedRegistro(unittest.TestCase):
             with self.subTest(provedor=prov):
                 self.assertIn(prov, semeados, f"adaptador '{prov}' sem modelo no seed")
 
-    def test_seed_tem_os_seis_modelos(self):
-        self.assertEqual(len(_provedores_semeados()), 6)
+    def test_seed_tem_os_sete_modelos(self):
+        self.assertEqual(len(_provedores_semeados()), 7)
 
 
 class TestMotivoIndisponivel(unittest.TestCase):
@@ -171,6 +171,18 @@ class TestRegrasComuns(unittest.TestCase):
                 kwargs = self._chamar(classe, resposta, max_tokens=123)
                 self.assertEqual((kwargs["model"], kwargs["max_tokens"]), ("m", 123))
 
+    def test_parametros_do_modelo_vao_no_extra_body(self):
+        for classe, resposta in ADAPTADORES:
+            with self.subTest(adaptador=classe.__name__):
+                kwargs = self._chamar(classe, resposta,
+                                      parametros_extra={"reasoning_effort": "none"})
+                self.assertEqual(kwargs["extra_body"], {"reasoning_effort": "none"})
+
+    def test_sem_parametros_do_modelo_nao_envia_extra_body(self):
+        for classe, resposta in ADAPTADORES:
+            with self.subTest(adaptador=classe.__name__):
+                self.assertNotIn("extra_body", self._chamar(classe, resposta))
+
     def test_falha_do_sdk_vira_erro_provedor(self):
         for classe, _ in ADAPTADORES:
             with self.subTest(adaptador=classe.__name__):
@@ -222,8 +234,8 @@ class TestObterProvedor(unittest.TestCase):
                         os.environ[cfg["api_key_env"]] = anterior
                 self.assertIsInstance(provedor, cfg["classe"])
                 self.assertEqual(provedor.nome, prov)
-                if "extra_body" in cfg:
-                    self.assertEqual(provedor._extra_body, cfg["extra_body"])
+                self.assertEqual(provedor.campo_max_tokens,
+                                 cfg.get("opcoes", {}).get("campo_max_tokens", "max_tokens"))
 
 
 class TestAdaptadorAnthropic(unittest.TestCase):
@@ -270,18 +282,13 @@ class TestAdaptadorOpenAICompat(unittest.TestCase):
         self.assertEqual(resp.modelo_retornado, "deepseek-flash")
         self.assertEqual(resp.motivo_parada, "length")
 
-    def test_extra_body_enviado_quando_configurado(self):
+    def test_campo_max_tokens_configuravel(self):
         cliente = _ClienteFalso(_resposta_openai())
         _com_cliente(ProvedorOpenAICompat, cliente,
-                     extra_body={"thinking": {"type": "disabled"}}).responder(
-            RequisicaoLLM(identificador_api="deepseek-flash", mensagens=MENSAGENS))
-        self.assertEqual(cliente.kwargs["extra_body"], {"thinking": {"type": "disabled"}})
-
-    def test_sem_extra_body_nao_envia_o_campo(self):
-        cliente = _ClienteFalso(_resposta_openai())
-        _com_cliente(ProvedorOpenAICompat, cliente).responder(
-            RequisicaoLLM(identificador_api="gpt-4o-mini-2024-07-18", mensagens=MENSAGENS))
-        self.assertNotIn("extra_body", cliente.kwargs)
+                     campo_max_tokens="max_completion_tokens").responder(
+            RequisicaoLLM(identificador_api="gpt-5.6-sol", mensagens=MENSAGENS, max_tokens=99))
+        self.assertEqual(cliente.kwargs["max_completion_tokens"], 99)
+        self.assertNotIn("max_tokens", cliente.kwargs)
 
 
 if __name__ == "__main__":

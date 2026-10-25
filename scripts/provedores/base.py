@@ -47,6 +47,9 @@ class RequisicaoLLM:
     temperatura: Optional[float] = None  # None = não enviar (usa o padrão da API; default do benchmark)
     max_tokens: int = 4096
     pedir_logprobs: bool = False       # só tem efeito onde o provedor expõe logprobs
+    # modelo.parametros_api: campos próprios do modelo (ex.: raciocínio desligado),
+    # enviados como estão no corpo da chamada.
+    parametros_extra: dict = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -89,21 +92,30 @@ class ProvedorLLM(ABC):
 
 class ProvedorAPI(ProvedorLLM):
     """Base das APIs reais. Concentra o que precisa ser igual para todo modelo
-    (timeout, tentativas, max_tokens, regra da temperatura, normalização de erro);
-    a subclasse implementa só os quatro ganchos específicos do SDK."""
+    (timeout, tentativas, max_tokens, regra da temperatura, parâmetros do modelo,
+    normalização de erro); a subclasse implementa só os quatro ganchos do SDK.
+
+    ``campo_max_tokens`` é o nome do limite de saída na API: a OpenAI exige
+    ``max_completion_tokens`` nos modelos de raciocínio (GPT-5.x)."""
 
     def __init__(self, *, nome: str, api_key: str, base_url: Optional[str] = None,
+                 campo_max_tokens: str = "max_tokens",
                  timeout: float = 120.0, max_retries: int = 3) -> None:
         self.nome = nome
+        self.campo_max_tokens = campo_max_tokens
         self._client = self._criar_cliente(api_key=api_key, base_url=base_url,
                                            timeout=timeout, max_retries=max_retries)
 
     def responder(self, req: RequisicaoLLM) -> RespostaLLM:
-        kwargs: dict = {"model": req.identificador_api, "max_tokens": req.max_tokens}
+        kwargs: dict = {"model": req.identificador_api, self.campo_max_tokens: req.max_tokens}
         # None => não enviar (usa o padrão da API, default do benchmark).
         if req.temperatura is not None:
             kwargs["temperature"] = req.temperatura
         kwargs.update(self._parametros(req))
+        # extra_body (aceito pelos SDKs openai e anthropic) mescla os campos no JSON
+        # da requisição, inclusive os fora do padrão do SDK.
+        if req.parametros_extra:
+            kwargs["extra_body"] = req.parametros_extra
         try:
             resp = self._chamar(kwargs)
         except Exception as e:  # noqa: BLE001 - normaliza qualquer falha do SDK

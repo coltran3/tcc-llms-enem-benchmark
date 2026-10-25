@@ -143,27 +143,38 @@ CREATE TABLE modelo (
     identificador_api        text    NOT NULL UNIQUE, -- 'gpt-4o-mini-2024-07-18'
     expoe_logprobs           boolean NOT NULL DEFAULT false,
     custo_entrada_por_milhao numeric(10,4),           -- USD por 1M tokens (opcional)
-    custo_saida_por_milhao   numeric(10,4)
+    custo_saida_por_milhao   numeric(10,4),
+    parametros_api           jsonb   NOT NULL DEFAULT '{}'
 );
 COMMENT ON TABLE modelo IS 'LLM avaliada, com identificador exato de versão para reprodutibilidade.';
+COMMENT ON COLUMN modelo.parametros_api IS
+    'Campos próprios do modelo enviados como estão em toda chamada (ex.: raciocínio desligado). Registra no BD exatamente o que a coleta pediu a cada modelo.';
 
--- As 6 LLMs do benchmark, semeadas aqui (como as áreas) para o schema ser
+-- As 7 LLMs do benchmark, semeadas aqui (como as áreas) para o schema ser
 -- autossuficiente e reprodutível. 'provedor' casa com o registro de adaptadores
--- em scripts/provedores/registro.py; 'identificador_api' fixa a versão exata onde
--- o provedor oferece pin. Ids e prazos conferidos na doc de cada provedor em 2026-10-23.
+-- em scripts/provedores/registro.py, 'identificador_api' fixa a versão exata onde
+-- o provedor oferece pin. Ids e prazos conferidos na doc de cada provedor em 2026-10-24.
+-- Todos rodam sem raciocínio: os que raciocinam por padrão desligam em parametros_api.
 INSERT INTO modelo (nome, provedor, identificador_api, expoe_logprobs,
-                    custo_entrada_por_milhao, custo_saida_por_milhao) VALUES
+                    custo_entrada_por_milhao, custo_saida_por_milhao, parametros_api) VALUES
     -- deprecated em 2026-10-14, sai do ar em 2027-01-14
-    ('GPT-4o mini',      'OpenAI',      'gpt-4o-mini-2024-07-18',     true,  0.15, 0.60),
-    ('Claude Haiku 4.5', 'Anthropic',   'claude-haiku-4-5-20251001',  false, 1.00, 5.00),
-    -- sem pin, a 2.5 só é servida a contas que já a usaram
-    ('Gemini 2.5 Flash', 'Google',      'gemini-2.5-flash',           false, 0.30, 2.50),
+    ('GPT-4o mini',      'OpenAI',      'gpt-4o-mini-2024-07-18',     true,  0.15, 0.60, '{}'),
+    ('Claude Haiku 4.5', 'Anthropic',   'claude-haiku-4-5-20251001',  false, 1.00, 5.00, '{}'),
+    -- sem pin, a 2.5 está fechada a contas novas. Preço dobra em 2027-01-01.
+    -- "none" zera os tokens de raciocínio (na 3.8 não zera, por isso a 3.6)
+    ('Gemini 3.6 Flash', 'Google',      'gemini-3.6-flash',           false, 0.75, 3.75,
+     '{"reasoning_effort": "none"}'),
     -- sem pin, a série K2 fecha para contas novas em 2026-10-31 e sai até o fim de 2026-12
-    ('Kimi K2.6',        'Moonshot AI', 'kimi-k2.6',                  false, NULL, NULL),
+    ('Kimi K2.6',        'Moonshot AI', 'kimi-k2.6',                  false, NULL, NULL,
+     '{"thinking": {"type": "disabled"}}'),
     -- sem pin: hoje servido pelo DeepSeek-V4.1-Flash-1017, preço varia por horário
-    ('DeepSeek Flash',   'DeepSeek',    'deepseek-flash',             false, NULL, NULL),
+    ('DeepSeek Flash',   'DeepSeek',    'deepseek-flash',             false, NULL, NULL,
+     '{"thinking": {"type": "disabled"}}'),
     -- preço em BRL (R$ 1,00 / R$ 4,00), fora da unidade das colunas
-    ('Sabiazinho-4',     'Maritaca AI', 'sabiazinho-4-2026-01-06',    false, NULL, NULL);
+    ('Sabiazinho-4',     'Maritaca AI', 'sabiazinho-4-2026-01-06',    false, NULL, NULL, '{}'),
+    -- sem pin. Preço promocional até pelo menos 2026-11-21 (lançamento: 5,00 / 30,00)
+    ('GPT-5.6 Sol',      'OpenAI',      'gpt-5.6-sol',                false, 4.00, 20.00,
+     '{"reasoning_effort": "none"}');
 
 -- ----------------------------------------------------------------------------
 -- execucao  (uma "tentativa" do desenho experimental)

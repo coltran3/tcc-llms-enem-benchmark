@@ -168,26 +168,31 @@ que se repetiria em toda chamada (chave inválida, sem saldo, sem acesso ao mode
 interrompe só aquele modelo; os demais seguem, e o comando sai com código 2.
 
 **Integração extensível (ADR-006):** os adaptadores ficam em `scripts/provedores/`,
-sob um contrato neutro à API (mensagens `role`/`content`). 5 dos 6 modelos usam o
+sob um contrato neutro à API (mensagens `role`/`content`). 6 dos 7 modelos usam o
 mesmo adaptador OpenAI-compatível (variando só `base_url`); a **Claude** usa um
 adaptador próprio (`anthropic.py`, SDK oficial). As chaves vêm **só de variáveis
 de ambiente** (o registro guarda o nome da env, nunca o segredo):
 
-| Provedor | env da chave | modelo | `identificador_api` |
-|---|---|---|---|
-| OpenAI | `OPENAI_API_KEY` | GPT-4o mini | `gpt-4o-mini-2024-07-18` |
-| Anthropic | `ANTHROPIC_API_KEY` | Claude Haiku 4.5 | `claude-haiku-4-5-20251001` |
-| Google | `GEMINI_API_KEY` | Gemini 2.5 Flash | `gemini-2.5-flash` |
-| Moonshot AI | `MOONSHOT_API_KEY` | Kimi K2.6 | `kimi-k2.6` |
-| DeepSeek | `DEEPSEEK_API_KEY` | DeepSeek Flash | `deepseek-flash` |
-| Maritaca AI | `MARITACA_API_KEY` | Sabiazinho-4 | `sabiazinho-4-2026-01-06` |
+| Provedor | env da chave | modelo | `identificador_api` | `parametros_api` |
+|---|---|---|---|---|
+| OpenAI | `OPENAI_API_KEY` | GPT-4o mini | `gpt-4o-mini-2024-07-18` | — |
+| OpenAI | `OPENAI_API_KEY` | GPT-5.6 Sol | `gpt-5.6-sol` | `reasoning_effort: none` |
+| Anthropic | `ANTHROPIC_API_KEY` | Claude Haiku 4.5 | `claude-haiku-4-5-20251001` | — |
+| Google | `GEMINI_API_KEY` | Gemini 3.6 Flash | `gemini-3.6-flash` | `reasoning_effort: none` |
+| Moonshot AI | `MOONSHOT_API_KEY` | Kimi K2.6 | `kimi-k2.6` | `thinking: disabled` |
+| DeepSeek | `DEEPSEEK_API_KEY` | DeepSeek Flash | `deepseek-flash` | `thinking: disabled` |
+| Maritaca AI | `MARITACA_API_KEY` | Sabiazinho-4 | `sabiazinho-4-2026-01-06` | — |
 
-> Ids e endpoints conferidos na doc de cada provedor em 2026-10-23. Prazos que
+Todos os modelos rodam **sem raciocínio**. Os que raciocinam por padrão desligam
+isso em `modelo.parametros_api`, que fica no seed e é enviado como está em toda
+chamada; assim o BD registra o que foi pedido a cada modelo.
+
+> Ids e endpoints conferidos na doc de cada provedor em 2026-10-24. Prazos que
 > limitam a coleta: o GPT-4o mini sai do ar em 2027-01-14; a série K2 da Kimi fecha
-> para contas novas em 2026-10-31 e sai do ar até o fim de 2026-12; o Gemini 2.5
-> Flash só é servido a contas que já o usaram. Kimi K2.6 e DeepSeek Flash rodam com
-> `thinking` desligado, como os modelos de chat que substituíram
-> (`kimi-k2-0711-preview` e `deepseek-chat`, ambos retirados).
+> para contas novas em 2026-10-31 e sai do ar até o fim de 2026-12; o preço do
+> Gemini 3.6 Flash dobra em 2027-01-01. O Gemini 2.5 Flash não é mais servido a
+> contas novas, e no 3.8 Flash o `reasoning_effort: none` não zera o raciocínio,
+> por isso o 3.6. O `kimi-k2-0711-preview` e o `deepseek-chat` foram retirados.
 
 ### 5. Estatísticas — `estatisticas.py`
 
@@ -284,7 +289,7 @@ Atributos derivados (ex.: `acerto`) ficam em **views**, não nas tabelas:
 │   ├── estatisticas.py       # etapa 5: acurácia (geral/área) + ASR (lê o BD, pandas)
 │   ├── provedores/           # camada de integração (adaptadores de LLM, ADR-006)
 │   │   ├── base.py           #   contrato neutro à API (ProvedorLLM, Requisicao/Resposta) + ProvedorAPI (regras comuns)
-│   │   ├── openai_compat.py  #   adaptador OpenAI-compatível (5 dos 6 modelos)
+│   │   ├── openai_compat.py  #   adaptador OpenAI-compatível (6 dos 7 modelos)
 │   │   ├── anthropic.py      #   adaptador da Claude (SDK anthropic)
 │   │   └── registro.py       #   provedor → adaptador/env/base_url (ponto de extensão)
 │   ├── cores.py              # vocabulário de cores de caderno (compartilhado)

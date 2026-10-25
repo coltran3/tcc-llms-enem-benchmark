@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Adaptador para provedores que falam o padrão OpenAI (Chat Completions).
 
-Atende 5 dos 6 modelos (OpenAI, Google, Moonshot, DeepSeek, Maritaca) variando só
-``base_url``, a env da chave e ``extra_body``; a Claude tem adaptador próprio.
+Atende 6 dos 7 modelos (OpenAI, Google, Moonshot, DeepSeek, Maritaca) variando só
+``base_url`` e a env da chave; a Claude tem adaptador próprio.
 """
 from __future__ import annotations
 
@@ -12,12 +12,7 @@ from .base import ProvedorAPI, RequisicaoLLM, RespostaLLM, importar_sdk
 
 
 class ProvedorOpenAICompat(ProvedorAPI):
-    """Cliente Chat Completions. A config (chave, base_url, extra_body) vem do registro.
-    ``extra_body`` leva campos fora do padrão OpenAI, enviados em toda chamada."""
-
-    def __init__(self, *, extra_body: Optional[dict] = None, **config: Any) -> None:
-        self._extra_body = extra_body
-        super().__init__(**config)
+    """Cliente Chat Completions. A config (chave, base_url) vem do registro."""
 
     def _criar_cliente(self, *, api_key: str, base_url: Optional[str],
                        timeout: float, max_retries: int) -> Any:
@@ -30,8 +25,6 @@ class ProvedorOpenAICompat(ProvedorAPI):
         params: dict = {"messages": req.mensagens}
         if req.pedir_logprobs:
             params["logprobs"] = True
-        if self._extra_body:
-            params["extra_body"] = self._extra_body
         return params
 
     def _chamar(self, kwargs: dict) -> Any:

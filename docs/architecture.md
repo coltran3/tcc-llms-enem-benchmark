@@ -35,7 +35,7 @@ download_provas.py ──► data/raw/*.pdf + manifest.json       │
                                                           │                  ▼
                                           scripts/provedores/        estatisticas.py ──► acurácia
                                           (adaptadores de LLM)        (lê vw_resposta_    (geral/área),
-                                          OpenAI-compat ×5            avaliada; pandas)    ASR/ADR
+                                          OpenAI-compat ×6            avaliada; pandas)    ASR/ADR
                                           · Anthropic ×1
 ```
 
@@ -72,7 +72,7 @@ bugs de "arquivo desatualizado em `data/processed/`". (2) A fronteira
 A etapa 4 foi adicionada com acoplamento mínimo — os módulos Python das etapas 1–3
 **não mudaram**. Os pontos de contato:
 
-- **`db/schema.sql`** ganhou o *seed* dos 6 modelos. O texto de `modelo.provedor`
+- **`db/schema.sql`** ganhou o *seed* dos 7 modelos. O texto de `modelo.provedor`
   é a chave que liga o BD ao `registro.py` dos adaptadores — um contrato por
   string que precisa ser mantido em sincronia (ver riscos).
 - **`requirements.txt`** ganhou `openai` e `anthropic`. O import é preguiçoso nos
@@ -295,8 +295,8 @@ por índice.
 
 ### Contexto
 
-O benchmark avalia **6 LLMs** (OpenAI, Anthropic, Google, Moonshot, DeepSeek,
-Maritaca). Cinco expõem API no padrão OpenAI (Chat Completions); só a **Claude**
+O benchmark avalia **7 LLMs** de 6 provedores (OpenAI ×2, Anthropic, Google,
+Moonshot, DeepSeek, Maritaca). Seis expõem API no padrão OpenAI (Chat Completions); só a **Claude**
 foge dele (SDK próprio `anthropic`). A submissão das questões precisa ser idêntica
 entre modelos — senão a comparação é injusta — e a base tem que aceitar novos
 modelos sem reescrever o orquestrador.
@@ -308,12 +308,20 @@ Um **contrato neutro à API** baseado em mensagens `role`/`content`
 `RespostaLLM`; cada provedor é um adaptador que faz só "mensagens entram → texto +
 uso saem". A extração da letra (A–E) e o reprompt vivem no orquestrador
 (`executar_llms.py`), iguais para todo modelo. O `registro.py` mapeia
-`modelo.provedor` → `{adaptador, env da chave, base_url}` — é o **único** ponto a
-tocar para adicionar uma LLM. Um adaptador OpenAI-compatível atende os 5 modelos do
-padrão OpenAI, variando `base_url` e, onde o provedor exige campo próprio,
-`extra_body` (Kimi e DeepSeek: `thinking` desligado); a Claude tem adaptador
+`modelo.provedor` → `{adaptador, env da chave, base_url, opções}` — é o **único**
+ponto a tocar para adicionar um provedor. Um adaptador OpenAI-compatível atende os
+6 modelos do padrão OpenAI, variando `base_url` (e, na OpenAI, o nome do limite de
+saída: `max_completion_tokens`, exigido pelo GPT-5.6 Sol); a Claude tem adaptador
 próprio (`provedores/anthropic.py`), que move as mensagens `system` para o
 parâmetro `system` da Messages API.
+
+O que é de cada **modelo**, e não do provedor, fica no seed em
+`modelo.parametros_api` (jsonb) e vai como está em toda chamada (`extra_body` nos
+dois SDKs). É onde o raciocínio é desligado: todos os modelos rodam sem raciocínio,
+e Gemini 3.6 Flash, GPT-5.6 Sol, Kimi K2.6 e DeepSeek Flash, que raciocinam por
+padrão, recebem `reasoning_effort: none` ou `thinking: disabled`. Guardar isso no
+BD, e não no código, deixa registrado junto dos resultados o que foi pedido a
+cada modelo.
 
 As regras que precisam ser iguais para todo modelo ficam numa base só,
 `ProvedorAPI` (*template method*): timeout, tentativas, `max_tokens`, "temperatura
@@ -350,11 +358,14 @@ caminho único pesa mais que a economia de uma camada.
   chave, custo **nem escrita no banco** — não contamina o benchmark real.
 - ✅ Idempotência/retomada: cada execução é uma linha única
   `(questao, modelo, fase, numero_execucao)` com commit por execução.
-- ⚠️ Ids sem data (`gemini-2.5-flash`, `kimi-k2.6`, `deepseek-flash`) podem
-  mudar de versão atrás do mesmo nome; `resposta.modelo_retornado` registra o que
-  cada provedor diz ter servido. Ids e endpoints conferidos em 2026-10-23, quando
-  `kimi-k2-0711-preview` e `deepseek-chat` já tinham sido retirados e foram
-  trocados por `kimi-k2.6` e `deepseek-flash`.
+- ⚠️ Ids sem data (`gemini-3.6-flash`, `gpt-5.6-sol`, `kimi-k2.6`,
+  `deepseek-flash`) podem mudar de versão atrás do mesmo nome;
+  `resposta.modelo_retornado` registra o que cada provedor diz ter servido (a
+  Maritaca devolve o alias `sabiazinho-4`, não a versão fixada). Ids e endpoints
+  conferidos em 2026-10-24: `kimi-k2-0711-preview` e `deepseek-chat` já tinham
+  sido retirados (trocados por `kimi-k2.6` e `deepseek-flash`), o
+  `gemini-2.5-flash` estava fechado a contas novas, e no `gemini-3.8-flash` o
+  `reasoning_effort: none` não zerava o raciocínio, por isso o `gemini-3.6-flash`.
 - ✅ Erro que se repetiria em toda chamada (HTTP 401, 402, 403, 404 ou saldo
   esgotado da OpenAI) vira `ErroDefinitivo`: o orquestrador para aquele modelo e
   segue com os outros, em vez de marcar `erro` em todas as execuções dele. HTTP 400
@@ -553,7 +564,7 @@ responde a partir da descrição, não da figura — é um estrato diferente do 
 | `_eh_ruido` descarta linha pelo conteúdo | Texto de questão apagado sem flag | **Auditado (2026-10-23)** nos 10 anos: rodapé exigia o formato completo (fix `2ff4e03`, 2019 MT 142 e 2024 MT 163); número isolado usava `BANDA_TOPO` (115), mas em 2021 a questão começa em y≈77 → `BANDA_TOPO_NUMERO` (70), recupera 2021 MT 137/170. Marca d'água com espaço entre as repetições passou a casar (`WATERMARK_RE`, ADR-003). Demais descartes conferidos: só cabeçalho, rodapé, marca d'água e numeração de linha |
 | Questão termina no próximo marcador | Última questão do D1 (LC 45) absorve a proposta de redação | **Resolvido:** `REDACAO_RE` encerra a questão no início da proposta, como a folha de rascunho (ADR-003) |
 | `scripts/` não é pacote | Quebra fora do cwd esperado | Guard de `sys.path` nos scripts torna os imports-irmãos robustos a cwd/`-m`; `pyproject.toml` segue como evolução (code-review #6) |
-| `identificador_api`/`base_url` errados num provedor | Chamada falha / modelo errado | **Conferidos** na doc de cada provedor em 2026-10-23; `--listar-modelos` mostra o estado |
+| `identificador_api`/`base_url` errados num provedor | Chamada falha / modelo errado | **Conferidos** na doc de cada provedor em 2026-10-24 e no teste de fumaça (uma chamada real por modelo); `--listar-modelos` mostra o estado |
 | Modelo retirado no meio da coleta | Modelo fica com execuções incompletas | Prazos no seed: GPT-4o mini até 2027-01-14, série K2 até o fim de 2026-12 (e fechada a contas novas desde 2026-10-31); a retomada refaz só o que faltou |
 | Classificação de erro (`classificacao_erro`) ainda não implementada | Bloco seguinte | Schema e dupla anotação já preparados |
 | ASR mede repetição em-sessão, não *temporal consistency* | Comparabilidade com Onan2026 limitada | **Documentado** (ADR-007): assumido na POC (TCC 1); 5 runs ao longo do tempo ficam pro TCC final (timestamps já no schema) |

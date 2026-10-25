@@ -163,7 +163,7 @@ def selecionar_modelos(cur, filtros: Optional[list[str]]) -> list[dict]:
     """Modelos do BD, opcionalmente filtrados por nome ou identificador_api
     (case-insensitive). Levanta ValueError se algum filtro não casar."""
     cur.execute(
-        "SELECT id, nome, provedor, identificador_api, expoe_logprobs FROM modelo "
+        "SELECT id, nome, provedor, identificador_api, expoe_logprobs, parametros_api FROM modelo "
         "ORDER BY nome"
     )
     todos = cur.fetchall()
@@ -280,6 +280,7 @@ def gravar_resposta(cur, exec_id: int, resp: RespostaLLM, letra: Optional[str],
 def responder_com_reprompt(provedor: ProvedorLLM, identificador_api: str,
                            mensagens: list[dict], *, temperatura: float,
                            pedir_logprobs: bool, max_reprompts: int,
+                           parametros_extra: Optional[dict] = None,
                            ) -> tuple[RespostaLLM, Optional[str], str, int]:
     """Chama o provedor; se não vier letra válida, reapresenta até max_reprompts.
     Devolve (ultima_resposta, letra, cadeia, num_reapresentacoes)."""
@@ -291,6 +292,7 @@ def responder_com_reprompt(provedor: ProvedorLLM, identificador_api: str,
             mensagens=historico,
             temperatura=temperatura,
             pedir_logprobs=pedir_logprobs,
+            parametros_extra=parametros_extra or {},
         ))
         letra, cadeia = extrair_letra(resp.texto)
         if letra is not None or num_reaps >= max_reprompts:
@@ -427,7 +429,8 @@ def main(argv: Optional[list] = None) -> int:
                             provedor, m["identificador_api"], mensagens,
                             temperatura=args.temperatura,
                             pedir_logprobs=m["expoe_logprobs"],
-                            max_reprompts=args.max_reprompts)
+                            max_reprompts=args.max_reprompts,
+                            parametros_extra=m["parametros_api"])
                         cont["concluida"] += 1
                         if letra is None:
                             cont["sem_letra"] += 1
@@ -444,7 +447,8 @@ def main(argv: Optional[list] = None) -> int:
                             provedor, m["identificador_api"], mensagens,
                             temperatura=args.temperatura,
                             pedir_logprobs=m["expoe_logprobs"],
-                            max_reprompts=args.max_reprompts)
+                            max_reprompts=args.max_reprompts,
+                            parametros_extra=m["parametros_api"])
                     except ErroProvedor as e:
                         with conn.transaction():
                             cur.execute("UPDATE execucao SET status='erro', "

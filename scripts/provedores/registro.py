@@ -2,9 +2,10 @@
 """Registro de provedores — o ÚNICO ponto a tocar ao adicionar uma LLM (ADR-006).
 
 Mapeia ``modelo.provedor`` (texto exato semeado em db/schema.sql) -> {adaptador,
-env da chave, base_url, extra_body opcional}; o orquestrador não muda. Construtor
-comum a todos os adaptadores: ``Classe(nome, api_key, base_url)``. Endpoints
-conferidos na doc de cada provedor em 2026-10-23.
+env da chave, base_url, opções do adaptador}; o orquestrador não muda. Construtor
+comum a todos os adaptadores: ``Classe(nome, api_key, base_url, **opcoes)``. O que
+é de cada modelo (ex.: raciocínio desligado) fica em ``modelo.parametros_api``, não
+aqui. Endpoints conferidos na doc de cada provedor em 2026-10-24.
 """
 from __future__ import annotations
 
@@ -25,16 +26,14 @@ class ProvedorNaoDisponivel(RuntimeError):
         self.motivo = motivo
 
 
-# Kimi K2.6 e DeepSeek Flash pensam por padrão; desligado para seguirem como os
-# modelos de chat que substituem (kimi-k2-0711-preview e deepseek-chat).
-SEM_THINKING = {"thinking": {"type": "disabled"}}
-
 # provedor (== modelo.provedor) -> configuração do adaptador.
 PROVEDORES: dict[str, dict] = {
     "OpenAI": {
         "classe": ProvedorOpenAICompat,
         "api_key_env": "OPENAI_API_KEY",
         "base_url": None,  # endpoint padrão da OpenAI
+        # o GPT-5.6 Sol recusa max_tokens (HTTP 400); o GPT-4o mini aceita os dois.
+        "opcoes": {"campo_max_tokens": "max_completion_tokens"},
     },
     "Anthropic": {
         "classe": ProvedorAnthropic,
@@ -50,13 +49,11 @@ PROVEDORES: dict[str, dict] = {
         "classe": ProvedorOpenAICompat,
         "api_key_env": "MOONSHOT_API_KEY",
         "base_url": "https://api.moonshot.ai/v1",
-        "extra_body": SEM_THINKING,
     },
     "DeepSeek": {
         "classe": ProvedorOpenAICompat,
         "api_key_env": "DEEPSEEK_API_KEY",
         "base_url": "https://api.deepseek.com",
-        "extra_body": SEM_THINKING,
     },
     "Maritaca AI": {
         "classe": ProvedorOpenAICompat,
@@ -84,10 +81,9 @@ def obter_provedor(provedor: str) -> ProvedorLLM:
     if motivo is not None:
         raise ProvedorNaoDisponivel(motivo)
     cfg = PROVEDORES[provedor]
-    extras = {"extra_body": cfg["extra_body"]} if "extra_body" in cfg else {}
     return cfg["classe"](
         nome=provedor,
         api_key=os.environ[cfg["api_key_env"]],
         base_url=cfg["base_url"],
-        **extras,
+        **cfg.get("opcoes", {}),
     )
