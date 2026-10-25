@@ -4,7 +4,7 @@ Contrato neutro à API em base.py; ponto de extensão em registro.py.
 """
 from __future__ import annotations
 
-from .base import ErroProvedor, ProvedorLLM, RequisicaoLLM, RespostaLLM
+from .base import ErroProvedor, ProvedorAPI, ProvedorLLM, RequisicaoLLM, RespostaLLM
 from .registro import (
     PROVEDORES,
     ProvedorNaoDisponivel,
@@ -14,6 +14,7 @@ from .registro import (
 
 __all__ = [
     "ErroProvedor",
+    "ProvedorAPI",
     "ProvedorLLM",
     "RequisicaoLLM",
     "RespostaLLM",

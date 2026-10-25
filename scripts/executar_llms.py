@@ -262,11 +262,12 @@ def gravar_resposta(cur, exec_id: int, resp: RespostaLLM, letra: Optional[str],
     cur.execute(
         "INSERT INTO resposta (execucao_id, letra_escolhida, cadeia_raciocinio, "
         "texto_bruto, tokens_entrada, tokens_saida, logprob_escolhida, "
-        "num_reapresentacoes, modelo_retornado, system_fingerprint, respondida_em) "
-        "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s, now())",
+        "num_reapresentacoes, modelo_retornado, system_fingerprint, motivo_parada, "
+        "respondida_em) "
+        "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s, now())",
         (exec_id, letra, cadeia or None, resp.texto, resp.tokens_entrada,
          resp.tokens_saida, resp.logprob_escolhida, num_reaps,
-         resp.modelo_retornado, resp.system_fingerprint),
+         resp.modelo_retornado, resp.system_fingerprint, resp.motivo_parada),
     )
     cur.execute("UPDATE execucao SET status='concluida', finalizada_em=now() WHERE id=%s",
                 (exec_id,))

@@ -2,57 +2,46 @@
 """Adaptador para provedores que falam o padrão OpenAI (Chat Completions).
 
 Atende 5 dos 6 modelos (OpenAI, Google, Moonshot, DeepSeek, Maritaca) variando só
-``base_url`` e a env da chave; a Claude fica fora (ver registro.py). O SDK
-``openai`` é importado de forma preguiçosa para o pacote ``provedores`` continuar
-importável sem a dependência (o provedor falso do --dry-run não precisa dela).
+``base_url``, a env da chave e ``extra_body``; a Claude tem adaptador próprio.
 """
 from __future__ import annotations
 
-from typing import Optional
+from typing import Any, Optional
 
-from .base import ErroProvedor, ProvedorLLM, RequisicaoLLM, RespostaLLM
+from .base import ProvedorAPI, RequisicaoLLM, RespostaLLM, importar_sdk
 
 
-class ProvedorOpenAICompat(ProvedorLLM):
-    """Cliente Chat Completions. A config (chave, base_url) vem do registro."""
+class ProvedorOpenAICompat(ProvedorAPI):
+    """Cliente Chat Completions. A config (chave, base_url, extra_body) vem do registro.
+    ``extra_body`` leva campos fora do padrão OpenAI, enviados em toda chamada."""
 
-    def __init__(self, *, nome: str, api_key: str, base_url: Optional[str] = None,
-                 timeout: float = 120.0, max_retries: int = 3) -> None:
-        self.nome = nome
-        try:
-            from openai import OpenAI
-        except ImportError as e:  # pragma: no cover - mensagem de setup
-            raise ErroProvedor(
-                "pacote 'openai' não instalado — rode: pip install -r requirements.txt"
-            ) from e
+    def __init__(self, *, extra_body: Optional[dict] = None, **config: Any) -> None:
+        self._extra_body = extra_body
+        super().__init__(**config)
+
+    def _criar_cliente(self, *, api_key: str, base_url: Optional[str],
+                       timeout: float, max_retries: int) -> Any:
         # base_url=None usa o endpoint padrão da OpenAI; os demais provedores
         # OpenAI-compatíveis passam a sua própria URL.
-        self._client = OpenAI(api_key=api_key, base_url=base_url,
-                              timeout=timeout, max_retries=max_retries)
+        return importar_sdk("openai").OpenAI(api_key=api_key, base_url=base_url,
+                                              timeout=timeout, max_retries=max_retries)
 
-    def responder(self, req: RequisicaoLLM) -> RespostaLLM:
-        kwargs: dict = dict(
-            model=req.identificador_api,
-            messages=req.mensagens,
-            max_tokens=req.max_tokens,
-        )
-        # temperatura=None => não enviar (usa o padrão da API). Caso contrário,
-        # envia o valor (0 = determinístico, escolha do benchmark).
-        if req.temperatura is not None:
-            kwargs["temperature"] = req.temperatura
+    def _parametros(self, req: RequisicaoLLM) -> dict:
+        params: dict = {"messages": req.mensagens}
         if req.pedir_logprobs:
-            kwargs["logprobs"] = True
+            params["logprobs"] = True
+        if self._extra_body:
+            params["extra_body"] = self._extra_body
+        return params
 
-        try:
-            resp = self._client.chat.completions.create(**kwargs)
-        except Exception as e:  # noqa: BLE001 - normaliza qualquer falha do SDK
-            raise ErroProvedor(f"{self.nome}: {type(e).__name__}: {e}") from e
+    def _chamar(self, kwargs: dict) -> Any:
+        return self._client.chat.completions.create(**kwargs)
 
+    def _normalizar(self, resp: Any) -> RespostaLLM:
         escolha = resp.choices[0]
-        texto = escolha.message.content or ""
         uso = getattr(resp, "usage", None)
         return RespostaLLM(
-            texto=texto,
+            texto=escolha.message.content or "",
             tokens_entrada=getattr(uso, "prompt_tokens", None) if uso else None,
             tokens_saida=getattr(uso, "completion_tokens", None) if uso else None,
             # logprob da letra exige alinhar token<->letra; adiado (fica NULL). Os
@@ -60,5 +49,6 @@ class ProvedorOpenAICompat(ProvedorLLM):
             logprob_escolhida=None,
             modelo_retornado=getattr(resp, "model", None),
             system_fingerprint=getattr(resp, "system_fingerprint", None),  # nem todo provedor envia
-            bruto=getattr(escolha, "logprobs", None),
+            motivo_parada=getattr(escolha, "finish_reason", None),
+            bruto=resp,
         )

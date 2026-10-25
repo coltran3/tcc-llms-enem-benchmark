@@ -5,10 +5,11 @@ docs/architecture.md, ADR-006).
 O orquestrador fala em mensagens ``role``/``content`` e recebe uma ``RespostaLLM``;
 um adaptador faz só "mensagens entram -> texto + uso saem". A extração da letra e o
 reprompt ficam no orquestrador (iguais para todo modelo). Provedor novo = subclasse
-de ``ProvedorLLM`` + entrada em ``registro.py``, sem tocar o orquestrador.
+de ``ProvedorAPI`` + entrada em ``registro.py``, sem tocar o orquestrador.
 """
 from __future__ import annotations
 
+import importlib
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from typing import Any, Optional
@@ -44,12 +45,15 @@ class RespostaLLM:
     # troca de modelo/backend atrás do mesmo identificador durante a coleta.
     modelo_retornado: Optional[str] = None
     system_fingerprint: Optional[str] = None
-    bruto: Any = field(default=None, repr=False)  # payload cru, p/ auditoria/debug
+    # Valor cru do provedor (finish_reason da OpenAI, stop_reason da Anthropic):
+    # separa resposta cortada por max_tokens ('length'/'max_tokens') de resposta sem letra.
+    motivo_parada: Optional[str] = None
+    bruto: Any = field(default=None, repr=False)  # objeto de resposta do SDK, p/ auditoria/debug
 
 
 class ProvedorLLM(ABC):
-    """Interface de um provedor. Subclasses recebem a config no __init__
-    (vinda do registro) e implementam apenas ``responder``."""
+    """Interface de um provedor: só ``responder``. O provedor falso do --dry-run
+    implementa direto; as APIs reais herdam de ``ProvedorAPI``."""
 
     #: nome legível do provedor, usado em logs (ex.: "OpenAI", "Anthropic").
     nome: str = "?"
@@ -62,3 +66,54 @@ class ProvedorLLM(ABC):
         rate limit, 5xx) — o orquestrador trata, não o adaptador.
         """
         raise NotImplementedError
+
+
+class ProvedorAPI(ProvedorLLM):
+    """Base das APIs reais. Concentra o que precisa ser igual para todo modelo
+    (timeout, tentativas, max_tokens, regra da temperatura, normalização de erro);
+    a subclasse implementa só os quatro ganchos específicos do SDK."""
+
+    def __init__(self, *, nome: str, api_key: str, base_url: Optional[str] = None,
+                 timeout: float = 120.0, max_retries: int = 3) -> None:
+        self.nome = nome
+        self._client = self._criar_cliente(api_key=api_key, base_url=base_url,
+                                           timeout=timeout, max_retries=max_retries)
+
+    def responder(self, req: RequisicaoLLM) -> RespostaLLM:
+        kwargs: dict = {"model": req.identificador_api, "max_tokens": req.max_tokens}
+        # None => não enviar (usa o padrão da API, default do benchmark).
+        if req.temperatura is not None:
+            kwargs["temperature"] = req.temperatura
+        kwargs.update(self._parametros(req))
+        try:
+            resp = self._chamar(kwargs)
+        except Exception as e:  # noqa: BLE001 - normaliza qualquer falha do SDK
+            raise ErroProvedor(f"{self.nome}: {type(e).__name__}: {e}") from e
+        return self._normalizar(resp)
+
+    @abstractmethod
+    def _criar_cliente(self, *, api_key: str, base_url: Optional[str],
+                       timeout: float, max_retries: int) -> Any:
+        """Importa o SDK (preguiçoso: o pacote importa sem ele) e devolve o cliente."""
+
+    @abstractmethod
+    def _parametros(self, req: RequisicaoLLM) -> dict:
+        """Campos da chamada que dependem do formato do provedor (mensagens etc.)."""
+
+    @abstractmethod
+    def _chamar(self, kwargs: dict) -> Any:
+        """Faz a chamada no SDK com os kwargs já montados."""
+
+    @abstractmethod
+    def _normalizar(self, resp: Any) -> RespostaLLM:
+        """Converte a resposta do SDK em ``RespostaLLM``."""
+
+
+def importar_sdk(modulo: str) -> Any:
+    """Importa o SDK de um adaptador, com mensagem de setup se faltar."""
+    try:
+        return importlib.import_module(modulo)
+    except ImportError as e:  # pragma: no cover - mensagem de setup
+        raise ErroProvedor(
+            f"pacote '{modulo}' não instalado — rode: pip install -r requirements.txt"
+        ) from e
