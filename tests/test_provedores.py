@@ -12,6 +12,7 @@ sys.path.insert(0, str(RAIZ / "scripts"))
 
 from provedores import (  # noqa: E402
     PROVEDORES,
+    ErroDefinitivo,
     ErroProvedor,
     RequisicaoLLM,
     motivo_indisponivel,
@@ -97,6 +98,15 @@ class _ClienteFalso:
         return self._resposta
 
 
+class _ErroAPI(Exception):
+    """Imita as exceções de API dos SDKs, que trazem ``status_code`` e ``code``."""
+
+    def __init__(self, status_code, code=None):
+        super().__init__(f"HTTP {status_code}")
+        self.status_code = status_code
+        self.code = code
+
+
 def _com_cliente(classe, cliente, **config):
     """Instancia o adaptador pelo __init__ real, trocando só o cliente do SDK."""
     subclasse = type(classe.__name__, (classe,),
@@ -168,6 +178,32 @@ class TestRegrasComuns(unittest.TestCase):
                 with self.assertRaises(ErroProvedor) as ctx:
                     provedor.responder(RequisicaoLLM(identificador_api="m", mensagens=MENSAGENS))
                 self.assertIn("TimeoutError", str(ctx.exception))
+                self.assertNotIsInstance(ctx.exception, ErroDefinitivo)
+
+    def _erro_levantado(self, classe, erro):
+        provedor = _com_cliente(classe, _ClienteFalso(erro=erro))
+        with self.assertRaises(ErroProvedor) as ctx:
+            provedor.responder(RequisicaoLLM(identificador_api="m", mensagens=MENSAGENS))
+        return ctx.exception
+
+    def test_status_que_se_repetiria_vira_erro_definitivo(self):
+        for classe, _ in ADAPTADORES:
+            for status in (401, 402, 403, 404):
+                with self.subTest(adaptador=classe.__name__, status=status):
+                    erro = self._erro_levantado(classe, _ErroAPI(status))
+                    self.assertIsInstance(erro, ErroDefinitivo)
+
+    def test_status_transitorio_ou_de_uma_questao_nao_e_definitivo(self):
+        for classe, _ in ADAPTADORES:
+            for status in (400, 429, 500, 529):
+                with self.subTest(adaptador=classe.__name__, status=status):
+                    erro = self._erro_levantado(classe, _ErroAPI(status))
+                    self.assertNotIsInstance(erro, ErroDefinitivo)
+
+    def test_saldo_esgotado_da_openai_e_definitivo(self):
+        erro = self._erro_levantado(ProvedorOpenAICompat,
+                                    _ErroAPI(429, code="insufficient_quota"))
+        self.assertIsInstance(erro, ErroDefinitivo)
 
 
 class TestObterProvedor(unittest.TestCase):

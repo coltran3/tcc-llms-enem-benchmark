@@ -355,6 +355,10 @@ caminho único pesa mais que a economia de uma camada.
   cada provedor diz ter servido. Ids e endpoints conferidos em 2026-10-23, quando
   `kimi-k2-0711-preview` e `deepseek-chat` já tinham sido retirados e foram
   trocados por `kimi-k2.6` e `deepseek-flash`.
+- ✅ Erro que se repetiria em toda chamada (HTTP 401, 402, 403, 404 ou saldo
+  esgotado da OpenAI) vira `ErroDefinitivo`: o orquestrador para aquele modelo e
+  segue com os outros, em vez de marcar `erro` em todas as execuções dele. HTTP 400
+  não interrompe, porque pode vir de uma questão só.
 - ✅ `resposta.motivo_parada` guarda o `finish_reason`/`stop_reason` cru da última
   chamada, o que separa resposta cortada pelo limite de tokens (`length`,
   `max_tokens`) de resposta em que o modelo não escolheu letra.

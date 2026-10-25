@@ -163,7 +163,9 @@ python scripts/executar_llms.py --only 2025 --area MT    # filtra ano/área
 Sem `--modelo`, roda todos os modelos semeados, mas **pula com aviso** os cuja
 chave não está no ambiente. Pedir explicitamente um modelo que não pode rodar dá
 erro com o motivo. Interromper e rodar de novo o mesmo comando **retoma** a coleta:
-execuções concluídas são puladas e as que terminaram em erro são refeitas.
+execuções concluídas são puladas e as que terminaram em erro são refeitas. Um erro
+que se repetiria em toda chamada (chave inválida, sem saldo, sem acesso ao modelo)
+interrompe só aquele modelo; os demais seguem, e o comando sai com código 2.
 
 **Integração extensível (ADR-006):** os adaptadores ficam em `scripts/provedores/`,
 sob um contrato neutro à API (mensagens `role`/`content`). 5 dos 6 modelos usam o

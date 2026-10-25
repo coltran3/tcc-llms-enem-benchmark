@@ -43,6 +43,7 @@ load_dotenv()
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from provedores import (  # noqa: E402
+    ErroDefinitivo,
     ErroProvedor,
     ProvedorLLM,
     ProvedorNaoDisponivel,
@@ -411,7 +412,10 @@ def main(argv: Optional[list] = None) -> int:
             random.Random(args.semente).shuffle(tarefas)
 
             conts: dict[int, Counter] = {m["id"]: Counter() for m, _ in ativos}
+            interrompidos: dict[int, str] = {}  # modelo_id -> erro definitivo
             for m, provedor, q in tarefas:
+                if m["id"] in interrompidos:
+                    continue
                 cont = conts[m["id"]]
                 mensagens = montar_mensagens(sistema_tpl, usuario_tpl, q, q["alternativas"])
                 for n in range(1, args.execucoes + 1):
@@ -446,6 +450,10 @@ def main(argv: Optional[list] = None) -> int:
                             cur.execute("UPDATE execucao SET status='erro', "
                                         "finalizada_em=now() WHERE id=%s", (exec_id,))
                         cont["erro"] += 1
+                        if isinstance(e, ErroDefinitivo):
+                            interrompidos[m["id"]] = str(e)
+                            LOG.error("✗ %s interrompido (erro definitivo): %s", m["nome"], e)
+                            break
                         LOG.warning("  erro %s Q%s exec %d: %s", m["nome"], q["numero"], n, e)
                         continue
                     with conn.transaction():
@@ -456,9 +464,17 @@ def main(argv: Optional[list] = None) -> int:
 
             for m, _ in ativos:
                 cont = conts[m["id"]]
-                LOG.info("%s: %d concluídas (%d sem letra válida), %d puladas, %d erros",
+                LOG.info("%s: %d concluídas (%d sem letra válida), %d puladas, %d erros%s",
                          m["nome"], cont["concluida"], cont["sem_letra"],
-                         cont["pulada"], cont["erro"])
+                         cont["pulada"], cont["erro"],
+                         " — INTERROMPIDO" if m["id"] in interrompidos else "")
+            if interrompidos:
+                houve_erro_fatal = True
+                LOG.error("modelos interrompidos por erro definitivo; corrija e rode de novo "
+                          "(a retomada continua de onde parou):")
+                for m, _ in ativos:
+                    if m["id"] in interrompidos:
+                        LOG.error("  %s: %s", m["nome"], interrompidos[m["id"]])
 
     if houve_erro_fatal:
         return 2

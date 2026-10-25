@@ -16,8 +16,26 @@ from typing import Any, Optional
 
 
 class ErroProvedor(RuntimeError):
-    """Falha ao obter resposta do provedor (rede, auth, rate limit, etc.). O
+    """Falha ao obter resposta do provedor (rede, rate limit, 5xx, etc.). O
     orquestrador captura, marca a execução como 'erro' e segue — não derruba o lote."""
+
+
+class ErroDefinitivo(ErroProvedor):
+    """Falha que se repetiria em toda chamada do modelo (chave inválida, sem saldo,
+    sem acesso, modelo inexistente). O orquestrador para de chamar aquele modelo."""
+
+
+# 401 chave inválida, 402 sem saldo, 403 sem acesso, 404 modelo inexistente.
+# 400 fica de fora: pode ser de uma questão só, e parar o modelo perderia o resto.
+STATUS_DEFINITIVOS = {401, 402, 403, 404}
+# A OpenAI devolve saldo esgotado como 429, o mesmo status do rate limit.
+CODIGOS_DEFINITIVOS = {"insufficient_quota"}
+
+
+def eh_definitivo(erro: Exception) -> bool:
+    """Lê ``status_code``/``code``, que as exceções de API dos SDKs openai e anthropic têm."""
+    return (getattr(erro, "status_code", None) in STATUS_DEFINITIVOS
+            or getattr(erro, "code", None) in CODIGOS_DEFINITIVOS)
 
 
 @dataclass(frozen=True)
@@ -63,7 +81,8 @@ class ProvedorLLM(ABC):
         """Faz uma chamada e devolve a resposta normalizada.
 
         Deve levantar ``ErroProvedor`` em falhas recuperáveis de chamada (rede,
-        rate limit, 5xx) — o orquestrador trata, não o adaptador.
+        rate limit, 5xx) e ``ErroDefinitivo`` nas que se repetiriam em toda
+        chamada — o orquestrador trata, não o adaptador.
         """
         raise NotImplementedError
 
@@ -88,7 +107,8 @@ class ProvedorAPI(ProvedorLLM):
         try:
             resp = self._chamar(kwargs)
         except Exception as e:  # noqa: BLE001 - normaliza qualquer falha do SDK
-            raise ErroProvedor(f"{self.nome}: {type(e).__name__}: {e}") from e
+            classe = ErroDefinitivo if eh_definitivo(e) else ErroProvedor
+            raise classe(f"{self.nome}: {type(e).__name__}: {e}") from e
         return self._normalizar(resp)
 
     @abstractmethod
