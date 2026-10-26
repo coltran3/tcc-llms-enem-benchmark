@@ -413,8 +413,12 @@ a própria amostragem), então diria algo sobre o serviço, não sobre o modelo.
 A mudança do serviço durante a coleta (semanas) é tratada como **risco à
 comparação**, não como métrica: a etapa 4 grava a versão devolvida pela API
 (`resposta.modelo_retornado`, `resposta.system_fingerprint`) e embaralha a ordem
-das chamadas entre modelos e questões (`executar_llms.py --semente`), para que uma
-mudança não se concentre em um modelo ou edição.
+das questões (`executar_llms.py --semente`), para que uma mudança não se concentre
+em uma edição ou área. A coleta roda um processo por modelo, em paralelo: os modelos
+são coletados no mesmo período, e cada um percorre as edições em ordem aleatória. A
+semente de cada execução fica em `execucao.semente`. Parar e retomar o mesmo comando
+mantém a aleatorização (o que falta é um subconjunto aleatório); dividir a coleta
+por `--only`/`--area`/`--modelo` em momentos distintos, não.
 
 ### Opções consideradas
 

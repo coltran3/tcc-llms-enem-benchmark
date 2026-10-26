@@ -16,3 +16,6 @@ data/**/*.pdf
 .env
 .env.*
 !.env.example
+
+# Logs da coleta (scripts/coletar_paralelo.sh)
+logs/
