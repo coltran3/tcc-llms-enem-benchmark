@@ -8,8 +8,9 @@ zero-shot CoT (``prompts/zero_shot_cot.txt``), chama o adaptador do provedor
 reprompt vivem aqui, iguais para todo modelo (benchmark justo).
 
 É IDEMPOTENTE e RESUMÍVEL: cada execução é uma linha única
-(questao, modelo, fase, numero_execucao); ``concluida`` é pulada e o commit é por
-execução. Difere da transação única do carregar_bd de propósito — o trabalho aqui
+(questao, modelo, fase, numero_execucao) e o commit é por execução. Um par
+(questão, modelo) com as 5 concluídas é pulado; um par incompleto (erro ou
+interrupção no meio) é refeito inteiro, para as 5 seguirem consecutivas. Difere da transação única do carregar_bd de propósito — o trabalho aqui
 é externo, longo e custoso.
 
 Uso:
@@ -258,6 +259,24 @@ def garantir_execucao(cur, *, questao_id: int, modelo_id: int, fase: str,
     return cur.fetchone()["id"], False
 
 
+def par_concluido(cur, *, questao_id: int, modelo_id: int, fase: str,
+                  execucoes: int) -> bool:
+    """True se as execuções 1..N do par (questão, modelo) estão concluídas. Senão,
+    reabre o par inteiro: o ASR compara execuções consecutivas (ADR-007), então um
+    par interrompido não é completado depois, é refeito do zero."""
+    filtro = ("questao_id=%s AND modelo_id=%s AND fase=%s AND numero_execucao <= %s")
+    params = (questao_id, modelo_id, fase, execucoes)
+    cur.execute(f"SELECT count(*) AS n FROM execucao WHERE {filtro} AND status='concluida'",
+                params)
+    if cur.fetchone()["n"] >= execucoes:
+        return True
+    cur.execute(f"DELETE FROM resposta WHERE execucao_id IN "
+                f"(SELECT id FROM execucao WHERE {filtro})", params)
+    cur.execute(f"UPDATE execucao SET status='pendente', finalizada_em=NULL WHERE {filtro}",
+                params)
+    return False
+
+
 def gravar_resposta(cur, exec_id: int, resp: RespostaLLM, letra: Optional[str],
                     cadeia: str, num_reaps: int) -> None:
     cur.execute(
@@ -425,6 +444,13 @@ def main(argv: Optional[list] = None) -> int:
                     continue
                 cont = conts[m["id"]]
                 mensagens = montar_mensagens(sistema_tpl, usuario_tpl, q, q["alternativas"])
+                if not args.dry_run:
+                    with conn.transaction():
+                        completo = par_concluido(cur, questao_id=q["id"], modelo_id=m["id"],
+                                                 fase=args.fase, execucoes=args.execucoes)
+                    if completo:
+                        cont["pulada"] += args.execucoes
+                        continue
                 for n in range(1, args.execucoes + 1):
                     if args.dry_run:
                         # dry-run NÃO grava no banco: só simula o fluxo (corpus
@@ -441,13 +467,10 @@ def main(argv: Optional[list] = None) -> int:
                             cont["sem_letra"] += 1
                         continue
                     with conn.transaction():
-                        exec_id, ja = garantir_execucao(
+                        exec_id, _ = garantir_execucao(
                             cur, questao_id=q["id"], modelo_id=m["id"],
                             fase=args.fase, numero=n, temperatura=args.temperatura,
                             semente=args.semente)
-                    if ja:
-                        cont["pulada"] += 1
-                        continue
                     try:
                         resp, letra, cadeia, reaps = responder_com_reprompt(
                             provedor, m["identificador_api"], mensagens,
@@ -470,8 +493,9 @@ def main(argv: Optional[list] = None) -> int:
                             LOG.error("✗ %s interrompido (%d erros seguidos): %s",
                                       m["nome"], seguidos[m["id"]], e)
                             break
-                        LOG.warning("  erro %s Q%s exec %d: %s", m["nome"], q["numero"], n, e)
-                        continue
+                        LOG.warning("  erro %s Q%s exec %d (par refeito na retomada): %s",
+                                    m["nome"], q["numero"], n, e)
+                        break
                     with conn.transaction():
                         gravar_resposta(cur, exec_id, resp, letra, cadeia, reaps)
                     seguidos[m["id"]] = 0

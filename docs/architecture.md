@@ -416,7 +416,10 @@ comparação**, não como métrica: a etapa 4 grava a versão devolvida pela API
 das questões (`executar_llms.py --semente`), para que uma mudança não se concentre
 em uma edição ou área. A coleta roda um processo por modelo, em paralelo: os modelos
 são coletados no mesmo período, e cada um percorre as edições em ordem aleatória. A
-semente de cada execução fica em `execucao.semente`. Parar e retomar o mesmo comando
+semente de cada execução fica em `execucao.semente`. As 5 execuções de um par
+(questão, modelo) rodam em sequência; se uma falha ou a coleta é interrompida no
+meio, o par é refeito inteiro na retomada, para o ASR comparar só execuções
+consecutivas. Parar e retomar o mesmo comando
 mantém a aleatorização (o que falta é um subconjunto aleatório); dividir a coleta
 por `--only`/`--area`/`--modelo` em momentos distintos, não.
 
