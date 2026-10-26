@@ -230,7 +230,7 @@ def carregar_corpus(cur, only: Optional[list[int]], area: Optional[str],
 
 
 def garantir_execucao(cur, *, questao_id: int, modelo_id: int, fase: str,
-                      numero: int, temperatura: float) -> tuple[int, bool]:
+                      numero: int, temperatura: float, semente: int) -> tuple[int, bool]:
     """Garante a linha de execucao (idempotente). Devolve (id, ja_concluida).
     Se já existe concluída, não toca. Se pendente/erro, reseta para reexecutar."""
     cur.execute(
@@ -244,16 +244,16 @@ def garantir_execucao(cur, *, questao_id: int, modelo_id: int, fase: str,
             return row["id"], True
         cur.execute("DELETE FROM resposta WHERE execucao_id=%s", (row["id"],))
         cur.execute(
-            "UPDATE execucao SET status='pendente', temperatura=%s, "
+            "UPDATE execucao SET status='pendente', temperatura=%s, semente=%s, "
             "iniciada_em=now(), finalizada_em=NULL WHERE id=%s",
-            (temperatura, row["id"]),
+            (temperatura, semente, row["id"]),
         )
         return row["id"], False
     cur.execute(
         "INSERT INTO execucao (questao_id, modelo_id, fase, numero_execucao, "
-        "temperatura, status, iniciada_em) "
-        "VALUES (%s,%s,%s,%s,%s,'pendente', now()) RETURNING id",
-        (questao_id, modelo_id, fase, numero, temperatura),
+        "temperatura, semente, status, iniciada_em) "
+        "VALUES (%s,%s,%s,%s,%s,%s,'pendente', now()) RETURNING id",
+        (questao_id, modelo_id, fase, numero, temperatura, semente),
     )
     return cur.fetchone()["id"], False
 
@@ -338,6 +338,10 @@ def parse_args(argv: Optional[list] = None) -> argparse.Namespace:
                    help="semente da ordem aleatória das chamadas entre modelos e questões; "
                         "a coleta leva semanas e uma mudança no serviço não deve se "
                         "concentrar em um modelo ou edição (ADR-007)")
+    p.add_argument("--max-erros-seguidos", type=int, default=10, metavar="N",
+                   help="interrompe o modelo após N erros seguidos — cobre saldo esgotado "
+                        "que o provedor não sinaliza como erro definitivo (a Anthropic "
+                        "devolve 400; outros, 429)")
     p.add_argument("--limit", type=int, default=None, metavar="N",
                    help="processa no máximo N questões (para testes)")
     p.add_argument("--dry-run", action="store_true",
@@ -382,8 +386,8 @@ def main(argv: Optional[list] = None) -> int:
                 LOG.error("nenhuma questão de corpus encontrada (filtros: only=%s area=%s)",
                           args.only, args.area)
                 return 2
-            LOG.info("corpus: %d questões | modelos: %d | execuções/questão: %d%s",
-                     len(corpus), len(modelos), args.execucoes,
+            LOG.info("corpus: %d questões | modelos: %d | execuções/questão: %d | semente: %d%s",
+                     len(corpus), len(modelos), args.execucoes, args.semente,
                      "  [DRY-RUN]" if args.dry_run else "")
 
             houve_erro_fatal = False
@@ -414,7 +418,8 @@ def main(argv: Optional[list] = None) -> int:
             random.Random(args.semente).shuffle(tarefas)
 
             conts: dict[int, Counter] = {m["id"]: Counter() for m, _ in ativos}
-            interrompidos: dict[int, str] = {}  # modelo_id -> erro definitivo
+            interrompidos: dict[int, str] = {}  # modelo_id -> motivo da parada
+            seguidos: Counter = Counter()        # modelo_id -> erros desde a última resposta
             for m, provedor, q in tarefas:
                 if m["id"] in interrompidos:
                     continue
@@ -438,7 +443,8 @@ def main(argv: Optional[list] = None) -> int:
                     with conn.transaction():
                         exec_id, ja = garantir_execucao(
                             cur, questao_id=q["id"], modelo_id=m["id"],
-                            fase=args.fase, numero=n, temperatura=args.temperatura)
+                            fase=args.fase, numero=n, temperatura=args.temperatura,
+                            semente=args.semente)
                     if ja:
                         cont["pulada"] += 1
                         continue
@@ -454,14 +460,21 @@ def main(argv: Optional[list] = None) -> int:
                             cur.execute("UPDATE execucao SET status='erro', "
                                         "finalizada_em=now() WHERE id=%s", (exec_id,))
                         cont["erro"] += 1
+                        seguidos[m["id"]] += 1
                         if isinstance(e, ErroDefinitivo):
                             interrompidos[m["id"]] = str(e)
                             LOG.error("✗ %s interrompido (erro definitivo): %s", m["nome"], e)
+                            break
+                        if seguidos[m["id"]] >= args.max_erros_seguidos:
+                            interrompidos[m["id"]] = f"{seguidos[m['id']]} erros seguidos; último: {e}"
+                            LOG.error("✗ %s interrompido (%d erros seguidos): %s",
+                                      m["nome"], seguidos[m["id"]], e)
                             break
                         LOG.warning("  erro %s Q%s exec %d: %s", m["nome"], q["numero"], n, e)
                         continue
                     with conn.transaction():
                         gravar_resposta(cur, exec_id, resp, letra, cadeia, reaps)
+                    seguidos[m["id"]] = 0
                     cont["concluida"] += 1
                     if letra is None:
                         cont["sem_letra"] += 1
@@ -474,7 +487,7 @@ def main(argv: Optional[list] = None) -> int:
                          " — INTERROMPIDO" if m["id"] in interrompidos else "")
             if interrompidos:
                 houve_erro_fatal = True
-                LOG.error("modelos interrompidos por erro definitivo; corrija e rode de novo "
+                LOG.error("modelos interrompidos; corrija e rode de novo "
                           "(a retomada continua de onde parou):")
                 for m, _ in ativos:
                     if m["id"] in interrompidos:

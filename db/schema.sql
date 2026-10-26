@@ -187,7 +187,8 @@ CREATE TABLE execucao (
     fase            fase_execucao   NOT NULL DEFAULT 'inicial',
     numero_execucao smallint NOT NULL CHECK (numero_execucao BETWEEN 1 AND 5),
     temperatura     numeric(4,3)    CHECK (temperatura >= 0),
-    status          status_execucao NOT NULL DEFAULT 'pendente',
+    semente         integer,
+    status         status_execucao NOT NULL DEFAULT 'pendente',
     iniciada_em     timestamptz,
     finalizada_em   timestamptz,
     UNIQUE (questao_id, modelo_id, fase, numero_execucao)
@@ -198,6 +199,8 @@ COMMENT ON TABLE execucao IS
     'Tentativa independente de submeter uma questão a um modelo (5 por questão/modelo na fase inicial; reavaliação para itens errados).';
 COMMENT ON COLUMN execucao.temperatura IS
     'Temperatura enviada à API. NULL = não enviada: usa o padrão da API (default do benchmark), para que as 5 execuções por questão/modelo capturem variância.';
+COMMENT ON COLUMN execucao.semente IS
+    'Semente (executar_llms.py --semente) da ordem aleatória das chamadas no lote que gravou esta execução (ADR-007). NULL = gravada antes de a semente ser registrada (teste de fumaça).';
 
 -- ----------------------------------------------------------------------------
 -- resposta  (resposta da LLM — 1:1 com execucao)
