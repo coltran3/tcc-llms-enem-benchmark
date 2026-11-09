@@ -56,6 +56,9 @@ from provedores import (  # noqa: E402
 
 LOG = logging.getLogger("executar_llms")
 
+# Namespace do advisory lock por modelo (pg_try_advisory_lock(TRAVA_COLETA, modelo_id)).
+TRAVA_COLETA = 4
+
 # Instrução enviada num reprompt, quando a resposta não trouxe letra válida.
 INSTRUCAO_REPROMPT = (
     "Sua resposta não terminou no formato pedido. Responda escolhendo uma única "
@@ -429,6 +432,21 @@ def main(argv: Optional[list] = None) -> int:
                         continue
                 LOG.info("▶ %s (%s) via %s", m["nome"], m["identificador_api"], provedor.nome)
                 ativos.append((m, provedor))
+
+            # Um processo por modelo: um segundo processo no mesmo modelo seguiria a
+            # mesma ordem (mesma semente) e colidiria nos mesmos pares. O advisory
+            # lock é da sessão e cai sozinho quando o processo termina.
+            if not args.dry_run:
+                livres = []
+                for m, provedor in ativos:
+                    cur.execute("SELECT pg_try_advisory_lock(%s, %s) AS ok",
+                                (TRAVA_COLETA, m["id"]))
+                    if cur.fetchone()["ok"]:
+                        livres.append((m, provedor))
+                    else:
+                        LOG.warning("pulando %s — já está sendo coletado por outro processo",
+                                    m["nome"])
+                ativos = livres
 
             # Ordem aleatória entre modelos e questões: uma mudança no serviço durante
             # a coleta se espalha, em vez de cair inteira num modelo ou edição. As 5
