@@ -559,6 +559,70 @@ responde a partir da descrição, não da figura — é um estrato diferente do 
 
 ---
 
+## ADR-010: Parâmetros da inferência estatística, fixados antes da análise
+
+**Status:** Aceito · **Data:** 2026-11 · **Decisor:** Lucas (autor do TCC)
+
+### Contexto
+
+A coleta da etapa 4 produz 5 execuções por par (questão, modelo) para os 7 modelos.
+A ADR-007 definiu as métricas descritivas (acurácia e ASR) e deixou a inferência
+(intervalos e testes entre modelos) como bloco seguinte. Os parâmetros desse bloco
+são registrados aqui **antes de olhar os resultados**, para que nenhuma escolha
+(teste, correção, tratamento de resposta nula) seja feita em função do que os dados
+mostrarem.
+
+### Decisão
+
+- **Nível de significância:** α = 0,05.
+- **Unidade de análise:** a questão. As 5 execuções de uma questão não são
+  observações independentes; elas são medidas repetidas da mesma unidade.
+- **Resposta sem letra válida conta como erro**, na acurácia e nos testes.
+- **Bootstrap estratificado por área:** reamostra **questões** com reposição dentro
+  de cada área (LC, CH, CN, MT), levando as 5 execuções de cada questão sorteada
+  juntas; toda réplica tem a mesma quantidade de questões por área que o corpus,
+  como previsto no anteprojeto. 10.000 réplicas, intervalo de 95% por percentil,
+  semente fixa em 0 (a mesma da coleta, `executar_llms.py --semente`). Vale para a acurácia de cada modelo e para a diferença de acurácia
+  entre pares de modelos; na diferença, os dois modelos usam as mesmas questões
+  sorteadas em cada réplica (pareado).
+- **McNemar exato (binomial)** para comparar pares de modelos, porque os modelos do
+  topo terão poucos pares discordantes e a aproximação qui-quadrado não se sustenta
+  nesse caso. Cada questão é binarizada pelo **voto da maioria**: o modelo acerta a
+  questão se acertou em pelo menos 3 das 5 execuções.
+- **Correção de Holm** sobre os 21 pares de modelos (7 modelos, C(7,2) = 21), aplicada
+  aos p-valores do McNemar.
+
+### Opções consideradas
+
+- **Reamostrar execuções em vez de questões.** Trataria as 7.000+ respostas de um
+  modelo como independentes e estreitaria o intervalo artificialmente; a fonte de
+  variação que interessa é a amostra de questões.
+- **McNemar com qui-quadrado (com ou sem correção de continuidade).** Depende de um
+  número razoável de pares discordantes, que não é garantido entre os modelos do topo.
+- **Bonferroni.** Controla o mesmo erro familiar que Holm, com menos poder; Holm não
+  exige suposição adicional.
+- **Excluir respostas sem letra válida.** Mudaria o conjunto de questões por modelo
+  e quebraria o pareamento; não responder no formato pedido é falha do modelo.
+
+### Consequências
+
+- ✅ Intervalos e testes respeitam a dependência entre as 5 execuções de uma questão.
+- ✅ Comparações entre modelos são pareadas na mesma questão (bootstrap da diferença
+  e McNemar).
+- ✅ A semente fixa torna os intervalos reproduzíveis.
+- ✅ A estratificação tira do intervalo a variação da composição por área entre
+  réplicas, que pesaria porque a acurácia difere muito entre as áreas.
+- ⚠️ O voto da maioria descarta a informação de estabilidade dentro da questão (3/5
+  e 5/5 viram o mesmo acerto); ela continua medida pelo ASR (ADR-007).
+- ⚠️ A acurácia do bootstrap (média sobre as 5 execuções) e a acurácia binarizada do
+  McNemar são grandezas diferentes e podem divergir levemente; cada resultado deve
+  dizer qual usa.
+- ⚠️ Holm cobre só a família dos 21 pares na acurácia geral. Comparações adicionais
+  (por área, por ano, com/sem descrição) são outra família e precisam de correção
+  própria ou de rótulo de análise exploratória.
+
+---
+
 ## Riscos arquiteturais e evolução
 
 | Risco | Impacto | Mitigação |
