@@ -6,12 +6,15 @@ Lê uma única vez do Postgres (``vw_resposta_avaliada`` ⋈ ``vw_questao``) um
 *long frame* — uma linha por execução — e calcula em pandas:
   * acurácia geral (por modelo);
   * acurácia por área (modelo × LC/CH/CN/MT);
-  * answer stability rate (ASR) — definição de Onan2026.
+  * answer stability rate (ASR) — definição de Onan2026;
+  * entropia de Shannon das respostas de cada questão e os padrões de repetição
+    (ADR-011).
 
 Com ``--inferencia``, calcula também o bloco da ADR-010: intervalos de 95% por
 bootstrap estratificado por área (acurácia de cada modelo, geral, por área e por
 edição, e diferença entre pares),
-Q de Cochran e McNemar exato com correção de Holm sobre os pares de modelos.
+Q de Cochran e McNemar exato com correção de Holm sobre os pares de modelos, e os
+intervalos das medidas de consistência (ADR-011), geral, por área e por edição.
 
 O SQL é só a fronteira de extração; toda agregação é em pandas. O script apenas lê
 o banco (não escreve).
@@ -126,6 +129,40 @@ def acuracia_por_area(df: pd.DataFrame) -> pd.DataFrame:
     return g.sort_values(["modelo", "area"], ignore_index=True)
 
 
+SEM_LETRA = "-"
+# log2(5) ≈ 2,32 bits: o máximo com 5 alternativas e também com 5 execuções, que
+# dão no máximo 5 respostas distintas mesmo com a categoria "sem letra".
+ENTROPIA_MAXIMA_BITS = float(np.log2(5))
+
+
+def _entropia_do_padrao(padrao: str) -> float:
+    k = np.array([int(x) for x in padrao.split("-")], dtype=float)
+    p = k / k.sum()
+    return float(abs(-(p * np.log2(p)).sum()) / ENTROPIA_MAXIMA_BITS)
+
+
+def dispersao_por_questao(df: pd.DataFrame) -> pd.DataFrame:
+    """Uma linha por (modelo, questão) com ao menos 2 execuções: ``n_exec``,
+    ``padrao`` (quantas vezes cada resposta distinta apareceu, da mais para a menos
+    frequente; "4-1" = uma letra 4 vezes e outra 1 vez), ``estavel`` (uma só
+    resposta) e ``entropia`` (Shannon em base 2, dividida por log2(5): 0 a 1).
+
+    Resposta sem letra válida é uma categoria própria, como no ASR."""
+    chaves = ["modelo", "questao_id"]
+    cont = (df.assign(letra=df["letra_escolhida"].fillna(SEM_LETRA))
+            .groupby(chaves + ["letra"]).size().rename("k").reset_index()
+            .sort_values(chaves + ["k"], ascending=[True, True, False]))
+    por_q = cont.groupby(chaves, as_index=False).agg(
+        n_exec=("k", "sum"),
+        padrao=("k", lambda k: "-".join(map(str, k))),
+    )
+    por_q = por_q[por_q["n_exec"] >= 2]  # 1 só execução não tem o que ser "estável"
+    return por_q.assign(
+        estavel=~por_q["padrao"].str.contains("-"),
+        entropia=por_q["padrao"].map(_entropia_do_padrao),
+    )
+
+
 def answer_stability_rate(df: pd.DataFrame) -> pd.DataFrame:
     """ASR (Onan2026): fração de questões em que TODAS as execuções deram a mesma
     alternativa. ADR (drift) = 1 − ASR. NULL (não respondeu) é categoria própria.
@@ -133,18 +170,40 @@ def answer_stability_rate(df: pd.DataFrame) -> pd.DataFrame:
     ⚠ Difere de Onan2026: as execuções são consecutivas, não espaçadas no tempo —
     mede variância de amostragem, não *temporal consistency* (descartada: via API a
     causa de uma variação temporal não é identificável). Ver docs/architecture.md (ADR-007)."""
-    por_q = df.groupby(["modelo", "questao_id"]).agg(
-        n_exec=("letra_escolhida", "size"),
-        n_letras=("letra_escolhida", lambda s: s.fillna("-").nunique()),
-    ).reset_index()  # modelo/questao_id voltam a ser colunas p/ o groupby seguinte
-    por_q = por_q[por_q["n_exec"] >= 2]  # 1 só execução não tem o que ser "estável"
-    por_q = por_q.assign(estavel=por_q["n_letras"].eq(1))
+    por_q = dispersao_por_questao(df)
     asr = por_q.groupby("modelo", as_index=False).agg(
         n_questoes=("estavel", "size"),
         asr=("estavel", "mean"),
     )
     asr["adr"] = 1.0 - asr["asr"]
     return asr.sort_values("asr", ascending=False, ignore_index=True)
+
+
+def entropia_respostas(df: pd.DataFrame) -> pd.DataFrame:
+    """Entropia de Shannon normalizada (ADR-011), calculada por questão e agregada
+    por modelo: a média sobre todas as questões e a média só entre as instáveis
+    (entropia > 0), que é NaN para um modelo sem questão instável."""
+    por_q = dispersao_por_questao(df)
+    geral = por_q.groupby("modelo").agg(
+        n_questoes=("entropia", "size"),
+        entropia_media=("entropia", "mean"),
+    )
+    instaveis = por_q[~por_q["estavel"]].groupby("modelo").agg(
+        n_instaveis=("entropia", "size"),
+        entropia_media_instaveis=("entropia", "mean"),
+    )
+    res = geral.join(instaveis)
+    res["n_instaveis"] = res["n_instaveis"].fillna(0).astype(int)
+    return res.reset_index().sort_values("entropia_media", ignore_index=True)
+
+
+def padroes_resposta(df: pd.DataFrame) -> pd.DataFrame:
+    """Quantas questões de cada modelo caem em cada padrão de repetição ("5",
+    "4-1", "3-2", ...), com os padrões da menor para a maior entropia."""
+    por_q = dispersao_por_questao(df)
+    tab = pd.crosstab(por_q["modelo"], por_q["padrao"])
+    ordem = sorted(tab.columns, key=lambda p: (_entropia_do_padrao(p), p))
+    return tab[ordem].rename_axis(columns=None).reset_index()
 
 
 # --- Inferência (ADR-010; funções puras sobre o mesmo long frame) -------------
@@ -238,6 +297,81 @@ def bootstrap_acuracia_por_grupo(df: pd.DataFrame, coluna: str, *,
     return res[[coluna] + [c for c in res.columns if c != coluna]]
 
 
+def bootstrap_consistencia(df: pd.DataFrame, *, replicas: int = REPLICAS_BOOTSTRAP,
+                           semente: int = SEMENTE_BOOTSTRAP) -> pd.DataFrame:
+    """IC de 95% (percentil) de ASR, ADR, entropia média e entropia média entre as
+    questões instáveis, uma linha por (modelo, métrica). É o bootstrap da acurácia
+    (ADR-010): com a mesma semente, sorteia as mesmas questões em cada réplica.
+
+    Em ``entropia_media_instaveis``, ``n_questoes`` é o número de questões
+    instáveis do modelo, e a réplica que não sorteou nenhuma delas fica fora do
+    percentil. Levanta ValueError se a coleta não estiver completa."""
+    por_q = dispersao_por_questao(df).merge(
+        df[["questao_id", "area"]].drop_duplicates(), on="questao_id")
+    indice = ["area", "questao_id"]
+    n_exec = por_q.pivot(index=indice, columns="modelo", values="n_exec")
+    incompletos = int((n_exec != N_EXECUCOES).to_numpy().sum())
+    if incompletos:
+        raise ValueError(
+            f"{incompletos} par(es) (questão, modelo) sem exatamente {N_EXECUCOES} "
+            "execuções; a inferência exige a coleta completa para todos os modelos")
+    entropia = por_q.pivot(index=indice, columns="modelo", values="entropia").sort_index()
+    instavel = entropia > 0
+    n = len(entropia)
+    n_inst = instavel.sum()
+    modelos = sorted(entropia.columns, key=lambda m: (n_inst[m], m))
+
+    rng = np.random.default_rng(semente)
+    soma_h = np.zeros((replicas, len(modelos)))
+    soma_inst = np.zeros((replicas, len(modelos)))
+    for _, bloco in entropia[modelos].groupby(level="area", sort=True):
+        tam = len(bloco)
+        vezes = rng.multinomial(tam, np.full(tam, 1.0 / tam), size=replicas)
+        h = bloco.to_numpy()
+        soma_h += np.dot(vezes, h)
+        soma_inst += np.dot(vezes, (h > 0).astype(float))
+    with np.errstate(divide="ignore", invalid="ignore"):
+        reps = {
+            "asr": 1.0 - soma_inst / n,
+            "adr": soma_inst / n,
+            "entropia_media": soma_h / n,
+            "entropia_media_instaveis": soma_h / soma_inst,
+        }
+    total_h = entropia[modelos].sum()
+    linhas = []
+    for i, m in enumerate(modelos):
+        k = int(n_inst[m])
+        pontual = {
+            "asr": 1.0 - k / n, "adr": k / n, "entropia_media": total_h[m] / n,
+            "entropia_media_instaveis": total_h[m] / k if k else float("nan"),
+        }
+        for metrica, amostra in reps.items():
+            so_instaveis = metrica == "entropia_media_instaveis"
+            validas = amostra[:, i][~np.isnan(amostra[:, i])]
+            inf, sup = (np.percentile(validas, [2.5, 97.5]) if len(validas)
+                        else (float("nan"), float("nan")))
+            linhas.append({
+                "modelo": m, "metrica": metrica,
+                "n_questoes": k if so_instaveis else n,
+                "valor": float(pontual[metrica]),
+                "ic95_inf": float(inf), "ic95_sup": float(sup),
+            })
+    return pd.DataFrame(linhas)
+
+
+def bootstrap_consistencia_por_grupo(df: pd.DataFrame, coluna: str, *,
+                                     replicas: int = REPLICAS_BOOTSTRAP,
+                                     semente: int = SEMENTE_BOOTSTRAP) -> pd.DataFrame:
+    """``bootstrap_consistencia`` dentro de cada valor de ``coluna`` (``area`` ou
+    ``ano``). Descritivo, como os intervalos da acurácia por recorte."""
+    partes = [
+        bootstrap_consistencia(sub, replicas=replicas, semente=semente).assign(**{coluna: valor})
+        for valor, sub in df.groupby(coluna, sort=True)
+    ]
+    res = pd.concat(partes, ignore_index=True)
+    return res[[coluna] + [c for c in res.columns if c != coluna]]
+
+
 def acerto_maioria(df: pd.DataFrame) -> pd.DataFrame:
     """Matriz (area, questao_id) × modelo binarizada pelo voto da maioria."""
     return acertos_por_questao(df) >= MIN_ACERTOS_MAIORIA
@@ -316,8 +450,8 @@ def emitir(secoes: dict[str, pd.DataFrame], formato: str) -> None:
 
 def parse_args(argv: Optional[list] = None) -> argparse.Namespace:
     p = argparse.ArgumentParser(
-        description="Calcula acurácia (geral/área), answer stability rate e, com "
-                    "--inferencia, o bloco de inferência da ADR-010 (etapa 5).",
+        description="Calcula acurácia (geral/área), ASR, entropia das respostas e, com "
+                    "--inferencia, os intervalos e testes das ADR-010 e ADR-011 (etapa 5).",
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
     p.add_argument("--dsn", default=os.environ.get("DATABASE_URL", "dbname=enem_benchmark"),
@@ -333,7 +467,8 @@ def parse_args(argv: Optional[list] = None) -> argparse.Namespace:
     p.add_argument("--formato", choices=["tabela", "csv", "json"], default="tabela",
                    help="tabela (terminal) ou csv/json (stdout, p/ máquina)")
     p.add_argument("--inferencia", action="store_true",
-                   help="acrescenta bootstrap, Q de Cochran e McNemar/Holm (ADR-010)")
+                   help="acrescenta bootstrap (acurácia e consistência), Q de Cochran e "
+                        "McNemar/Holm (ADR-010 e ADR-011)")
     return p.parse_args(argv)
 
 
@@ -365,6 +500,8 @@ def main(argv: Optional[list] = None) -> int:
         "acuracia_geral": acuracia_geral(df),
         "acuracia_por_area": acuracia_por_area(df),
         "answer_stability_rate": answer_stability_rate(df),
+        "entropia_respostas": entropia_respostas(df),
+        "padroes_resposta": padroes_resposta(df),
     }
     if args.inferencia:
         if args.only or args.area or args.modelo:
@@ -379,6 +516,9 @@ def main(argv: Optional[list] = None) -> int:
                 "bootstrap_acuracia_por_ano": bootstrap_acuracia_por_grupo(df, "ano"),
                 "cochran_q": cochran_q(df),
                 "mcnemar_holm": mcnemar_holm(df),
+                "bootstrap_consistencia": bootstrap_consistencia(df),
+                "bootstrap_consistencia_por_area": bootstrap_consistencia_por_grupo(df, "area"),
+                "bootstrap_consistencia_por_ano": bootstrap_consistencia_por_grupo(df, "ano"),
             })
         except ValueError as e:
             LOG.error("%s", e)

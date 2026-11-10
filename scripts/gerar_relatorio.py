@@ -1,7 +1,8 @@
-"""Gera o .tex do relatório de estudo a partir do JSON de estatisticas.py --inferencia."""
+"""Gera o .tex do relatório de estudo (acurácia e consistência) a partir do JSON de
+estatisticas.py --inferencia."""
 import json
 import sys
-from math import floor, log10
+from math import floor, log10, log2
 
 entrada, saida = sys.argv[1], sys.argv[2]
 d = json.load(open(entrada))
@@ -61,6 +62,21 @@ nao_sig = [k for k in mc if not mc[k]["significativo"]]
 contem_zero = [k for k in bd if bd[k]["ic95_inf"] <= 0 <= bd[k]["ic95_sup"]]
 divergem = [k for k in mc if (k in contem_zero) != (k in nao_sig)]
 
+cons = {(r["modelo"], r["metrica"]): r for r in d["bootstrap_consistencia"]}
+cons_area = {(r["area"], r["modelo"], r["metrica"]): r for r in d["bootstrap_consistencia_por_area"]}
+cons_ano = {(r["ano"], r["modelo"], r["metrica"]): r for r in d["bootstrap_consistencia_por_ano"]}
+padroes = {r["modelo"]: r for r in d["padroes_resposta"]}
+PADROES = [c for c in d["padroes_resposta"][0] if c != "modelo"]
+instaveis = {r["modelo"]: r["n_instaveis"] for r in d["entropia_respostas"]}
+por_estab = sorted(modelos, key=lambda m: -cons[(m, "asr")]["valor"])
+EXEMPLOS = [("5", "AAAAA"), ("4-1", "AAAAB"), ("3-2", "AAABB"), ("3-1-1", "AAABC"),
+            ("2-2-1", "AABBC"), ("2-1-1-1", "AABCD"), ("1-1-1-1-1", "ABCDE")]
+
+
+def h_bits(padrao):
+    return sum(-k / 5 * log2(k / 5) for k in map(int, padrao.split("-")))
+
+
 def pares_txt(pares):
     return "; ".join(a + r" $\times$ " + b for a, b in pares)
 
@@ -83,7 +99,7 @@ w(r"""\documentclass[11pt,a4paper]{article}
   left=6pt,right=6pt,top=5pt,bottom=5pt,title={#1},fonttitle=\bfseries\small,breakable}
 \setlist{itemsep=2pt,topsep=3pt}
 \renewcommand{\arraystretch}{1.15}
-\title{\textbf{Análise estatística de acurácia}\\[4pt]
+\title{\textbf{Análise estatística de acurácia e consistência}\\[4pt]
 \large Resultados completos e guia de leitura}
 \author{TCC: LLMs no ENEM (benchmark)}
 \date{Gerado em 10 de novembro de 2026}
@@ -104,7 +120,8 @@ primeiro para estudo e depois como base para a redação dos resultados e da con
 
 Os parâmetros da análise foram fixados na ADR-010 (\texttt{{docs/architecture.md}})
 \textbf{{antes}} de olhar os resultados, para que nenhuma escolha fosse feita em função
-do que os dados mostrassem.
+do que os dados mostrassem. As Seções \ref{{sec:asr}} a \ref{{sec:recortes}} tratam da
+consistência das respostas (ASR, ADR e entropia), com os parâmetros da ADR-011.
 
 \subsection{{Os dados}}
 
@@ -115,7 +132,8 @@ do que os dados mostrassem.
   São {N} $\times$ 5 = {N * 5} respostas por modelo e {N * 5 * len(modelos)} no total.
 \item A coleta está completa: nenhum par (questão, modelo) tem menos de 5 execuções.
 \item Resposta sem alternativa válida conta como \textbf{{erro}}. Isso só ocorreu em
-  10 execuções, todas do Kimi K2.6.
+  10 execuções, todas do Kimi K2.6. Na consistência ela é tratada de outra forma
+  (Seção \ref{{sec:asr}}).
 \end{{itemize}}
 
 \begin{{center}}
@@ -648,33 +666,307 @@ w(rf"""
 """)
 
 # ---------------------------------------------------------------- 11
-w(r"\section{Saída descritiva que acompanha a análise}")
-w(r"""
-O mesmo comando imprime também a taxa de estabilidade das respostas (ASR), que
-pertence à etapa de consistência e não a esta, mas ajuda a entender por que as duas
-acurácias diferem. ASR é a fração de questões em que o modelo deu a mesma
-alternativa nas 5 execuções; ADR é o complemento.
+w(r"\section{Consistência: estabilidade das respostas (ASR e ADR)}\label{sec:asr}")
+w(rf"""
+Daqui em diante o documento trata da \textbf{{consistência}}, a segunda dimensão da
+pesquisa. Os parâmetros estão na ADR-011 (\texttt{{docs/architecture.md}}),
+registrada antes do cálculo da entropia; o ASR de cada modelo já era conhecido,
+porque sai junto com a acurácia.
+
+{{\small \textbf{{Sobre as siglas.}} ``ADR-010'' e ``ADR-011'' são registros de decisão
+do projeto (\textit{{architecture decision record}}). ``ADR'' sozinho, nesta parte, é
+a \textit{{answer drift rate}}. São coisas diferentes com a mesma sigla.}}
+
+\subsection{{O que é medido}}
+
+Cada questão foi respondida 5 vezes pelo mesmo modelo, com o mesmo enunciado, em
+sessões novas. Como o modelo sorteia o texto que gera, as 5 respostas podem não ser
+iguais. A consistência mede \textbf{{o quanto elas variam}}.
+
+\begin{{itemize}}
+\item \textbf{{ASR}} (\textit{{answer stability rate}}): fração das questões em que o
+  modelo deu \textbf{{a mesma resposta nas 5 execuções}}. Essas são as questões
+  \textbf{{estáveis}}.
+\item \textbf{{ADR}} (\textit{{answer drift rate}}): fração das questões em que pelo
+  menos uma execução destoou. Essas são as \textbf{{instáveis}}. ADR $= 1 -$ ASR.
+\item A consistência \textbf{{não olha o gabarito}}. Um modelo que erra a questão
+  com a mesma alternativa nas 5 execuções é estável nela.
+\item Resposta sem alternativa válida é uma \textbf{{categoria própria}}: quatro
+  execuções com A e uma sem alternativa formam uma questão instável. Na acurácia,
+  essa mesma resposta conta como erro.
+\end{{itemize}}
+
+\begin{{caixa}}{{O que esta consistência não é}}
+As 5 execuções de uma questão foram feitas em sequência, não em dias diferentes. O
+que se mede é a variação do \textbf{{sorteio}} do modelo, e não se ele muda de
+resposta ao longo do tempo. Por isso o ASR daqui não é comparável, número a número,
+com o de Onan et al., que espaçam as execuções.
+\end{{caixa}}
+
+\subsection{{Resultado}}
+
+O intervalo de 95\% vem do mesmo \textit{{bootstrap}} da Seção 4, com as mesmas
+questões sorteadas em cada réplica. ASR e ADR estão em proporção (de 0 a 1), como
+na monografia.
 """)
-w(r"\begin{center}\begin{tabular}{lrrr}\toprule")
-w(r"Modelo & Questões & ASR & ADR \\\midrule")
-for m in sorted(modelos, key=lambda m: -asr[m]["asr"]):
-    w(rf"{m} & {asr[m]['n_questoes']} & {num(asr[m]['asr'])} & {num(asr[m]['adr'])} \\")
+w(r"\begin{center}\small\begin{tabular}{lrrcrc}\toprule")
+w(rf"Modelo & Estáveis (de {N}) & ASR & IC 95\% & ADR & IC 95\% \\\midrule")
+for m in por_estab:
+    a, b = cons[(m, "asr")], cons[(m, "adr")]
+    w(rf"{m} & {N - instaveis[m]} & {num(a['valor'])} & {ic(a, num)} & {num(b['valor'])} & {ic(b, num)} \\")
 w(r"\bottomrule\end{tabular}\end{center}")
+c0, c6 = por_estab[0], por_estab[-1]
 dist = {m: maioria[m] - geral[m]["acuracia_media_execucoes"] for m in modelos}
 m_max, m_min = max(dist, key=dist.get), min(dist, key=dist.get)
 w(rf"""
+\textbf{{Como ler.}} O {c0} repetiu a mesma resposta em {N - instaveis[c0]} das {N}
+questões (ASR {num(cons[(c0, 'asr')]['valor'])}) e oscilou em {instaveis[c0]}. O {c6}
+oscilou em {instaveis[c6]}, quase uma a cada {round(N / instaveis[c6])} questões. O
+intervalo do ADR é o do ASR espelhado, porque um é o complemento do outro.
+
 A ordem dos modelos pela estabilidade é quase a mesma da acurácia. A estabilidade
 também explica a distância entre as duas acurácias da Seção 3: um modelo que sempre
 repete a resposta tem as duas iguais. A menor distância é a do {m_min}
 ({pct(dist[m_min], 2)} p.p.), um dos dois mais estáveis, e a maior é a do {m_max}
 ({pct(dist[m_max], 2)} p.p.), um dos menos estáveis. A relação não é exata, porque
 depende de quantas questões instáveis ficam de cada lado do limite de 3 acertos.
+
+\begin{{caixa}}{{Não há teste entre modelos na consistência}}
+O anteprojeto prevê testes pareados só para a acurácia. Aqui cada modelo tem o seu
+intervalo e nada mais: não há p-valor nem correção de Holm. Pode-se escrever que o
+intervalo de um modelo fica inteiro acima do de outro, mas não que a diferença é
+``estatisticamente significativa''.
+\end{{caixa}}
 """)
 
 # ---------------------------------------------------------------- 12
+w(r"\section{Entropia de Shannon das respostas}\label{sec:entropia}")
+w(r"""
+\subsection{Por que ir além do ASR}
+
+O ASR só responde sim ou não: a questão é estável ou não é. Ele trata do mesmo jeito
+uma questão em que uma única execução destoou e outra em que o modelo deu quatro
+respostas diferentes. A entropia mede \textbf{o quanto} as respostas se espalharam.
+
+\subsection{Padrões de repetição}
+
+Antes da fórmula, vale olhar o que ela resume. As 5 respostas de uma questão formam
+um \textbf{padrão de repetição}: quantas vezes apareceu cada resposta distinta, da
+mais para a menos frequente. ``4-1'' é uma resposta 4 vezes e outra 1 vez (AAAAB);
+``3-1-1'' é uma resposta 3 vezes e outras duas 1 vez cada (AAABC). Não importa quais
+são as letras, só como elas se repartem. Com 5 execuções existem 7 padrões.
+
+Número de questões de cada modelo em cada padrão:
+""")
+w(r"\begin{center}\small\begin{tabular}{l" + "r" * len(PADROES) + r"}\toprule")
+w("Modelo & " + " & ".join(PADROES) + r" \\\midrule")
+for m in por_estab:
+    w(m + " & " + " & ".join(str(padroes[m][p]) for p in PADROES) + r" \\")
+w(r"\bottomrule\end{tabular}\end{center}")
+linhas_padroes = "\n".join(
+    f"{p} & {ex_} & {num(h_bits(p))} & {num(h_bits(p) / log2(5))} " + r"\\" for p, ex_ in EXEMPLOS)
+frac41 = {m: padroes[m].get("4-1", 0) / instaveis[m] for m in modelos}
+tres = {m: sum(v for p, v in padroes[m].items() if p != "modelo" and p.count("-") >= 2) for m in modelos}
+w(rf"""
+\begin{{itemize}}
+\item A coluna ``5'' são as questões estáveis, as mesmas do ASR.
+\item A oscilação mais comum é a mais leve. O padrão 4-1 responde por
+  {pct(min(frac41.values()), 0)}\% a {pct(max(frac41.values()), 0)}\% das questões
+  instáveis, conforme o modelo.
+\item Três ou mais respostas diferentes na mesma questão são raras:
+  {"; ".join(f"{m}: {tres[m]}" for m in por_estab)}.
+\item {"Nenhum modelo deu 5 respostas diferentes em uma mesma questão (o padrão 1-1-1-1-1 não ocorreu)." if "1-1-1-1-1" not in PADROES else "O padrão 1-1-1-1-1 (5 respostas diferentes) ocorreu."}
+\end{{itemize}}
+
+\subsection{{A entropia de uma questão}}
+
+A entropia de Shannon transforma o padrão em um número:
+
+\[
+H = -\sum_{{i}} p_i \log_2 p_i
+\]
+
+em que $p_i$ é a fração das 5 execuções que deu a resposta $i$. O logaritmo em base
+2 faz a unidade ser o \textbf{{bit}}.
+
+\textbf{{Exemplo.}} No padrão 4-1, uma resposta tem $p = 4/5 = 0{{,}}8$ e a outra
+$p = 1/5 = 0{{,}}2$:
+
+\[
+H = -(0{{,}}8 \log_2 0{{,}}8 + 0{{,}}2 \log_2 0{{,}}2)
+  = 0{{,}}8 \times 0{{,}}322 + 0{{,}}2 \times 2{{,}}322 = {num(h_bits('4-1'))} \text{{ bit}}.
+\]
+
+\begin{{itemize}}
+\item Se as 5 respostas são iguais, $p = 1$ e $\log_2 1 = 0$: a entropia é
+  \textbf{{zero}}.
+\item Se as 5 são diferentes, cada uma tem $p = 0{{,}}2$ e a entropia é
+  $\log_2 5 \approx {num(log2(5), 2)}$ bits, o \textbf{{máximo}}.
+\item Quanto mais repartidas as respostas, maior o valor. Por isso 3-2 fica acima de
+  4-1, embora os dois tenham só duas respostas distintas.
+\end{{itemize}}
+
+\textbf{{Normalização.}} Divide-se a entropia pelo máximo, $\log_2 5$, e ela passa a
+ir de \textbf{{0 a 1}}. Todos os valores de entropia deste documento são
+normalizados. Esse máximo vale mesmo com a categoria ``sem alternativa'': 5
+execuções dão no máximo 5 respostas distintas.
+
+Como só existem 7 padrões, a entropia de uma questão só assume 7 valores:
+
+\begin{{center}}
+\begin{{tabular}}{{llrr}}
+\toprule
+Padrão & Exemplo & Entropia (bits) & Normalizada \\
+\midrule
+{linhas_padroes}
+\bottomrule
+\end{{tabular}}
+\end{{center}}
+
+\subsection{{Do valor por questão ao valor por modelo}}
+
+Calcula-se a entropia de cada questão e depois tira-se a média por modelo, de duas
+formas:
+
+\begin{{itemize}}
+\item \textbf{{Média geral}}: sobre as {N} questões. Como a maioria tem entropia
+  zero, ela fica perto de zero.
+\item \textbf{{Média entre as instáveis}}: só sobre as questões com entropia maior
+  que zero. Mostra como o modelo se dispersa \textbf{{quando oscila}}.
+\end{{itemize}}
+
+As três medidas estão ligadas por uma conta exata:
+
+\[
+\text{{média geral}} = \text{{ADR}} \times \text{{média entre as instáveis}}.
+\]
+
+O ADR diz \textbf{{com que frequência}} o modelo oscila; a média entre as instáveis,
+\textbf{{o quanto}} ele se espalha quando oscila; a média geral junta as duas coisas
+em um número só.
+
+\subsection{{Resultado}}
+""")
+w(r"\begin{center}\small\begin{tabular}{lrcrrc}\toprule")
+w(r"Modelo & Média geral & IC 95\% & Instáveis & Média entre & IC 95\% \\")
+w(r" & & & & as instáveis & \\\midrule")
+for m in por_estab:
+    a, b = cons[(m, "entropia_media")], cons[(m, "entropia_media_instaveis")]
+    w(rf"{m} & {num(a['valor'])} & {ic(a, num)} & {b['n_questoes']} & {num(b['valor'])} & {ic(b, num)} \\")
+w(r"\bottomrule\end{tabular}\end{center}")
+mi = {m: cons[(m, "entropia_media_instaveis")]["valor"] for m in modelos}
+mi_min, mi_max = min(mi, key=mi.get), max(mi, key=mi.get)
+e0 = cons[(c0, "entropia_media")]
+w(rf"""
+\textbf{{Como ler.}} A média geral do {c0} é {num(e0['valor'])}: é o ADR
+({num(cons[(c0, 'adr')]['valor'])}) vezes a média entre as instáveis
+({num(mi[c0])}). Nas {instaveis[c0]} questões em que ele oscilou, a entropia média
+foi {num(mi[c0])}, entre o valor do padrão 4-1 ({num(h_bits('4-1') / log2(5))}) e o do
+3-2 ({num(h_bits('3-2') / log2(5))}).
+
+\textbf{{O que se observa.}}
+\begin{{itemize}}
+\item A média geral ordena os modelos como o ADR. Ela acrescenta pouco ao que o ADR
+  já mostra.
+\item A média entre as instáveis varia pouco: de {num(mi[mi_min])} ({mi_min}) a
+  {num(mi[mi_max])} ({mi_max}). Os modelos diferem muito em \textbf{{quantas}}
+  questões oscilam ({instaveis[c0]} a {instaveis[c6]}) e pouco em \textbf{{como}}
+  oscilam.
+\item O {mi_max} é o único um pouco acima dos demais: além de oscilar em mais
+  questões, é o que mais vezes dá três ou mais respostas diferentes.
+\end{{itemize}}
+
+\begin{{caixa}}{{Cuidados com a média entre as instáveis}}
+\begin{{itemize}}
+\item Ela \textbf{{nunca fica abaixo de {num(h_bits('4-1') / log2(5))}}}, o valor do
+  padrão 4-1. A escala útil vai de {num(h_bits('4-1') / log2(5))} a 1, e não de 0 a 1.
+\item Cada modelo tem o seu conjunto de questões instáveis. A comparação entre
+  modelos não é sobre as mesmas questões, ao contrário da acurácia.
+\item Leia sempre junto com o ADR ou com o número de instáveis. Uma média alta sobre
+  poucas questões pesa pouco.
+\item No \textit{{bootstrap}}, cada réplica divide a soma das entropias pelo número
+  de questões instáveis que ela sorteou.
+\end{{itemize}}
+\end{{caixa}}
+
+\begin{{caixa}}{{Limite de medir com 5 execuções}}
+Com 5 execuções, a entropia de uma questão é uma estimativa grosseira (só 7 valores
+possíveis) e \textbf{{subestima}} a dispersão real: uma questão em que o modelo
+erraria 1 vez em 20 quase sempre aparece como estável. O efeito é o mesmo para
+todos os modelos, então a comparação entre eles vale; o valor absoluto depende do
+número de execuções e não deve ser comparado com estudos que usam outro número.
+\end{{caixa}}
+""")
+
+# ---------------------------------------------------------------- 13
+w(r"\section{Consistência por área e por edição}\label{sec:recortes}")
+w(rf"""
+As mesmas medidas, restritas às questões de cada recorte, com o mesmo
+\textit{{bootstrap}}. Como na acurácia, são intervalos \textbf{{descritivos}}.
+
+\subsection{{Por área}}
+
+ADR de cada modelo em cada área e, embaixo, o intervalo de 95\%.
+""")
+for metrica, titulo in (("adr", None), ("entropia_media", "Entropia média geral (normalizada) e, embaixo, o intervalo de 95\\%.")):
+    if titulo:
+        w(titulo)
+    w(r"\begin{center}\small\begin{tabular}{l" + "c" * 4 + r"}\toprule")
+    w("Modelo & " + " & ".join(f"{a} ({n_area[a]} questões)" for a in areas) + r" \\\midrule")
+    for m in por_estab:
+        w(m + " & " + " & ".join(num(cons_area[(a, m, metrica)]["valor"]) for a in areas) + r" \\")
+        w(" & " + " & ".join(r"{\footnotesize " + ic(cons_area[(a, m, metrica)], num) + "}" for a in areas) + r" \\[3pt]")
+    w(r"\bottomrule\end{tabular}\end{center}")
+mais_inst = {m: max(areas, key=lambda a: cons_area[(a, m, "adr")]["valor"]) for m in modelos}
+menos_inst = {m: min(areas, key=lambda a: cons_area[(a, m, "adr")]["valor"]) for m in modelos}
+inst_area = [cons_area[(a, m, "entropia_media_instaveis")]["n_questoes"] for a in areas for m in modelos]
+w(r"\textbf{O que se observa.}")
+w(r"\begin{itemize}")
+w(r"\item Área em que cada modelo mais oscila: " + "; ".join(f"{m}: {mais_inst[m]}" for m in por_estab) + ".")
+w(r"\item Área em que cada modelo menos oscila: " + "; ".join(f"{m}: {menos_inst[m]}" for m in por_estab) + ".")
+w(rf"""\item O ADR mais alto é o do {c6} em MT
+({num(cons_area[('MT', c6, 'adr')]['valor'])}): ele muda de resposta em mais de 4 a
+cada 10 questões de Matemática.
+\item A média entre as instáveis por área não está na tabela porque se apoia em
+poucas questões: de {min(inst_area)} a {max(inst_area)} questões instáveis por modelo
+e área. Ela está na saída do comando (\texttt{{bootstrap\_consistencia\_por\_area}}).
+\end{{itemize}}
+
+\subsection{{Por edição}}
+
+ADR de cada modelo em cada edição e, embaixo, o intervalo de 95\%.
+""")
+for bloco in (anos[:5], anos[5:]):
+    w(r"\begin{center}\small\setlength{\tabcolsep}{5pt}\begin{tabular}{l" + "c" * len(bloco) + r"}\toprule")
+    w("Modelo & " + " & ".join(f"{a} ({n_ano[a]})" for a in bloco) + r" \\\midrule")
+    for m in por_estab:
+        w(m + " & " + " & ".join(num(cons_ano[(a, m, "adr")]["valor"]) for a in bloco) + r" \\")
+        w(" & " + " & ".join(r"{\footnotesize " + ic(cons_ano[(a, m, "adr")], num) + "}" for a in bloco) + r" \\[3pt]")
+    w(r"\bottomrule\end{tabular}\end{center}")
+inst_ano = {m: [cons_ano[(a, m, "entropia_media_instaveis")]["n_questoes"] for a in anos] for m in modelos}
+w(rf"""
+{{\small Entre parênteses no cabeçalho, o número de questões da edição.}}
+
+\begin{{caixa}}{{Cuidado ao interpretar a consistência por edição}}
+\begin{{itemize}}
+\item Cada edição tem cerca de {round(sum(n_ano.values()) / len(n_ano))} questões, e
+  os modelos mais estáveis oscilam em pouquíssimas delas: o {c0} tem de
+  {min(inst_ano[c0])} a {max(inst_ano[c0])} questões instáveis por edição. Uma
+  questão a mais ou a menos muda o ADR da edição de forma visível.
+\item Intervalo que encosta em 0,000 é o mesmo limite do método descrito na
+  acurácia: parte das réplicas não sorteia nenhuma questão instável.
+\item Nenhum teste foi feito sobre a evolução por edição. Não há base para afirmar
+  que os modelos são mais estáveis em provas recentes ou antigas.
+\item A entropia por edição está na saída do comando
+  (\texttt{{bootstrap\_consistencia\_por\_ano}}), com a mesma ressalva.
+\end{{itemize}}
+\end{{caixa}}
+""")
+
+# ---------------------------------------------------------------- 14
 w(r"\section{Guia para a redação}")
 w(rf"""
-\subsection{{O que os resultados sustentam}}
+\subsection{{Acurácia: o que os resultados sustentam}}
 
 \begin{{itemize}}
 \item Os {len(modelos)} modelos não têm o mesmo desempenho (Q de Cochran,
@@ -690,7 +982,7 @@ w(rf"""
   10 p.p. do patamar anterior.
 \end{{itemize}}
 
-\subsection{{O que evitar}}
+\subsection{{Acurácia: o que evitar}}
 
 \begin{{itemize}}
 \item Dizer que dois modelos ``são iguais'' ou ``têm o mesmo desempenho''. Diga que
@@ -707,7 +999,7 @@ w(rf"""
   espanhol.
 \end{{itemize}}
 
-\subsection{{Pontos que o texto da monografia ainda não cobre}}
+\subsection{{Acurácia: pontos que o texto da monografia ainda não cobre}}
 
 \begin{{itemize}}
 \item O Q de Cochran não é mencionado na fundamentação nem na metodologia.
@@ -719,7 +1011,7 @@ w(rf"""
   questões) não estão no texto.
 \end{{itemize}}
 
-\subsection{{Modelo de frase para reportar}}
+\subsection{{Acurácia: modelo de frase para reportar}}
 
 \begin{{caixa}}{{Exemplo}}
 ``A acurácia do {modelos[0]} foi de {pct(g0['acuracia_media_execucoes'])}\% (IC 95\%:
@@ -733,9 +1025,63 @@ significativa.''
 
 É convenção escrever $p < 0{{,}}001$ em vez do valor exato quando ele é muito
 pequeno.
+
+\subsection{{Consistência: o que os resultados sustentam}}
+
+\begin{{itemize}}
+\item O ASR vai de {num(cons[(c6, 'asr')]['valor'])} ({c6}) a
+  {num(cons[(c0, 'asr')]['valor'])} ({c0}). A ordem dos modelos pela estabilidade é
+  quase a mesma da acurácia.
+\item Quando um modelo oscila, o mais comum é uma única execução destoar: o padrão
+  4-1 responde por {pct(min(frac41.values()), 0)}\% a {pct(max(frac41.values()), 0)}\%
+  das questões instáveis, conforme o modelo.
+\item A entropia média entre as questões instáveis fica entre {num(mi[mi_min])} e
+  {num(mi[mi_max])} para todos os modelos. Eles se distinguem pela frequência com
+  que oscilam, e pouco pela dispersão quando oscilam.
+\item Por área, o maior ADR é o do {c6} em Matemática
+  ({num(cons_area[('MT', c6, 'adr')]['valor'])}).
+\end{{itemize}}
+
+\subsection{{Consistência: o que evitar}}
+
+\begin{{itemize}}
+\item Dizer que um modelo é ``significativamente'' mais consistente que outro. Não
+  há teste na consistência, só intervalos.
+\item Tratar consistência como qualidade. Um modelo pode ser estável na alternativa
+  errada.
+\item Citar a entropia sem dizer que é normalizada e qual é o máximo
+  ($\log_2 5 \approx 2{{,}}32$ bits).
+\item Citar a média entre as instáveis sem o ADR ou o número de questões instáveis.
+\item Chamar o resultado de consistência ``temporal'' ou comparar o ASR com o de
+  estudos que espaçam as execuções.
+\end{{itemize}}
+
+\subsection{{Consistência: pontos que o texto da monografia ainda não cobre}}
+
+\begin{{itemize}}
+\item A monografia cita a entropia de Shannon, mas não diz a base do logaritmo, a
+  normalização por $\log_2 5$ nem que há duas médias (geral e entre as instáveis).
+\item Os padrões de repetição e os intervalos de confiança de ASR, ADR e entropia
+  não aparecem no texto.
+\item O anteprojeto e a monografia prometem a probabilidade média da alternativa
+  escolhida (\textit{{logprobs}}). Ela não foi coletada e precisa sair do texto ou
+  entrar como limitação.
+\end{{itemize}}
+
+\subsection{{Consistência: modelo de frase para reportar}}
+
+\begin{{caixa}}{{Exemplo}}
+``O {c0} deu a mesma resposta nas cinco execuções em
+{pct(cons[(c0, 'asr')]['valor'])}\% das questões (ASR = {num(cons[(c0, 'asr')]['valor'])};
+IC 95\%: {ic(cons[(c0, 'asr')], num)}). Nas {instaveis[c0]} questões em que oscilou, a
+entropia de Shannon média das respostas, normalizada pelo máximo de $\log_2 5$
+bits, foi de {num(mi[c0])} (IC 95\%: {ic(cons[(c0, 'entropia_media_instaveis')], num)}),
+próxima do valor de uma única execução divergente
+({num(h_bits('4-1') / log2(5))}).''
+\end{{caixa}}
 """)
 
-# ---------------------------------------------------------------- 13
+# ---------------------------------------------------------------- 15
 w(r"\section{Como reproduzir}")
 w(r"""
 Os números deste documento saem do banco de dados da coleta, por um único comando
@@ -748,7 +1094,7 @@ executado na raiz do repositório do \textit{benchmark}:
 Com \texttt{-{}-formato csv} ou \texttt{-{}-formato json}, a mesma saída vem em formato
 de máquina. O cálculo está em funções puras de \texttt{scripts/estatisticas.py}, com
 testes em \texttt{tests/test\_estatisticas.py} que conferem cada estatística contra
-valores calculados à mão. As decisões estão na ADR-010, em
+valores calculados à mão. As decisões estão nas ADR-010 e ADR-011, em
 \texttt{docs/architecture.md}.
 
 \begin{center}
@@ -764,7 +1110,9 @@ Seção da saída & Onde está neste documento \\
 \texttt{mcnemar\_holm} & Seção 7 \\
 \texttt{acuracia\_por\_area}, \texttt{bootstrap\_acuracia\_por\_area} & Seção 9 \\
 \texttt{bootstrap\_acuracia\_por\_ano} & Seção 10 \\
-\texttt{answer\_stability\_rate} & Seção 11 \\
+\texttt{answer\_stability\_rate}, \texttt{bootstrap\_consistencia} & Seção \ref{sec:asr} \\
+\texttt{padroes\_resposta}, \texttt{entropia\_respostas} & Seção \ref{sec:entropia} \\
+\texttt{bootstrap\_consistencia\_por\_area}, \texttt{bootstrap\_consistencia\_por\_ano} & Seção \ref{sec:recortes} \\
 \bottomrule
 \end{tabular}
 \end{center}

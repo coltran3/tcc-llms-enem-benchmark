@@ -98,6 +98,91 @@ class TestAnswerStabilityRate(unittest.TestCase):
 
 
 @unittest.skipUnless(TEM_PANDAS, "pandas não instalado")
+class TestEntropia(unittest.TestCase):
+    def _df(self, respostas, area="MT"):
+        # {modelo: [letras das 5 execuções, por questão]}; "-" = sem letra válida
+        linhas = [(q, m, area, r + 1, None if letra == "-" else letra)
+                  for m, questoes in respostas.items()
+                  for q, letras in enumerate(questoes)
+                  for r, letra in enumerate(letras)]
+        return pd.DataFrame(linhas, columns=["questao_id", "modelo", "area",
+                                             "numero_execucao", "letra_escolhida"])
+
+    def test_valores_por_padrao(self):
+        df = self._df({"M": ["AAAAA", "AAAAB", "AAABB", "ABCDE"]})
+        q = es.dispersao_por_questao(df).set_index("questao_id")
+        self.assertEqual(list(q["padrao"]), ["5", "4-1", "3-2", "1-1-1-1-1"])
+        self.assertEqual(q.loc[0, "entropia"], 0.0)
+        self.assertAlmostEqual(q.loc[1, "entropia"], 0.7219 / 2.3219, places=4)
+        self.assertAlmostEqual(q.loc[2, "entropia"], 0.9710 / 2.3219, places=4)
+        self.assertAlmostEqual(q.loc[3, "entropia"], 1.0)
+
+    def test_sem_letra_e_categoria_propria(self):
+        df = self._df({"M": ["AAAA-", "ABCD-"]})
+        q = es.dispersao_por_questao(df).set_index("questao_id")
+        self.assertEqual(q.loc[0, "padrao"], "4-1")
+        self.assertAlmostEqual(q.loc[1, "entropia"], 1.0)
+
+    def test_media_geral_e_entre_instaveis(self):
+        df = self._df({"M": ["AAAAA", "AAAAA", "AAAAA", "ABCDE"], "N": ["AAAAA"] * 4})
+        e = es.entropia_respostas(df).set_index("modelo")
+        self.assertAlmostEqual(e.loc["M", "entropia_media"], 0.25)
+        self.assertEqual(e.loc["M", "n_instaveis"], 1)
+        self.assertAlmostEqual(e.loc["M", "entropia_media_instaveis"], 1.0)
+        self.assertEqual(e.loc["N", "n_instaveis"], 0)
+        self.assertTrue(pd.isna(e.loc["N", "entropia_media_instaveis"]))
+
+    def test_padroes_ordenados_pela_entropia(self):
+        df = self._df({"M": ["ABCDE", "AAABB", "AAAAA", "AAAAB", "BBBBA"]})
+        t = es.padroes_resposta(df)
+        self.assertEqual(list(t.columns), ["modelo", "5", "4-1", "3-2", "1-1-1-1-1"])
+        self.assertEqual(t.loc[0, "4-1"], 2)
+
+    def test_bootstrap_pontual_e_intervalo(self):
+        df = self._df({"M": ["AAAAA"] * 6 + ["AAAAB"] * 3 + ["ABCDE"], "N": ["AAAAA"] * 10})
+        b = es.bootstrap_consistencia(df, replicas=500).set_index(["modelo", "metrica"])
+        h41 = 0.7219 / 2.3219
+        self.assertAlmostEqual(b.loc[("M", "asr"), "valor"], 0.6)
+        self.assertAlmostEqual(b.loc[("M", "adr"), "valor"], 0.4)
+        self.assertAlmostEqual(b.loc[("M", "entropia_media"), "valor"], (3 * h41 + 1) / 10, places=4)
+        self.assertAlmostEqual(b.loc[("M", "entropia_media_instaveis"), "valor"],
+                               (3 * h41 + 1) / 4, places=4)
+        self.assertEqual(b.loc[("M", "entropia_media_instaveis"), "n_questoes"], 4)
+        for metrica in ("asr", "adr", "entropia_media", "entropia_media_instaveis"):
+            r = b.loc[("M", metrica)]
+            self.assertLessEqual(r["ic95_inf"], r["valor"])
+            self.assertGreaterEqual(r["ic95_sup"], r["valor"])
+        # o ADR é o complemento do ASR também no intervalo
+        self.assertAlmostEqual(b.loc[("M", "adr"), "ic95_inf"], 1 - b.loc[("M", "asr"), "ic95_sup"])
+        # modelo sem questão instável: intervalo degenerado e média condicional indefinida
+        self.assertEqual(b.loc[("N", "asr"), "ic95_inf"], 1.0)
+        self.assertTrue(pd.isna(b.loc[("N", "entropia_media_instaveis"), "ic95_inf"]))
+
+    def test_bootstrap_sorteia_as_mesmas_questoes_da_acuracia(self):
+        # M acerta (5/5) exatamente nas questões estáveis: acurácia média = ASR.
+        df = self._df({"M": ["AAAAA"] * 6 + ["BCDEB"] * 4})
+        df["acerto"] = df["letra_escolhida"].eq("A")
+        acc, _ = es.bootstrap_acuracia(df, replicas=300)
+        con = es.bootstrap_consistencia(df, replicas=300).set_index("metrica")
+        self.assertAlmostEqual(acc.loc[0, "ic95_inf"], con.loc["asr", "ic95_inf"])
+        self.assertAlmostEqual(acc.loc[0, "ic95_sup"], con.loc["asr", "ic95_sup"])
+
+    def test_bootstrap_exige_coleta_completa(self):
+        df = self._df({"M": ["AAAAA", "AAAA"]})
+        with self.assertRaises(ValueError):
+            es.bootstrap_consistencia(df, replicas=10)
+
+    def test_bootstrap_por_grupo(self):
+        df = pd.concat([self._df({"M": ["AAAAA", "AAAAB"]}, area="MT"),
+                        self._df({"M": ["AAAAA", "AAAAA"]}, area="CN").assign(
+                            questao_id=lambda d: d["questao_id"] + 10)])
+        g = es.bootstrap_consistencia_por_grupo(df, "area", replicas=50)
+        g = g.set_index(["area", "metrica"])
+        self.assertAlmostEqual(g.loc[("MT", "asr"), "valor"], 0.5)
+        self.assertAlmostEqual(g.loc[("CN", "asr"), "valor"], 1.0)
+
+
+@unittest.skipUnless(TEM_PANDAS, "pandas não instalado")
 class TestMatrizPorQuestao(unittest.TestCase):
     def test_maioria_exige_tres_de_cinco(self):
         bin_ = es.acerto_maioria(_long({"M": [0, 2, 3, 5]}))

@@ -199,7 +199,13 @@ chamada; assim o BD registra o que foi pedido a cada modelo.
 Calcula as métricas iniciais sobre as respostas: **acurácia geral** (por modelo),
 **acurácia por área** (modelo × LC/CH/CN/MT) e **answer stability rate (ASR)** — a
 fração de questões em que o modelo deu a mesma alternativa em todas as execuções
-(definição de Onan2026; `ADR = 1 − ASR`). O script apenas **lê** o banco (não escreve).
+(definição de Onan2026; `ADR = 1 − ASR`). Calcula também a **entropia de Shannon**
+das respostas de cada questão (`entropia_respostas`), em base 2 e dividida por
+log₂ 5 ≈ 2,32 bits, o que a deixa entre 0 e 1: a tabela traz a média por modelo
+sobre todas as questões e a média só entre as instáveis (entropia > 0). A tabela
+`padroes_resposta` conta as questões de cada modelo por padrão de repetição das 5
+execuções (`5`, `4-1`, `3-2`, ...). Resposta sem letra válida é uma categoria
+própria nas três medidas. O script apenas **lê** o banco (não escreve).
 
 ```bash
 python scripts/estatisticas.py                       # tabelas no terminal
@@ -224,6 +230,13 @@ fixados na ADR-010 antes da análise (α = 0,05; a unidade de análise é a ques
 - `mcnemar_holm`: McNemar exato para cada par de modelos, sobre a mesma acurácia
   binarizada, com o p-valor ajustado por Holm (`p_holm`). As colunas `so_a` e `so_b`
   contam as questões que só um dos dois modelos acertou.
+- `bootstrap_consistencia`: intervalo de 95% de ASR, ADR, entropia média e entropia
+  média entre as questões instáveis, uma linha por modelo e métrica, pelo mesmo
+  *bootstrap* da acurácia (as mesmas questões sorteadas em cada réplica). Na média
+  entre as instáveis, `n_questoes` é o número de questões instáveis do modelo.
+- `bootstrap_consistencia_por_area` e `bootstrap_consistencia_por_ano`: as mesmas
+  medidas restritas às questões do recorte, descritivas. Os parâmetros estão na
+  ADR-011.
 
 A inferência exige as 5 execuções de todas as questões para todos os modelos e para
 com erro se algum par estiver incompleto. Com `--only`, `--area` ou `--modelo` ela
@@ -231,7 +244,7 @@ sai da família dos 21 pares corrigida por Holm e deve ser lida como exploratór
 
 O SQL é só a fronteira de extração (um *long frame* de `vw_resposta_avaliada` ⋈
 `vw_questao`); a agregação é toda em **pandas**. Decisões e a definição do ASR estão
-em [`docs/architecture.md`](docs/architecture.md) (ADR-007), incluindo por que o ASR
+em [`docs/architecture.md`](docs/architecture.md) (ADR-007; a entropia, na ADR-011), incluindo por que o ASR
 mede só variância de amostragem (execuções consecutivas) e não *temporal
 consistency* à la Onan2026.
 

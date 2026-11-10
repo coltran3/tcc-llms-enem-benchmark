@@ -645,6 +645,90 @@ parâmetros acima não mudaram.
 
 ---
 
+## ADR-011: Parâmetros da análise de consistência (ASR, drift e entropia)
+
+**Status:** Aceito · **Data:** 2026-11-10 · **Decisor:** Lucas (autor do TCC)
+
+### Contexto
+
+O anteprojeto prevê três medidas de consistência sobre as 5 execuções de cada
+questão: a *answer stability rate* (ASR), a *answer drift rate* (o complemento,
+`1 − ASR`) e a entropia de Shannon da distribuição de respostas da questão. A
+ADR-007 já definiu o ASR. Faltavam os parâmetros da entropia e os intervalos de
+confiança das três medidas. Eles são registrados aqui antes do cálculo da entropia;
+o ASR pontual de cada modelo já era conhecido, porque sai junto com a acurácia.
+
+### Decisão
+
+- **Resposta sem letra válida é uma categoria própria**, como no ASR. Na acurácia
+  ela conta como erro (ADR-010); aqui ela é uma sexta resposta possível. São 10
+  execuções em 61.810, todas do Kimi K2.6.
+- **Entropia por questão, em base 2 (bits):** `H = −Σ p·log₂ p`, em que `p` é a
+  fração das 5 execuções em cada resposta distinta. Não depende do gabarito.
+- **Normalizada por log₂ 5 ≈ 2,32 bits**, o que a coloca entre 0 e 1. Esse é o
+  máximo das 5 alternativas e também o máximo que 5 execuções alcançam: mesmo com a
+  categoria "sem letra", 5 execuções dão no máximo 5 respostas distintas.
+- **Agregação:** a entropia é calculada por questão e depois vira média por modelo.
+  Reportam-se duas médias: sobre todas as questões e só sobre as **instáveis**
+  (entropia > 0, as mesmas que entram no drift).
+- **Padrões de repetição:** com 5 execuções a entropia de uma questão só assume 7
+  valores, um por padrão de repetição. A contagem de questões por padrão é reportada
+  junto, porque é ela que as médias resumem.
+
+  | Padrão | Significado | Entropia (bits) | Normalizada |
+  |---|---|---|---|
+  | 5 | a mesma resposta nas 5 | 0 | 0 |
+  | 4-1 | uma execução destoa | 0,722 | 0,311 |
+  | 3-2 | duas respostas | 0,971 | 0,418 |
+  | 3-1-1 | três respostas | 1,371 | 0,590 |
+  | 2-2-1 | três respostas | 1,522 | 0,655 |
+  | 2-1-1-1 | quatro respostas | 1,922 | 0,828 |
+  | 1-1-1-1-1 | cinco respostas | 2,322 | 1 |
+
+- **Intervalos de 95%** para ASR, drift, entropia média e entropia média entre as
+  instáveis, pelo bootstrap da ADR-010: reamostra questões dentro de cada área,
+  10.000 réplicas, percentil, semente 0. Com a mesma semente, cada réplica sorteia
+  as mesmas questões usadas na acurácia.
+- Na **média entre as instáveis**, cada réplica divide a soma das entropias pelo
+  número de questões instáveis que ela sorteou; a réplica que não sorteou nenhuma
+  fica fora do percentil.
+- **Por área e por edição**, as mesmas quatro medidas com o mesmo intervalo, restrito
+  às questões do recorte. São descritivas, como na acurácia.
+- **Sem teste de hipótese entre modelos** na consistência: o anteprojeto prevê
+  testes pareados só para a acurácia.
+
+### Opções consideradas
+
+- **Excluir as respostas sem letra da distribuição.** A questão ficaria com menos de
+  5 execuções e o ASR e a entropia tratariam o mesmo caso de formas diferentes.
+- **Reportar em bits, sem normalizar.** É a mesma informação; a escala de 0 a 1 se
+  lê sem precisar lembrar do máximo, que é informado junto.
+- **Normalizar por log₂ 6** (5 letras mais "sem letra"). Esse valor não é alcançável
+  com 5 execuções, então a medida nunca chegaria a 1.
+- **Só a média geral.** Como a maioria das questões é estável, ela fica perto de
+  zero e repete o que o drift já diz; a média entre as instáveis mostra como o
+  modelo se dispersa quando oscila.
+
+### Consequências
+
+- ✅ ASR, drift e entropia usam a mesma definição de resposta e a mesma unidade (a
+  questão), e os intervalos saem das mesmas réplicas da acurácia.
+- ⚠️ Com 5 execuções, a entropia da questão é uma estimativa grosseira e
+  subestimada da dispersão real do modelo. O viés é o mesmo para todos os modelos,
+  então a comparação entre eles vale; o valor absoluto depende do número de execuções.
+- ⚠️ A média entre as instáveis nunca fica abaixo de 0,311 (o padrão 4-1) e é
+  calculada sobre um conjunto de questões diferente para cada modelo. Deve ser lida
+  junto com o drift: um modelo pode oscilar em poucas questões e se dispersar muito
+  nelas.
+- ⚠️ Em recortes com poucas questões instáveis (um modelo do topo em uma edição), o
+  intervalo da média entre as instáveis é pouco informativo; a coluna `n_questoes`
+  traz esse número.
+- ⚠️ A probabilidade média da alternativa escolhida, prevista no anteprojeto para os
+  modelos que expõem *logprobs*, não foi coletada (`resposta.logprob_escolhida` está
+  vazia nas 61.810 execuções) e fica fora da análise.
+
+---
+
 ## Riscos arquiteturais e evolução
 
 | Risco | Impacto | Mitigação |
@@ -660,11 +744,12 @@ parâmetros acima não mudaram.
 | `identificador_api`/`base_url` errados num provedor | Chamada falha / modelo errado | **Conferidos** na doc de cada provedor em 2026-10-24 e no teste de fumaça (uma chamada real por modelo); `--listar-modelos` mostra o estado |
 | Modelo retirado no meio da coleta | Modelo fica com execuções incompletas | Prazos no seed: GPT-4o mini até 2027-01-14, série K2 até o fim de 2026-12 (e fechada a contas novas desde 2026-10-31); a retomada refaz só o que faltou |
 | Classificação de erro (`classificacao_erro`) ainda não implementada | Bloco seguinte | Schema e dupla anotação já preparados |
-| ASR mede repetição em-sessão, não *temporal consistency* | Comparabilidade com Onan2026 limitada | **Documentado** (ADR-007): assumido na POC (TCC 1); 5 runs ao longo do tempo ficam pro TCC final (timestamps já no schema) |
+| ASR mede repetição em-sessão, não *temporal consistency* | Comparabilidade com Onan2026 limitada | **Documentado** (ADR-007): execuções espaçadas no tempo foram descartadas; a mudança do serviço durante a coleta é tratada como risco |
 
 A etapa 4 (`scripts/executar_llms.py` + `scripts/provedores/`) submete o corpus
 (`incluida_corpus = true`) às LLMs e popula `execucao`/`resposta` (ADR-006); a etapa
-5 (`scripts/estatisticas.py`) lê essas respostas e calcula acurácia e ASR (ADR-007).
+5 (`scripts/estatisticas.py`) lê essas respostas e calcula acurácia, ASR (ADR-007) e
+entropia das respostas (ADR-011).
 Os 6 modelos do padrão OpenAI rodam pelo adaptador OpenAI-compatível e a Claude pelo
 adaptador da Anthropic. O bloco de inferência (`estatisticas.py --inferencia`:
 bootstrap, Q de Cochran e McNemar com Holm, em numpy/statsmodels) está implementado
