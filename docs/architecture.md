@@ -585,10 +585,16 @@ mostrarem.
   semente fixa em 0 (a mesma da coleta, `executar_llms.py --semente`). Vale para a acurácia de cada modelo e para a diferença de acurácia
   entre pares de modelos; na diferença, os dois modelos usam as mesmas questões
   sorteadas em cada réplica (pareado).
+- **Binarização pelo voto da maioria**, usada nos dois testes abaixo: o modelo acerta
+  a questão se acertou em pelo menos 3 das 5 execuções. Questão em que nenhuma letra
+  chega a 3 repetições conta como erro.
+- **Teste Q de Cochran** como teste global: os 7 modelos sobre as mesmas questões,
+  com a hipótese nula de que todos têm a mesma proporção de acertos (qui-quadrado
+  com 6 graus de liberdade). É reportado antes das comparações par a par.
 - **McNemar exato (binomial)** para comparar pares de modelos, porque os modelos do
   topo terão poucos pares discordantes e a aproximação qui-quadrado não se sustenta
-  nesse caso. Cada questão é binarizada pelo **voto da maioria**: o modelo acerta a
-  questão se acertou em pelo menos 3 das 5 execuções.
+  nesse caso. Os 21 pares são reportados qualquer que seja o resultado do Q, porque
+  a correção de Holm já controla o erro da família por conta própria.
 - **Correção de Holm** sobre os 21 pares de modelos (7 modelos, C(7,2) = 21), aplicada
   aos p-valores do McNemar.
 
@@ -615,7 +621,7 @@ mostrarem.
 - ⚠️ O voto da maioria descarta a informação de estabilidade dentro da questão (3/5
   e 5/5 viram o mesmo acerto); ela continua medida pelo ASR (ADR-007).
 - ⚠️ A acurácia do bootstrap (média sobre as 5 execuções) e a acurácia binarizada do
-  McNemar são grandezas diferentes e podem divergir levemente; cada resultado deve
+  Q de Cochran e do McNemar são grandezas diferentes e podem divergir levemente; cada resultado deve
   dizer qual usa.
 - ⚠️ Holm cobre só a família dos 21 pares na acurácia geral. Comparações adicionais
   (por área, por ano, com/sem descrição) são outra família e precisam de correção
