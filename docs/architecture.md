@@ -598,6 +598,22 @@ mostrarem.
 - **Correção de Holm** sobre os 21 pares de modelos (7 modelos, C(7,2) = 21), aplicada
   aos p-valores do McNemar.
 
+### Intervalos por área e por edição (revisto em 2026-11-10)
+
+Acrescentado depois da primeira rodada da análise, a pedido do autor: o objetivo
+específico 3 fala em acurácia por área e por edição "com intervalos de confiança", e
+a frase admite a leitura de que o intervalo vale também para cada recorte. Os
+parâmetros acima não mudaram.
+
+- A acurácia de cada modelo **em cada área** e **em cada edição** ganha um intervalo
+  de 95% pelo mesmo bootstrap (10.000 réplicas, percentil, semente 0, média das 5
+  execuções), restrito às questões do recorte. Na área, reamostra as questões da
+  área; na edição, reamostra as questões da edição dentro de cada área.
+- São **descritivos**: não há teste entre modelos dentro de um recorte nem correção
+  para o número de intervalos (28 por área, 70 por edição). Dois intervalos que não
+  se sobrepõem não equivalem a um teste corrigido; a comparação entre modelos
+  continua sendo a dos 21 pares na acurácia geral.
+
 ### Opções consideradas
 
 - **Reamostrar execuções em vez de questões.** Trataria as 7.000+ respostas de um
@@ -649,7 +665,8 @@ mostrarem.
 A etapa 4 (`scripts/executar_llms.py` + `scripts/provedores/`) submete o corpus
 (`incluida_corpus = true`) às LLMs e popula `execucao`/`resposta` (ADR-006); a etapa
 5 (`scripts/estatisticas.py`) lê essas respostas e calcula acurácia e ASR (ADR-007).
-Os 5 modelos do padrão OpenAI rodam pelo adaptador OpenAI-compatível e a Claude pelo
-adaptador da Anthropic; a classificação de erro (`classificacao_erro`) e o bloco de inferência
-(bootstrap/testes, com scipy/statsmodels/scikit-learn) são os próximos blocos, todos
-já previstos no schema/stack e abertos sem retrabalho.
+Os 6 modelos do padrão OpenAI rodam pelo adaptador OpenAI-compatível e a Claude pelo
+adaptador da Anthropic. O bloco de inferência (`estatisticas.py --inferencia`:
+bootstrap, Q de Cochran e McNemar com Holm, em numpy/statsmodels) está implementado
+conforme a ADR-010; a classificação de erro (`classificacao_erro`) é o próximo bloco,
+já previsto no schema.

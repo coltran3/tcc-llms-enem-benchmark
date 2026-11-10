@@ -5,3 +5,5 @@ openai>=1.0           # adaptador OpenAI-compatível (6 dos 7 modelos)
 anthropic>=0.40,<1    # adaptador da Claude; o 0.x fala a API 2023-06-01, que ainda aceita temperature
 python-dotenv>=1.0  # carrega o arquivo .env para o ambiente (chaves de API, DATABASE_URL)
 pandas>=2.0         # etapa 5 (estatisticas.py): agregação das métricas em DataFrame
+scipy>=1.10         # etapa 5: base numérica do statsmodels (binomial, qui-quadrado)
+statsmodels>=0.14   # etapa 5 (--inferencia): Q de Cochran, McNemar exato e Holm (ADR-010)

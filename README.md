@@ -207,7 +207,27 @@ python scripts/estatisticas.py --area MT --only 2025 # filtra área/ano
 python scripts/estatisticas.py --modelo "GPT-4o mini"
 python scripts/estatisticas.py --formato csv  > stats.csv   # saída p/ máquina
 python scripts/estatisticas.py --formato json > stats.json
+python scripts/estatisticas.py --inferencia          # + bootstrap, Q de Cochran, McNemar/Holm
 ```
+
+Com `--inferencia`, o script acrescenta o bloco de inferência, com os parâmetros
+fixados na ADR-010 antes da análise (α = 0,05; a unidade de análise é a questão):
+
+- `bootstrap_acuracia` e `bootstrap_diferenca_pares`: intervalo de 95% por percentil,
+  com 10.000 réplicas e semente 0, reamostrando questões dentro de cada área. Usam a
+  acurácia **média das 5 execuções**; a diferença entre dois modelos é pareada.
+- `bootstrap_acuracia_por_area` e `bootstrap_acuracia_por_ano`: o mesmo intervalo
+  para a acurácia de cada modelo em cada área e em cada edição, restrito às questões
+  do recorte. São descritivos, sem teste entre modelos nem correção de Holm.
+- `cochran_q`: teste global sobre a acurácia **binarizada pelo voto da maioria**
+  (acerto em pelo menos 3 das 5 execuções).
+- `mcnemar_holm`: McNemar exato para cada par de modelos, sobre a mesma acurácia
+  binarizada, com o p-valor ajustado por Holm (`p_holm`). As colunas `so_a` e `so_b`
+  contam as questões que só um dos dois modelos acertou.
+
+A inferência exige as 5 execuções de todas as questões para todos os modelos e para
+com erro se algum par estiver incompleto. Com `--only`, `--area` ou `--modelo` ela
+sai da família dos 21 pares corrigida por Holm e deve ser lida como exploratória.
 
 O SQL é só a fronteira de extração (um *long frame* de `vw_resposta_avaliada` ⋈
 `vw_questao`); a agregação é toda em **pandas**. Decisões e a definição do ASR estão
@@ -243,9 +263,9 @@ SELECT * FROM vw_revisao_pendente;
 Os testes cobrem a lógica **pura** (sem rede nem banco): extração da letra,
 montagem do prompt, precedência de inclusão na revisão, cobertura do gabarito, o
 contrato de string entre o *seed* de modelos e o registro de adaptadores, e o
-cálculo das métricas da etapa 5 (acurácia e ASR). A maioria usa só a biblioteca
-padrão (`unittest`); o teste das métricas precisa de `pandas` e é **pulado** se ele
-não estiver instalado, mantendo a suíte verde num ambiente mínimo:
+cálculo das métricas e da inferência da etapa 5. A maioria usa só a biblioteca
+padrão (`unittest`); os testes da etapa 5 precisam de `pandas` (e de `statsmodels`,
+na inferência) e são **pulados** se eles não estiverem instalados, mantendo a suíte verde num ambiente mínimo:
 
 ```bash
 python -m unittest discover -s tests
@@ -286,7 +306,7 @@ Atributos derivados (ex.: `acerto`) ficam em **views**, não nas tabelas:
 │   ├── auditar_ruido.py      # auditoria das linhas descartadas como ruído (CSV)
 │   ├── carregar_bd.py        # etapa 3: carga idempotente no Postgres
 │   ├── executar_llms.py      # etapa 4: submete o corpus às LLMs → execucao/resposta
-│   ├── estatisticas.py       # etapa 5: acurácia (geral/área) + ASR (lê o BD, pandas)
+│   ├── estatisticas.py       # etapa 5: acurácia, ASR e inferência (lê o BD, pandas)
 │   ├── provedores/           # camada de integração (adaptadores de LLM, ADR-006)
 │   │   ├── base.py           #   contrato neutro à API (ProvedorLLM, Requisicao/Resposta) + ProvedorAPI (regras comuns)
 │   │   ├── openai_compat.py  #   adaptador OpenAI-compatível (6 dos 7 modelos)
