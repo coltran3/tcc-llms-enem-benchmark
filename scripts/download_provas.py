@@ -303,7 +303,13 @@ def carregar_manifesto(caminho: Path) -> dict:
     return ler_json(caminho, default={})
 
 
-def entrada_manifesto(arquivo: Arquivo, tamanho: int, sha256: str) -> dict:
+def _agora() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def entrada_manifesto(arquivo: Arquivo, tamanho: int, sha256: str,
+                      baixado_em: Optional[str] = None) -> dict:
+    """``baixado_em`` vazio vira o instante atual; passe o anterior para preservá-lo."""
     return {
         "ano": arquivo.ano,
         "tipo": arquivo.tipo,
@@ -316,7 +322,7 @@ def entrada_manifesto(arquivo: Arquivo, tamanho: int, sha256: str) -> dict:
         "arquivo": arquivo.caminho_relativo,
         "bytes": tamanho,
         "sha256": sha256,
-        "baixado_em": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "baixado_em": baixado_em or _agora(),
     }
 
 
@@ -360,11 +366,16 @@ def main(argv: Optional[list[str]] = None) -> int:
 
     for arquivo in arquivos:
         destino = out / arquivo.caminho_relativo
+        baixado_em = None  # None = agora; só se preserva se o arquivo não foi rebaixado
         try:
             if destino.exists() and not args.overwrite:
                 tamanho, sha256 = _hash_arquivo(destino)
-                anterior = manifesto.get(arquivo.caminho_relativo, {}).get("sha256")
-                if anterior and anterior != sha256:
+                entrada_anterior = manifesto.get(arquivo.caminho_relativo, {})
+                anterior = entrada_anterior.get("sha256")
+                if anterior == sha256:
+                    # Mesmo conteúdo: manter a data do download real evita diff falso no manifesto.
+                    baixado_em = entrada_anterior.get("baixado_em")
+                elif anterior:
                     raise ValueError(
                         f"sha256 local ({sha256[:12]}...) difere do manifesto "
                         f"({anterior[:12]}...); arquivo possivelmente corrompido. "
@@ -376,7 +387,8 @@ def main(argv: Optional[list[str]] = None) -> int:
                 tamanho, sha256 = baixar(arquivo, destino, sessao, args.timeout)
                 baixados += 1
                 LOG.info("OK %s (%.1f MB)", arquivo.caminho_relativo, tamanho / 1e6)
-            manifesto[arquivo.caminho_relativo] = entrada_manifesto(arquivo, tamanho, sha256)
+            manifesto[arquivo.caminho_relativo] = entrada_manifesto(
+                arquivo, tamanho, sha256, baixado_em)
         except Exception as exc:  # noqa: BLE001 — registra e segue para os demais
             falhas.append(f"{arquivo.caminho_relativo}: {exc}")
             LOG.error("ERRO %s: %s", arquivo.caminho_relativo, exc)
