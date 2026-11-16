@@ -316,5 +316,28 @@ class TestMcNemarHolm(unittest.TestCase):
         self.assertAlmostEqual(r.loc[("B", "C"), "p_holm"], 1 / 16)
         self.assertEqual(list(r["significativo"]), [False, True, False])  # AB, AC, BC
 
+
+@unittest.skipUnless(TEM_PANDAS, "pandas não instalado")
+class TestQuestoesDificeis(unittest.TestCase):
+    def _df(self):
+        # q0: todos acertam; q1: A e B erram, C acerta; q2: todos erram
+        df = _long({"A": [5, 2, 0], "B": [5, 0, 1], "C": [4, 3, 2]})
+        return df.assign(ano=2020, numero=df["questao_id"] + 1)
+
+    def test_distribuicao_por_modelos_que_erram(self):
+        res = es.questoes_por_modelos_que_erram(self._df())
+        self.assertEqual(dict(zip(res["modelos_erram"], res["n_questoes"])),
+                         {0: 1, 1: 0, 2: 1, 3: 1})
+
+    def test_lista_as_erradas_pela_maioria_dos_modelos_da_pior_para_a_melhor(self):
+        res = es.questoes_dificeis(self._df())
+        self.assertEqual(res["numero"].tolist(), [3, 2])
+        self.assertEqual(res["acertos_execucoes"].tolist(), [3, 5])
+        self.assertEqual(res["modelos_erram"].tolist(), [3, 2])
+
+    def test_min_modelos_restringe_a_lista(self):
+        res = es.questoes_dificeis(self._df(), min_modelos=3)
+        self.assertEqual(res["numero"].tolist(), [3])
+
 if __name__ == "__main__":
     unittest.main()

@@ -26,6 +26,7 @@ Uso:
     python scripts/estatisticas.py --formato csv  > stats.csv   # saída p/ máquina
     python scripts/estatisticas.py --formato json > stats.json
     python scripts/estatisticas.py --inferencia          # + bootstrap, Q de Cochran, McNemar/Holm
+    python scripts/estatisticas.py --dificeis            # + questões que a maioria dos modelos erra
 """
 from __future__ import annotations
 
@@ -377,6 +378,33 @@ def acerto_maioria(df: pd.DataFrame) -> pd.DataFrame:
     return acertos_por_questao(df) >= MIN_ACERTOS_MAIORIA
 
 
+def questoes_por_modelos_que_erram(df: pd.DataFrame) -> pd.DataFrame:
+    """Nº de questões por quantidade de modelos que as erram pelo voto da maioria."""
+    erram = (~acerto_maioria(df)).sum(axis=1)
+    n_modelos = df["modelo"].nunique()
+    cont = erram.value_counts().reindex(range(n_modelos + 1), fill_value=0)
+    return cont.rename_axis("modelos_erram").reset_index(name="n_questoes")
+
+
+def questoes_dificeis(df: pd.DataFrame, *, min_modelos: Optional[int] = None) -> pd.DataFrame:
+    """Questões que ao menos ``min_modelos`` modelos erram pelo voto da maioria
+    (padrão: mais da metade dos modelos), da mais errada para a menos.
+    ``acertos_execucoes`` soma as execuções certas de todos os modelos."""
+    acertos = acertos_por_questao(df)
+    if min_modelos is None:
+        min_modelos = acertos.shape[1] // 2 + 1
+    res = pd.DataFrame({
+        "acertos_execucoes": acertos.sum(axis=1),
+        "modelos_erram": (acertos < MIN_ACERTOS_MAIORIA).sum(axis=1),
+    }).reset_index()
+    res = res.merge(df.drop_duplicates("questao_id")[["questao_id", "ano", "numero"]],
+                    on="questao_id")
+    res = res[res["modelos_erram"] >= min_modelos]
+    res = res.sort_values(["acertos_execucoes", "ano", "area", "numero"])
+    return res[["ano", "area", "numero", "questao_id",
+                "acertos_execucoes", "modelos_erram"]].reset_index(drop=True)
+
+
 def cochran_q(df: pd.DataFrame) -> pd.DataFrame:
     """Q de Cochran sobre a acurácia binarizada (voto da maioria): H0 de que todos
     os modelos têm a mesma proporção de acertos. Uma linha, com gl = modelos − 1."""
@@ -466,6 +494,8 @@ def parse_args(argv: Optional[list] = None) -> argparse.Namespace:
                    help="fase do desenho experimental")
     p.add_argument("--formato", choices=["tabela", "csv", "json"], default="tabela",
                    help="tabela (terminal) ou csv/json (stdout, p/ máquina)")
+    p.add_argument("--dificeis", action="store_true",
+                   help="lista as questões que a maioria dos modelos erra (exige coleta completa)")
     p.add_argument("--inferencia", action="store_true",
                    help="acrescenta bootstrap (acurácia e consistência), Q de Cochran e "
                         "McNemar/Holm (ADR-010 e ADR-011)")
@@ -503,6 +533,15 @@ def main(argv: Optional[list] = None) -> int:
         "entropia_respostas": entropia_respostas(df),
         "padroes_resposta": padroes_resposta(df),
     }
+    if args.dificeis:
+        try:
+            secoes.update({
+                "questoes_por_modelos_que_erram": questoes_por_modelos_que_erram(df),
+                "questoes_dificeis": questoes_dificeis(df),
+            })
+        except ValueError as e:
+            LOG.error("%s", e)
+            return 2
     if args.inferencia:
         if args.only or args.area or args.modelo:
             LOG.warning("aviso: com --only/--area/--modelo a inferência sai da família "
