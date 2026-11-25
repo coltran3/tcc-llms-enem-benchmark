@@ -140,7 +140,10 @@ CREATE TABLE modelo (
     id                       smallint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     nome                     text    NOT NULL,        -- 'GPT-4o mini'
     provedor                 text    NOT NULL,        -- 'OpenAI'
-    identificador_api        text    NOT NULL UNIQUE, -- 'gpt-4o-mini-2024-07-18'
+    identificador_api        text    NOT NULL,        -- 'gpt-4o-mini-2024-07-18'
+    codigo                   text    UNIQUE,          -- chave dos scripts; NOT NULL após o seed
+    principal                boolean NOT NULL DEFAULT true,
+    max_tokens               integer CHECK (max_tokens > 0),
     expoe_logprobs           boolean NOT NULL DEFAULT false,
     custo_entrada_por_milhao numeric(10,4),           -- USD por 1M tokens (opcional)
     custo_saida_por_milhao   numeric(10,4),
@@ -149,6 +152,12 @@ CREATE TABLE modelo (
 COMMENT ON TABLE modelo IS 'LLM avaliada, com identificador exato de versão para reprodutibilidade.';
 COMMENT ON COLUMN modelo.parametros_api IS
     'Campos próprios do modelo enviados como estão em toda chamada (ex.: raciocínio desligado). Registra no BD exatamente o que a coleta pediu a cada modelo.';
+COMMENT ON COLUMN modelo.codigo IS
+    'Identifica a condição nos scripts. Igual ao identificador_api, exceto quando o mesmo modelo roda em outra configuração (ex.: com raciocínio).';
+COMMENT ON COLUMN modelo.principal IS
+    'true = um dos 7 modelos da comparação principal. Coleta e estatísticas sem filtro explícito usam só estes.';
+COMMENT ON COLUMN modelo.max_tokens IS
+    'Limite de saída por chamada. NULL = padrão do orquestrador (4096); com raciocínio, precisa exceder o orçamento dele.';
 
 -- As 7 LLMs do benchmark, semeadas aqui (como as áreas) para o schema ser
 -- autossuficiente e reprodutível. 'provedor' casa com o registro de adaptadores
@@ -175,6 +184,16 @@ INSERT INTO modelo (nome, provedor, identificador_api, expoe_logprobs,
     -- sem pin. Preço promocional até pelo menos 2026-11-21 (lançamento: 5,00 / 30,00)
     ('GPT-5.6 Sol',      'OpenAI',      'gpt-5.6-sol',                false, 4.00, 20.00,
      '{"reasoning_effort": "none"}');
+UPDATE modelo SET codigo = identificador_api;
+ALTER TABLE modelo ALTER COLUMN codigo SET NOT NULL;
+
+-- Condição com raciocínio (objetivo acrescentado após a pré-banca): o mesmo Haiku,
+-- 3 execuções no corpus inteiro, comparado às 3 primeiras execuções sem raciocínio.
+INSERT INTO modelo (nome, provedor, identificador_api, codigo, principal, max_tokens,
+                    custo_entrada_por_milhao, custo_saida_por_milhao, parametros_api) VALUES
+    ('Claude Haiku 4.5 (raciocínio)', 'Anthropic', 'claude-haiku-4-5-20251001',
+     'claude-haiku-4-5-20251001-raciocinio', false, 8192, 1.00, 5.00,
+     '{"thinking": {"type": "enabled", "budget_tokens": 2048}}');
 
 -- ----------------------------------------------------------------------------
 -- execucao  (uma "tentativa" do desenho experimental)
@@ -211,6 +230,7 @@ CREATE TABLE resposta (
     execucao_id         bigint  PRIMARY KEY REFERENCES execucao(id) ON DELETE CASCADE,
     letra_escolhida     char(1) CHECK (letra_escolhida IN ('A', 'B', 'C', 'D', 'E')), -- NULL se nenhuma alternativa válida
     cadeia_raciocinio   text,            -- CoT extraída pelo parser
+    resumo_raciocinio   text,            -- resumo do raciocínio interno (Anthropic, raciocínio ligado)
     texto_bruto         text    NOT NULL,-- saída integral do modelo
     tokens_entrada      integer CHECK (tokens_entrada >= 0),
     tokens_saida        integer CHECK (tokens_saida >= 0),

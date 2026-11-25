@@ -60,11 +60,11 @@ COLUNAS = [
 
 
 def resolver_modelos(cur, filtros: Optional[list[str]]) -> Optional[list[int]]:
-    """Resolve filtros de modelo (nome ou identificador_api, case-insensitive) para
-    ids. Devolve None se não há filtro (= todos). Levanta ValueError se algum não casar."""
+    """Resolve filtros de modelo (nome ou código, case-insensitive) para ids.
+    Devolve None se não há filtro (= os principais). Levanta ValueError se algum não casar."""
     if not filtros:
         return None
-    cur.execute("SELECT id, nome, identificador_api FROM modelo ORDER BY nome")
+    cur.execute("SELECT id, nome, codigo FROM modelo ORDER BY nome")
     todos = cur.fetchall()
     por_chave: dict[str, int] = {}
     for mid, nome, ident in todos:
@@ -104,6 +104,9 @@ def extrair_respostas(cur, *, fase: str, anos: Optional[list[int]] = None,
     if modelo_ids:
         sql.append("AND m.id = ANY(%(modelo_ids)s)")
         params["modelo_ids"] = list(modelo_ids)
+    else:
+        # A condição com raciocínio só entra pedida pelo nome (--modelo).
+        sql.append("AND m.principal")
     sql.append("ORDER BY vq.ano, vq.area_codigo, vq.numero, m.nome, rav.numero_execucao")
     cur.execute("\n".join(sql), params)
     return pd.DataFrame(cur.fetchall(), columns=COLUNAS)
@@ -485,7 +488,7 @@ def parse_args(argv: Optional[list] = None) -> argparse.Namespace:
     p.add_argument("--dsn", default=os.environ.get("DATABASE_URL", "dbname=enem_benchmark"),
                    help="conninfo/URL do Postgres (ou env DATABASE_URL)")
     p.add_argument("--modelo", nargs="+", metavar="NOME|ID", default=None,
-                   help="restringe a estes modelos (nome ou identificador_api)")
+                   help="restringe a estes modelos (nome ou código; default: os principais)")
     p.add_argument("--only", type=int, nargs="+", metavar="ANO", default=None,
                    help="restringe a estes anos")
     p.add_argument("--area", choices=["LC", "CH", "CN", "MT"], default=None,

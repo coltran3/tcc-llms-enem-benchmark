@@ -11,6 +11,20 @@ from typing import Any, Optional
 from .base import ProvedorAPI, RequisicaoLLM, RespostaLLM, importar_sdk
 
 
+def tokens_saida(uso: Any) -> Optional[int]:
+    """Saída com o raciocínio incluído. O Gemini deixa os tokens de raciocínio
+    fora de ``completion_tokens`` (só entram em ``total_tokens``), mas os cobra
+    como saída; OpenAI e DeepSeek já os contam em ``completion_tokens``."""
+    if not uso:
+        return None
+    saida = getattr(uso, "completion_tokens", None)
+    entrada = getattr(uso, "prompt_tokens", None)
+    total = getattr(uso, "total_tokens", None)
+    if isinstance(total, int) and isinstance(entrada, int) and total - entrada > (saida or 0):
+        return total - entrada
+    return saida
+
+
 class ProvedorOpenAICompat(ProvedorAPI):
     """Cliente Chat Completions. A config (chave, base_url) vem do registro."""
 
@@ -36,7 +50,7 @@ class ProvedorOpenAICompat(ProvedorAPI):
         return RespostaLLM(
             texto=escolha.message.content or "",
             tokens_entrada=getattr(uso, "prompt_tokens", None) if uso else None,
-            tokens_saida=getattr(uso, "completion_tokens", None) if uso else None,
+            tokens_saida=tokens_saida(uso),
             # logprob da letra exige alinhar token<->letra; adiado (fica NULL). Os
             # logprobs crus (quando pedidos) ficam em 'bruto'.
             logprob_escolhida=None,

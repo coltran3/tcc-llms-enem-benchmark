@@ -69,6 +69,9 @@ class RespostaLLM:
     # Valor cru do provedor (finish_reason da OpenAI, stop_reason da Anthropic):
     # separa resposta cortada por max_tokens ('length'/'max_tokens') de resposta sem letra.
     motivo_parada: Optional[str] = None
+    # Resumo do raciocínio interno, quando o provedor o devolve (Anthropic com raciocínio
+    # ligado). Não é a cadeia visível: essa vem em `texto`.
+    resumo_raciocinio: Optional[str] = None
     bruto: Any = field(default=None, repr=False)  # objeto de resposta do SDK, p/ auditoria/debug
 
 

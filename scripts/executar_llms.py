@@ -164,19 +164,19 @@ def montar_mensagens(sistema_tpl: str, usuario_tpl: str, q: dict, alts: dict) ->
 
 
 def selecionar_modelos(cur, filtros: Optional[list[str]]) -> list[dict]:
-    """Modelos do BD, opcionalmente filtrados por nome ou identificador_api
-    (case-insensitive). Levanta ValueError se algum filtro não casar."""
+    """Modelos do BD filtrados por nome ou código (case-insensitive); sem filtro,
+    só os principais. Levanta ValueError se algum filtro não casar."""
     cur.execute(
-        "SELECT id, nome, provedor, identificador_api, expoe_logprobs, parametros_api FROM modelo "
-        "ORDER BY nome"
+        "SELECT id, nome, provedor, identificador_api, codigo, principal, max_tokens, "
+        "expoe_logprobs, parametros_api FROM modelo ORDER BY nome"
     )
     todos = cur.fetchall()
     if not filtros:
-        return todos
+        return [m for m in todos if m["principal"]]
     por_chave = {}
     for m in todos:
         por_chave[m["nome"].lower()] = m
-        por_chave[m["identificador_api"].lower()] = m
+        por_chave[m["codigo"].lower()] = m
     escolhidos, ausentes = {}, []
     for f in filtros:
         m = por_chave.get(f.lower())
@@ -185,7 +185,7 @@ def selecionar_modelos(cur, filtros: Optional[list[str]]) -> list[dict]:
         else:
             escolhidos[m["id"]] = m
     if ausentes:
-        disp = ", ".join(f"{m['nome']} ({m['identificador_api']})" for m in todos)
+        disp = ", ".join(f"{m['nome']} ({m['codigo']})" for m in todos)
         raise ValueError(f"modelo(s) não encontrado(s): {', '.join(ausentes)}. Disponíveis: {disp}")
     return list(escolhidos.values())
 
@@ -284,12 +284,12 @@ def gravar_resposta(cur, exec_id: int, resp: RespostaLLM, letra: Optional[str],
                     cadeia: str, num_reaps: int) -> None:
     cur.execute(
         "INSERT INTO resposta (execucao_id, letra_escolhida, cadeia_raciocinio, "
-        "texto_bruto, tokens_entrada, tokens_saida, logprob_escolhida, "
+        "resumo_raciocinio, texto_bruto, tokens_entrada, tokens_saida, logprob_escolhida, "
         "num_reapresentacoes, modelo_retornado, system_fingerprint, motivo_parada, "
         "respondida_em) "
-        "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s, now())",
-        (exec_id, letra, cadeia or None, resp.texto, resp.tokens_entrada,
-         resp.tokens_saida, resp.logprob_escolhida, num_reaps,
+        "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s, now())",
+        (exec_id, letra, cadeia or None, resp.resumo_raciocinio, resp.texto,
+         resp.tokens_entrada, resp.tokens_saida, resp.logprob_escolhida, num_reaps,
          resp.modelo_retornado, resp.system_fingerprint, resp.motivo_parada),
     )
     cur.execute("UPDATE execucao SET status='concluida', finalizada_em=now() WHERE id=%s",
@@ -303,11 +303,13 @@ def responder_com_reprompt(provedor: ProvedorLLM, identificador_api: str,
                            mensagens: list[dict], *, temperatura: float,
                            pedir_logprobs: bool, max_reprompts: int,
                            parametros_extra: Optional[dict] = None,
+                           max_tokens: Optional[int] = None,
                            ) -> tuple[RespostaLLM, Optional[str], str, int]:
     """Chama o provedor; se não vier letra válida, reapresenta até max_reprompts.
     Devolve (ultima_resposta, letra, cadeia, num_reapresentacoes)."""
     historico = list(mensagens)
     num_reaps = 0
+    extra = {"max_tokens": max_tokens} if max_tokens else {}
     while True:
         resp = provedor.responder(RequisicaoLLM(
             identificador_api=identificador_api,
@@ -315,6 +317,7 @@ def responder_com_reprompt(provedor: ProvedorLLM, identificador_api: str,
             temperatura=temperatura,
             pedir_logprobs=pedir_logprobs,
             parametros_extra=parametros_extra or {},
+            **extra,
         ))
         letra, cadeia = extrair_letra(resp.texto)
         if letra is not None or num_reaps >= max_reprompts:
@@ -340,7 +343,7 @@ def parse_args(argv: Optional[list] = None) -> argparse.Namespace:
     p.add_argument("--prompt", type=Path, default=raiz / "prompts" / "zero_shot_cot.txt",
                    help="template do prompt (seções [SYSTEM]/[USER])")
     p.add_argument("--modelo", nargs="+", metavar="NOME|ID", default=None,
-                   help="modelo(s) a rodar, por nome ou identificador_api (default: todos)")
+                   help="modelo(s) a rodar, por nome ou código (default: os principais)")
     p.add_argument("--listar-modelos", action="store_true",
                    help="lista os modelos do BD (e se cada um pode rodar) e sai")
     p.add_argument("--only", type=int, nargs="+", metavar="ANO", default=None,
@@ -372,11 +375,11 @@ def parse_args(argv: Optional[list] = None) -> argparse.Namespace:
 
 
 def _listar_modelos(modelos: list[dict]) -> None:
-    LOG.info("%-18s %-12s %-28s %s", "modelo", "provedor", "identificador_api", "rodável?")
+    LOG.info("%-30s %-12s %-38s %s", "modelo", "provedor", "codigo", "rodável?")
     for m in modelos:
         motivo = motivo_indisponivel(m["provedor"])
         estado = "sim" if motivo is None else f"não — {motivo}"
-        LOG.info("%-18s %-12s %-28s %s", m["nome"], m["provedor"], m["identificador_api"], estado)
+        LOG.info("%-30s %-12s %-38s %s", m["nome"], m["provedor"], m["codigo"], estado)
 
 
 def main(argv: Optional[list] = None) -> int:
@@ -399,6 +402,9 @@ def main(argv: Optional[list] = None) -> int:
                 return 2
 
             if args.listar_modelos:
+                if args.modelo is None:
+                    cur.execute("SELECT codigo FROM modelo")
+                    modelos = selecionar_modelos(cur, [r["codigo"] for r in cur.fetchall()])
                 _listar_modelos(modelos)
                 return 0
 
@@ -433,19 +439,28 @@ def main(argv: Optional[list] = None) -> int:
                 LOG.info("▶ %s (%s) via %s", m["nome"], m["identificador_api"], provedor.nome)
                 ativos.append((m, provedor))
 
-            # Um processo por modelo: um segundo processo no mesmo modelo seguiria a
-            # mesma ordem (mesma semente) e colidiria nos mesmos pares. O advisory
-            # lock é da sessão e cai sozinho quando o processo termina.
+            # Um processo por (modelo, edição): dois processos com edições em comum
+            # colidiriam nos mesmos pares; com --only disjuntos, um modelo pode ser
+            # coletado em paralelo. O advisory lock é da sessão e cai com o processo.
             if not args.dry_run:
+                anos = sorted({q["ano"] for q in corpus})
                 livres = []
                 for m, provedor in ativos:
-                    cur.execute("SELECT pg_try_advisory_lock(%s, %s) AS ok",
-                                (TRAVA_COLETA, m["id"]))
-                    if cur.fetchone()["ok"]:
+                    chaves = [m["id"] * 10000 + ano for ano in anos]
+                    obtidas = []
+                    for chave in chaves:
+                        cur.execute("SELECT pg_try_advisory_lock(%s, %s) AS ok",
+                                    (TRAVA_COLETA, chave))
+                        if not cur.fetchone()["ok"]:
+                            break
+                        obtidas.append(chave)
+                    if len(obtidas) == len(chaves):
                         livres.append((m, provedor))
-                    else:
-                        LOG.warning("pulando %s — já está sendo coletado por outro processo",
-                                    m["nome"])
+                        continue
+                    for chave in obtidas:
+                        cur.execute("SELECT pg_advisory_unlock(%s, %s)", (TRAVA_COLETA, chave))
+                    LOG.warning("pulando %s — edição já sendo coletada por outro processo",
+                                m["nome"])
                 ativos = livres
 
             # Ordem aleatória entre modelos e questões: uma mudança no serviço durante
@@ -479,7 +494,8 @@ def main(argv: Optional[list] = None) -> int:
                             temperatura=args.temperatura,
                             pedir_logprobs=m["expoe_logprobs"],
                             max_reprompts=args.max_reprompts,
-                            parametros_extra=m["parametros_api"])
+                            parametros_extra=m["parametros_api"],
+                            max_tokens=m["max_tokens"])
                         cont["concluida"] += 1
                         if letra is None:
                             cont["sem_letra"] += 1
@@ -495,7 +511,8 @@ def main(argv: Optional[list] = None) -> int:
                             temperatura=args.temperatura,
                             pedir_logprobs=m["expoe_logprobs"],
                             max_reprompts=args.max_reprompts,
-                            parametros_extra=m["parametros_api"])
+                            parametros_extra=m["parametros_api"],
+                            max_tokens=m["max_tokens"])
                     except ErroProvedor as e:
                         with conn.transaction():
                             cur.execute("UPDATE execucao SET status='erro', "

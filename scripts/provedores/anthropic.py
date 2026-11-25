@@ -39,8 +39,11 @@ class ProvedorAnthropic(ProvedorAPI):
         return self._client.messages.create(**kwargs)
 
     def _normalizar(self, resp: Any) -> RespostaLLM:
+        resumo = "\n\n".join(b.thinking for b in resp.content
+                             if b.type == "thinking" and getattr(b, "thinking", ""))
         return RespostaLLM(
             texto="".join(b.text for b in resp.content if b.type == "text"),
+            resumo_raciocinio=resumo or None,
             tokens_entrada=resp.usage.input_tokens,
             tokens_saida=resp.usage.output_tokens,
             modelo_retornado=resp.model,

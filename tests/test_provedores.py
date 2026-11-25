@@ -19,7 +19,7 @@ from provedores import (  # noqa: E402
     obter_provedor,
 )
 from provedores.anthropic import ProvedorAnthropic, separar_system  # noqa: E402
-from provedores.openai_compat import ProvedorOpenAICompat  # noqa: E402
+from provedores.openai_compat import ProvedorOpenAICompat, tokens_saida  # noqa: E402
 
 
 def _provedores_semeados() -> list:
@@ -270,6 +270,13 @@ class TestAdaptadorAnthropic(unittest.TestCase):
         resp = _com_cliente(ProvedorAnthropic, cliente).responder(
             RequisicaoLLM(identificador_api="m", mensagens=MENSAGENS))
         self.assertEqual(resp.texto, "RESPOSTA: B")
+        self.assertEqual(resp.resumo_raciocinio, "...")
+
+    def test_sem_raciocinio_o_resumo_fica_nulo(self):
+        cliente = _ClienteFalso(_resposta_anthropic())
+        resp = _com_cliente(ProvedorAnthropic, cliente).responder(
+            RequisicaoLLM(identificador_api="m", mensagens=MENSAGENS))
+        self.assertIsNone(resp.resumo_raciocinio)
 
 
 class TestAdaptadorOpenAICompat(unittest.TestCase):
@@ -281,6 +288,14 @@ class TestAdaptadorOpenAICompat(unittest.TestCase):
         self.assertEqual((resp.tokens_entrada, resp.tokens_saida), (10, 5))
         self.assertEqual(resp.modelo_retornado, "deepseek-flash")
         self.assertEqual(resp.motivo_parada, "length")
+
+    def test_saida_inclui_raciocinio_fora_de_completion_tokens(self):
+        # Gemini 4: completion_tokens=127, mas total_tokens traz 1.107 de raciocínio.
+        uso = SimpleNamespace(prompt_tokens=1129, completion_tokens=127, total_tokens=2363)
+        self.assertEqual(tokens_saida(uso), 1234)
+        uso_openai = SimpleNamespace(prompt_tokens=10, completion_tokens=5, total_tokens=15)
+        self.assertEqual(tokens_saida(uso_openai), 5)
+        self.assertIsNone(tokens_saida(None))
 
     def test_campo_max_tokens_configuravel(self):
         cliente = _ClienteFalso(_resposta_openai())

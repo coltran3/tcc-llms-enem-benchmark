@@ -3,8 +3,8 @@
 Etapa 6: a LLM auxiliar propõe a categoria de cada erro (taxonomia de Zhang et
 al., 2025) e grava a proposta em ``classificacao_erro``.
 
-A unidade é o par (questão, modelo) errado pela maioria das 5 execuções, o mesmo
-critério de erro da inferência. De cada par vai uma execução errada: a primeira
+A unidade é o par (questão, modelo) errado pela maioria das execuções (3 de 5;
+2 de 3 na condição com raciocínio), o mesmo critério de erro da inferência. De cada par vai uma execução errada: a primeira
 com raciocínio escrito e sem reprompt. Pares cujas execuções erradas não têm
 raciocínio (o modelo só escreveu ``RESPOSTA: X``) ficam fora e são contados à
 parte; respostas sem letra válida também.
@@ -61,8 +61,6 @@ from provedores import (  # noqa: E402
 LOG = logging.getLogger("classificar_erros")
 
 CATEGORIAS = ("factual", "logica", "semantica", "nao_classificavel")
-# Erro pela maioria: ao menos 3 das 5 execuções erradas (Equação da acurácia pela maioria).
-MIN_ERROS_MAIORIA = 3
 # Namespace do advisory lock por modelo auxiliar (TRAVA_COLETA do executar_llms é 4).
 TRAVA_CLASSIFICACAO = 6
 
@@ -176,7 +174,7 @@ WITH exec AS (
     SELECT questao_id, modelo_id
     FROM   exec
     GROUP  BY questao_id, modelo_id
-    HAVING count(*) FILTER (WHERE letra_escolhida IS DISTINCT FROM letra_correta) >= %(min_erros)s
+    HAVING 2 * count(*) FILTER (WHERE letra_escolhida IS DISTINCT FROM letra_correta) > count(*)
 )
 SELECT DISTINCT ON (x.questao_id, x.modelo_id)
        x.execucao_id, x.questao_id, x.modelo_id, x.numero_execucao,
@@ -197,7 +195,7 @@ ORDER  BY x.questao_id, x.modelo_id,
 def carregar_unidades(cur) -> tuple[list[dict], int]:
     """Devolve (unidades, pares_sem_letra): uma execução por par errado pela
     maioria, e quantos pares errados só têm execuções sem letra válida."""
-    cur.execute(SQL_UNIDADES, {"min_erros": MIN_ERROS_MAIORIA})
+    cur.execute(SQL_UNIDADES)
     unidades = cur.fetchall()
     cur.execute(
         "SELECT count(*) AS n FROM ("
@@ -207,8 +205,9 @@ def carregar_unidades(cur) -> tuple[list[dict], int]:
         "  JOIN vw_questao vq ON vq.questao_id = e.questao_id AND vq.incluida_corpus"
         "  WHERE e.fase = 'inicial' AND e.status = 'concluida'"
         "  GROUP BY 1, 2"
-        "  HAVING count(*) FILTER (WHERE r.letra_escolhida IS DISTINCT FROM g.letra_correta) >= %s"
-        ") p", (MIN_ERROS_MAIORIA,))
+        "  HAVING 2 * count(*) FILTER (WHERE r.letra_escolhida IS DISTINCT FROM g.letra_correta)"
+        "         > count(*)"
+        ") p")
     pares_total = cur.fetchone()["n"]
     ids = [u["questao_id"] for u in unidades]
     cur.execute("SELECT questao_id, letra, texto FROM alternativa WHERE questao_id = ANY(%s)",
