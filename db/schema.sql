@@ -20,7 +20,7 @@ BEGIN;
 CREATE TYPE tipo_aplicacao  AS ENUM ('regular', 'reaplicacao', 'digital', 'ppl');
 CREATE TYPE fase_execucao   AS ENUM ('inicial', 'reavaliacao');
 CREATE TYPE status_execucao AS ENUM ('pendente', 'concluida', 'erro');
-CREATE TYPE categoria_erro  AS ENUM ('factual', 'logica', 'semantica');
+CREATE TYPE categoria_erro  AS ENUM ('factual', 'logica', 'semantica', 'nao_classificavel');
 CREATE TYPE autor_anotacao  AS ENUM ('llm_auxiliar', 'pesquisador');
 
 -- ----------------------------------------------------------------------------
@@ -231,19 +231,79 @@ COMMENT ON COLUMN resposta.logprob_escolhida IS
     'Logprob do token da alternativa escolhida. INATIVO: o adaptador não alinha token<->letra, então fica sempre NULL — não assuma o dado na análise.';
 
 -- ----------------------------------------------------------------------------
+-- modelo_auxiliar  (LLM que propõe a categoria do erro; não é avaliada)
+-- Separada de `modelo` para a coleta (executar_llms.py, que roda todos os
+-- modelos por padrão) e as estatísticas nunca a tomarem por modelo avaliado.
+-- ----------------------------------------------------------------------------
+CREATE TABLE modelo_auxiliar (
+    id                       smallint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    nome                     text    NOT NULL UNIQUE,
+    provedor                 text    NOT NULL,        -- casa com scripts/provedores/registro.py
+    identificador_api        text    NOT NULL UNIQUE,
+    custo_entrada_por_milhao numeric(10,4),           -- USD por 1M tokens
+    custo_saida_por_milhao   numeric(10,4),           -- USD por 1M tokens, raciocínio incluído
+    parametros_api           jsonb   NOT NULL DEFAULT '{}'
+);
+COMMENT ON TABLE modelo_auxiliar IS
+    'LLM auxiliar da categorização de erros (propõe a categoria; o rótulo final é o do pesquisador).';
+
+-- Candidatas do piloto, todas com raciocínio em esforço médio. Preços conferidos
+-- nas páginas oficiais em 2026-11-25.
+INSERT INTO modelo_auxiliar (nome, provedor, identificador_api,
+                             custo_entrada_por_milhao, custo_saida_por_milhao, parametros_api) VALUES
+    -- raciocínio adaptativo é o padrão; o esforço padrão é "high"
+    ('Claude Sonnet 5.5', 'Anthropic', 'claude-sonnet-5-5', 2.00, 10.00,
+     '{"output_config": {"effort": "medium"}}'),
+    -- o raciocínio não desliga na série 4; o padrão do Hydrogen e do Neon é "high"
+    ('Gemini 4 Hydrogen', 'Google', 'gemini-4-hydrogen', 1.50, 7.50,
+     '{"reasoning_effort": "medium"}'),
+    -- promocional 2,00 / 10,00 até 2026-11-30; registrado o preço a partir de 2026-12-01
+    ('Gemini 4 Carbon',   'Google', 'gemini-4-carbon',   4.00, 20.00,
+     '{"reasoning_effort": "medium"}'),
+    ('Gemini 4 Neon',     'Google', 'gemini-4-neon',     3.00, 15.00,
+     '{"reasoning_effort": "medium"}');
+
+-- ----------------------------------------------------------------------------
 -- classificacao_erro  (extensão — taxonomia de erros de Zhang2025)
 -- Permite dupla anotação (LLM auxiliar + pesquisador) para o kappa de Cohen.
+-- Uma proposta por (execução, modelo auxiliar): o piloto compara candidatas
+-- nos mesmos erros, e a análise filtra pela escolhida.
 -- ----------------------------------------------------------------------------
 CREATE TABLE classificacao_erro (
-    id               bigint   GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    execucao_id      bigint   NOT NULL REFERENCES resposta(execucao_id) ON DELETE CASCADE,
-    categoria        categoria_erro  NOT NULL,
-    classificado_por autor_anotacao  NOT NULL,
-    observacao       text,
-    UNIQUE (execucao_id, classificado_por)
+    id                 bigint   GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    execucao_id        bigint   NOT NULL REFERENCES resposta(execucao_id) ON DELETE CASCADE,
+    categoria          categoria_erro  NOT NULL,
+    classificado_por   autor_anotacao  NOT NULL,
+    modelo_auxiliar_id smallint REFERENCES modelo_auxiliar(id),
+    trecho_erro        text,            -- passagem da cadeia onde está o primeiro erro
+    justificativa      text,
+    observacao         text,
+    texto_bruto        text,            -- saída integral da LLM auxiliar
+    tokens_entrada     integer CHECK (tokens_entrada >= 0),
+    tokens_saida       integer CHECK (tokens_saida >= 0),  -- raciocínio incluído
+    modelo_retornado   text,
+    motivo_parada      text,
+    iniciada_em        timestamptz,
+    anotada_em         timestamptz NOT NULL DEFAULT now(),
+    CHECK ((classificado_por = 'llm_auxiliar') = (modelo_auxiliar_id IS NOT NULL)),
+    UNIQUE NULLS NOT DISTINCT (execucao_id, classificado_por, modelo_auxiliar_id)
 );
 COMMENT ON TABLE classificacao_erro IS
-    'Categorização do erro a partir da cadeia de raciocínio (factual/lógica/semântica).';
+    'Categorização do erro a partir da cadeia de raciocínio (factual/lógica/semântica/não classificável).';
+COMMENT ON COLUMN classificacao_erro.categoria IS
+    'nao_classificavel: a cadeia não tem passo em que o erro possa ser localizado.';
+
+-- ----------------------------------------------------------------------------
+-- amostra_concordancia  (erros que o pesquisador anota sem ver a proposta)
+-- Sorteada uma vez, antes da revisão, com o mesmo número de erros por modelo.
+-- ----------------------------------------------------------------------------
+CREATE TABLE amostra_concordancia (
+    execucao_id bigint      PRIMARY KEY REFERENCES resposta(execucao_id) ON DELETE CASCADE,
+    semente     integer     NOT NULL,
+    sorteada_em timestamptz NOT NULL DEFAULT now()
+);
+COMMENT ON TABLE amostra_concordancia IS
+    'Amostra do kappa de Cohen: o pesquisador anota estes erros às cegas, sem ver a proposta da LLM auxiliar.';
 
 -- ============================================================================
 -- Views de conveniência (atributos derivados ficam aqui, não nas tabelas)
