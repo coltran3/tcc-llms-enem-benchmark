@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anotação de erros</title>
+<style>
+  :root {
+    --bg: #f6f4ef; --painel: #ffffff; --texto: #1d1d1f; --suave: #6b6b70; --borda: #dedad2;
+    --acento: #2f5d8a; --certo: #2e7d4f; --certo-bg: #e5f3ea; --errado: #b3412e; --errado-bg: #f8e6e2;
+    --marca: #fff0a8; --proposta-bg: #eef3f9;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #17181a; --painel: #212225; --texto: #e8e6e1; --suave: #9a9aa0; --borda: #34353a;
+      --acento: #7fb0e0; --certo: #6cc591; --certo-bg: #1d3328; --errado: #ef8a76; --errado-bg: #3a2420;
+      --marca: #5a4d12; --proposta-bg: #1e2a38;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--texto);
+         font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  header { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 12px;
+           align-items: center; padding: 10px 16px; background: var(--painel);
+           border-bottom: 1px solid var(--borda); }
+  header h1 { font-size: 15px; margin: 0; font-weight: 600; }
+  .id-item { font-variant-numeric: tabular-nums; color: var(--suave); }
+  .progresso { flex: 1; min-width: 160px; display: flex; align-items: center; gap: 8px; }
+  .barra { flex: 1; height: 6px; background: var(--borda); border-radius: 3px; overflow: hidden; }
+  .barra > div { height: 100%; background: var(--acento); }
+  button, select { font: inherit; color: inherit; background: var(--painel);
+                   border: 1px solid var(--borda); border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+  button:hover { border-color: var(--acento); }
+  main { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 16px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  section { background: var(--painel); border: 1px solid var(--borda); border-radius: 8px;
+            padding: 14px 16px; min-width: 0; }
+  section h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em;
+               color: var(--suave); margin: 0 0 8px; font-weight: 600; }
+  .texto { white-space: pre-wrap; overflow-wrap: anywhere; }
+  #cadeia { max-height: 62vh; overflow-y: auto; }
+  #enunciado { max-height: 42vh; overflow-y: auto; }
+  ol.alts { list-style: none; padding: 0; margin: 12px 0 0; }
+  ol.alts li { display: grid; grid-template-columns: 28px 1fr auto; gap: 6px; padding: 6px 8px;
+               border-radius: 6px; margin-bottom: 4px; }
+  ol.alts li.gabarito { background: var(--certo-bg); }
+  ol.alts li.escolhida { background: var(--errado-bg); }
+  .rotulo { font-size: 12px; font-weight: 600; white-space: nowrap; }
+  li.gabarito .rotulo { color: var(--certo); }
+  li.escolhida .rotulo { color: var(--errado); }
+  mark { background: var(--marca); color: inherit; border-radius: 2px; }
+  .proposta { background: var(--proposta-bg); border-radius: 6px; padding: 10px 12px; margin-bottom: 12px; }
+  .proposta b { text-transform: capitalize; }
+  form { grid-column: 1 / -1; }
+  .cats { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .cats button { padding: 8px 14px; }
+  .cats button[aria-pressed="true"] { background: var(--acento); color: var(--painel); border-color: var(--acento); }
+  .cats kbd { opacity: .7; margin-right: 6px; }
+  label { display: block; font-size: 13px; color: var(--suave); margin: 8px 0 4px; }
+  input[type=text], textarea { width: 100%; font: inherit; color: inherit; background: var(--bg);
+                               border: 1px solid var(--borda); border-radius: 6px; padding: 6px 8px; }
+  textarea { min-height: 54px; resize: vertical; }
+  .acoes { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+  .primario { background: var(--acento); color: var(--painel); border-color: var(--acento); }
+  #aviso { color: var(--suave); font-size: 13px; }
+  details { margin-top: 12px; font-size: 13px; color: var(--suave); }
+  details ul { margin: 6px 0; padding-left: 18px; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="titulo">Anotação de erros</h1>
+  <span class="id-item" id="posicao"></span>
+  <div class="progresso"><div class="barra"><div id="barra"></div></div><span id="contagem"></span></div>
+  <button id="ant" title="Item anterior (←)">←</button>
+  <select id="lista" aria-label="Ir para o item"></select>
+  <button id="prox" title="Próximo item (→)">→</button>
+  <button id="pendente" title="Próximo sem anotação (P)">Próximo pendente</button>
+</header>
+<main>
+  <section>
+    <h2 id="cab-questao">Questão</h2>
+    <div class="texto" id="enunciado"></div>
+    <ol class="alts" id="alts"></ol>
+  </section>
+  <section>
+    <h2>Raciocínio do modelo</h2>
+    <div class="texto" id="cadeia"></div>
+  </section>
+  <form id="form">
+    <section>
+      <div id="proposta" class="proposta" hidden></div>
+      <div class="cats" id="cats"></div>
+      <label for="trecho">Trecho do primeiro erro (selecione no raciocínio para preencher)</label>
+      <input type="text" id="trecho" autocomplete="off">
+      <label for="observacao">Observação</label>
+      <textarea id="observacao"></textarea>
+      <div class="acoes">
+        <button type="submit" class="primario" title="Gravar e ir ao próximo pendente (Ctrl+Enter)">Gravar e seguir</button>
+        <button type="button" id="aceitar" hidden title="Usar a categoria e o trecho da proposta (A)">Aceitar proposta</button>
+        <span id="aviso"></span>
+      </div>
+      <details>
+        <summary>Critérios (os mesmos do prompt da LLM auxiliar)</summary>
+        <ul>
+          <li><b>factual</b>: informação incorreta sobre o mundo (fato, conceito, fórmula, definição, dado) que não está no enunciado.</li>
+          <li><b>lógica</b>: informações corretas, raciocínio inconsistente: inferência que não decorre, erro de cálculo, contradição, conclusão que não segue.</li>
+          <li><b>semântica</b>: compreensão errada do enunciado, do texto-base ou das alternativas: atribui ao texto o que ele não diz, ignora "exceto"/"não", responde outra pergunta.</li>
+          <li><b>não classificável</b>: não há passo em que o erro possa ser localizado.</li>
+        </ul>
+        Classifique o primeiro erro, aquele de que decorre a escolha. Afirmação falsa sobre o texto da questão é semântica; sobre conhecimento externo, factual. O gabarito oficial é tomado como correto.
+      </details>
+    </section>
+  </form>
+</main>
+<script>
+const NOMES = { factual: "Factual", logica: "Lógica", semantica: "Semântica", nao_classificavel: "Não classificável" };
+const $ = (id) => document.getElementById(id);
+let estado = null, atual = null, categoria = null, abertaEm = null;
+
+async function api(caminho, opcoes) {
+  const r = await fetch(caminho, opcoes);
+  const dados = await r.json();
+  if (!r.ok) throw new Error(dados.erro || r.statusText);
+  return dados;
+}
+
+function rotuloItem(it) { return `${it.ano} · ${it.area} · Q${it.numero}`; }
+
+function desenharLista() {
+  const feitos = estado.itens.filter((it) => it.categoria).length;
+  $("contagem").textContent = `${feitos}/${estado.itens.length}`;
+  $("barra").style.width = `${(100 * feitos) / estado.itens.length}%`;
+  const sel = $("lista");
+  sel.replaceChildren(...estado.itens.map((it, i) => {
+    const o = document.createElement("option");
+    o.value = it.execucao_id;
+    o.textContent = `${it.categoria ? "✓" : "·"} ${i + 1}. ${rotuloItem(it)}`;
+    return o;
+  }));
+  if (atual) sel.value = atual.execucao_id;
+}
+
+function indiceAtual() { return estado.itens.findIndex((it) => it.execucao_id === atual?.execucao_id); }
+
+function proximoPendente(depoisDe) {
+  const n = estado.itens.length;
+  for (let k = 1; k <= n; k++) {
+    const it = estado.itens[(depoisDe + k) % n];
+    if (!it.categoria) return it;
+  }
+  return null;
+}
+
+function comMarca(el, texto, trecho) {
+  el.replaceChildren();
+  const i = trecho ? texto.indexOf(trecho) : -1;
+  if (i < 0) { el.textContent = texto; return null; }
+  const m = document.createElement("mark");
+  m.textContent = trecho;
+  el.append(texto.slice(0, i), m, texto.slice(i + trecho.length));
+  return m;
+}
+
+function escolher(c) {
+  categoria = c;
+  for (const b of $("cats").children) b.setAttribute("aria-pressed", String(b.dataset.cat === c));
+}
+
+async function abrir(execucaoId) {
+  atual = await api(`/api/item?id=${execucaoId}`);
+  abertaEm = new Date().toISOString();
+  const i = indiceAtual();
+  $("posicao").textContent = `item ${i + 1} de ${estado.itens.length}`;
+  $("cab-questao").textContent = `ENEM ${atual.ano} · ${atual.area_nome} · questão ${atual.numero}`;
+  $("enunciado").textContent = atual.enunciado;
+  $("alts").replaceChildren(...["A", "B", "C", "D", "E"].map((l) => {
+    const li = document.createElement("li");
+    const letra = document.createElement("b"); letra.textContent = l;
+    const txt = document.createElement("span"); txt.className = "texto"; txt.textContent = atual.alternativas[l] || "";
+    const rot = document.createElement("span"); rot.className = "rotulo";
+    if (l === atual.gabarito) { li.className = "gabarito"; rot.textContent = "gabarito"; }
+    if (l === atual.escolhida) { li.className = "escolhida"; rot.textContent = "escolhida"; }
+    li.append(letra, txt, rot);
+    return li;
+  }));
+  const a = atual.anotacao;
+  const p = atual.proposta;
+  $("trecho").value = a?.trecho_erro || "";
+  $("observacao").value = a?.observacao || "";
+  escolher(a?.categoria || null);
+  const marca = comMarca($("cadeia"), atual.cadeia || "", a?.trecho_erro || p?.trecho || "");
+  $("cadeia").scrollTop = 0;
+  if (marca) marca.scrollIntoView({ block: "center" });
+  $("proposta").hidden = !p;
+  $("aceitar").hidden = !p;
+  if (p) {
+    $("proposta").replaceChildren();
+    const cab = document.createElement("div");
+    cab.append("Proposta da LLM auxiliar: ");
+    const b = document.createElement("b"); b.textContent = NOMES[p.categoria] || p.categoria; cab.append(b);
+    const j = document.createElement("div"); j.textContent = p.justificativa || "";
+    $("proposta").append(cab, j);
+  }
+  $("aviso").textContent = a ? `anotado como ${NOMES[a.categoria]}` : "";
+  $("lista").value = execucaoId;
+  history.replaceState(null, "", `#${execucaoId}`);
+}
+
+async function gravar() {
+  if (!categoria) { $("aviso").textContent = "escolha uma categoria (1–4)"; return; }
+  await api("/api/anotar", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ execucao_id: atual.execucao_id, categoria, trecho: $("trecho").value,
+                           observacao: $("observacao").value, aberta_em: abertaEm }),
+  });
+  const i = indiceAtual();
+  estado.itens[i].categoria = categoria;
+  desenharLista();
+  const prox = proximoPendente(i);
+  if (prox) await abrir(prox.execucao_id);
+  else { $("aviso").textContent = "todos os itens estão anotados"; }
+}
+
+function mover(delta) {
+  const i = indiceAtual() + delta;
+  if (i >= 0 && i < estado.itens.length) abrir(estado.itens[i].execucao_id);
+}
+
+function aceitar() {
+  if (!atual?.proposta) return;
+  escolher(atual.proposta.categoria);
+  $("trecho").value = atual.proposta.trecho || "";
+}
+
+async function iniciar() {
+  estado = await api("/api/estado");
+  $("titulo").textContent = {
+    cego: "Anotação às cegas (amostra do kappa)",
+    piloto: "Anotação às cegas (piloto dos auxiliares)",
+  }[estado.modo] || `Revisão das propostas — ${estado.auxiliar}`;
+  $("cats").replaceChildren(...estado.categorias.map((c, i) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.dataset.cat = c; b.setAttribute("aria-pressed", "false");
+    const k = document.createElement("kbd"); k.textContent = i + 1;
+    b.append(k, NOMES[c] || c);
+    b.addEventListener("click", () => escolher(c));
+    return b;
+  }));
+  desenharLista();
+  const doHash = Number(location.hash.slice(1));
+  const inicial = estado.itens.find((it) => it.execucao_id === doHash) || proximoPendente(-1) || estado.itens[0];
+  await abrir(inicial.execucao_id);
+}
+
+$("form").addEventListener("submit", (e) => { e.preventDefault(); gravar().catch((err) => { $("aviso").textContent = err.message; }); });
+$("ant").addEventListener("click", () => mover(-1));
+$("prox").addEventListener("click", () => mover(1));
+$("pendente").addEventListener("click", () => { const p = proximoPendente(indiceAtual()); if (p) abrir(p.execucao_id); });
+$("lista").addEventListener("change", (e) => abrir(Number(e.target.value)));
+$("aceitar").addEventListener("click", aceitar);
+$("cadeia").addEventListener("mouseup", () => {
+  const s = window.getSelection().toString().trim();
+  if (s) $("trecho").value = s;
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); $("form").requestSubmit(); return; }
+  if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
+  const n = Number(e.key);
+  if (n >= 1 && n <= estado.categorias.length) escolher(estado.categorias[n - 1]);
+  else if (e.key === "ArrowLeft") mover(-1);
+  else if (e.key === "ArrowRight") mover(1);
+  else if (e.key === "p" || e.key === "P") $("pendente").click();
+  else if (e.key === "a" || e.key === "A") aceitar();
+});
+iniciar().catch((err) => { document.body.textContent = `Erro: ${err.message}`; });
+</script>
+</body>
+</html>

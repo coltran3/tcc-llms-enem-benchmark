@@ -76,6 +76,20 @@ class TestSortearAmostra(unittest.TestCase):
                             ce.sortear_amostra(self.unidades, 20, 8))
 
 
+class TestKappa(unittest.TestCase):
+    def test_concordancia_perfeita_e_valor_conhecido(self):
+        self.assertEqual(ce.kappa_cohen(["a", "b", "a"], ["a", "b", "a"]), 1.0)
+        # 20 itens: 7 a/a, 3 a/b, 2 b/a, 8 b/b → p_o = 0,75; p_e = 0,5 → kappa 0,5
+        a = ["a"] * 10 + ["b"] * 10
+        b = ["a"] * 7 + ["b"] * 3 + ["a"] * 2 + ["b"] * 8
+        self.assertAlmostEqual(ce.kappa_cohen(a, b), (0.75 - 0.5) / 0.5)
+
+    def test_casos_indefinidos(self):
+        self.assertIsNone(ce.kappa_cohen([], []))
+        self.assertIsNone(ce.kappa_cohen(["a"], ["a", "b"]))
+        self.assertIsNone(ce.kappa_cohen(["a", "a"], ["a", "a"]))
+
+
 class TestCusto(unittest.TestCase):
     def test_custo_e_preco_ausente(self):
         aux = {"custo_entrada_por_milhao": 2, "custo_saida_por_milhao": 10}

@@ -17,6 +17,8 @@ Uso:
     python scripts/classificar_erros.py --auxiliar "Claude Sonnet 5.5" --limit 20   # piloto
     python scripts/classificar_erros.py --auxiliar "Claude Sonnet 5.5"              # lote inteiro
     python scripts/classificar_erros.py --sortear-amostra 200                       # amostra do kappa
+    python scripts/classificar_erros.py --auxiliar "Claude Sonnet 5.5" --so-amostra
+    python scripts/classificar_erros.py --concordancia                              # kappa × pesquisador
     python scripts/classificar_erros.py --dry-run --limit 5
 """
 from __future__ import annotations
@@ -148,6 +150,20 @@ def sortear_amostra(unidades: list[dict], total: int, semente: int) -> list[int]
         ids = sorted(por_modelo[nome])
         escolhidos.extend(ids if len(ids) <= cota else rng.sample(ids, cota))
     return sorted(escolhidos)
+
+
+def kappa_cohen(a: list[str], b: list[str]) -> Optional[float]:
+    """Kappa de Cohen entre dois anotadores (mesma ordem de itens). None quando
+    não há itens ou a concordância esperada é 1 (os dois usam uma só categoria)."""
+    n = len(a)
+    if n == 0 or n != len(b):
+        return None
+    observada = sum(x == y for x, y in zip(a, b)) / n
+    ca, cb = Counter(a), Counter(b)
+    esperada = sum(ca[c] * cb[c] for c in set(ca) | set(cb)) / (n * n)
+    if esperada == 1:
+        return None
+    return (observada - esperada) / (1 - esperada)
 
 
 def custo_usd(aux: dict, tokens_entrada: int, tokens_saida: int) -> Optional[float]:
@@ -306,6 +322,10 @@ def parse_args(argv: Optional[list] = None) -> argparse.Namespace:
                    help="lista os modelos auxiliares e se cada um pode rodar")
     p.add_argument("--sortear-amostra", type=int, metavar="N",
                    help="sorteia a amostra do kappa (N erros, cota igual por modelo) e sai")
+    p.add_argument("--concordancia", action="store_true",
+                   help="kappa de cada auxiliar contra o pesquisador na amostra e sai")
+    p.add_argument("--so-amostra", action="store_true",
+                   help="classifica só os erros da amostra do kappa")
     p.add_argument("--modelo", nargs="+", metavar="NOME", default=None,
                    help="restringe aos erros destes modelos avaliados")
     p.add_argument("--area", choices=["LC", "CH", "CN", "MT"], default=None)
@@ -343,12 +363,83 @@ def _sortear(cur, conn, unidades: list[dict], total: int, semente: int) -> int:
         LOG.error("a amostra já foi sorteada; ela é fixa (apague amostra_concordancia "
                   "à mão se quiser mesmo refazer)")
         return 2
-    ids = sortear_amostra([u for u in unidades if u["tem_cadeia"]], total, semente)
+    # Erros que já têm proposta (o piloto) ficam fora: o pesquisador pode tê-las
+    # visto, e a anotação da amostra é às cegas.
+    cur.execute("SELECT DISTINCT execucao_id FROM classificacao_erro")
+    vistas = {r["execucao_id"] for r in cur.fetchall()}
+    candidatas = [u for u in unidades if u["tem_cadeia"] and u["execucao_id"] not in vistas]
+    ids = sortear_amostra(candidatas, total, semente)
     with conn.transaction():
         cur.executemany("INSERT INTO amostra_concordancia (execucao_id, semente) VALUES (%s, %s)",
                         [(i, semente) for i in ids])
-    LOG.info("amostra sorteada: %d erros (semente %d)", len(ids), semente)
+    LOG.info("amostra sorteada: %d erros (semente %d; %d com proposta prévia excluídos)",
+             len(ids), semente, len(vistas))
+    sorteadas = set(ids)
+    for nome, n in sorted(Counter(u["modelo_nome"] for u in candidatas
+                                  if u["execucao_id"] in sorteadas).items()):
+        LOG.info("  %-30s %d", nome, n)
     return 0
+
+
+def ids_piloto(cur) -> list[int]:
+    """Erros do piloto: os que mais de um auxiliar classificou, fora da amostra."""
+    cur.execute("SELECT execucao_id FROM classificacao_erro "
+                "WHERE classificado_por = 'llm_auxiliar' "
+                "AND execucao_id NOT IN (SELECT execucao_id FROM amostra_concordancia) "
+                "GROUP BY 1 HAVING count(DISTINCT modelo_auxiliar_id) > 1 ORDER BY 1")
+    return [r["execucao_id"] for r in cur.fetchall()]
+
+
+def _concordancia(cur) -> int:
+    cur.execute("SELECT execucao_id FROM amostra_concordancia ORDER BY 1")
+    conjuntos = {"amostra do kappa": [r["execucao_id"] for r in cur.fetchall()],
+                 "piloto": ids_piloto(cur)}
+    for nome_conjunto, ids in conjuntos.items():
+        if ids:
+            _concordancia_conjunto(cur, nome_conjunto, ids)
+    return 0
+
+
+def _concordancia_conjunto(cur, nome_conjunto: str, ids: list[int]) -> None:
+    cur.execute("""
+        SELECT e.id AS execucao_id, m.nome AS modelo_nome, p.categoria::text AS pesquisador,
+               x.nome AS auxiliar, l.categoria::text AS llm
+        FROM   execucao e
+        JOIN   modelo m   ON m.id = e.modelo_id
+        JOIN   classificacao_erro p ON p.execucao_id = e.id
+                                   AND p.classificado_por = 'pesquisador'
+        JOIN   classificacao_erro l ON l.execucao_id = e.id
+                                   AND l.classificado_por = 'llm_auxiliar'
+        JOIN   modelo_auxiliar x ON x.id = l.modelo_auxiliar_id
+        WHERE  e.id = ANY(%s)
+        ORDER  BY e.id""", (ids,))
+    linhas = cur.fetchall()
+    cur.execute("SELECT count(*) AS n FROM classificacao_erro WHERE classificado_por = "
+                "'pesquisador' AND execucao_id = ANY(%s)", (ids,))
+    anotadas = cur.fetchone()["n"]
+    LOG.info("\n=== %s: %d erros, %d anotados pelo pesquisador ===", nome_conjunto, len(ids),
+             anotadas)
+    por_aux: dict[str, list[dict]] = defaultdict(list)
+    for l in linhas:
+        por_aux[l["auxiliar"]].append(l)
+    for aux, ls in sorted(por_aux.items()):
+        k = kappa_cohen([l["pesquisador"] for l in ls], [l["llm"] for l in ls])
+        acordo = sum(l["pesquisador"] == l["llm"] for l in ls) / len(ls)
+        LOG.info("\n%s: n = %d | concordância %.1f%% | kappa %s", aux, len(ls), 100 * acordo,
+                 "—" if k is None else f"{k:.3f}")
+        LOG.info("  %-20s %s", "pesquisador \\ llm", " ".join(f"{c[:9]:>9}" for c in CATEGORIAS))
+        matriz = Counter((l["pesquisador"], l["llm"]) for l in ls)
+        for c in CATEGORIAS:
+            LOG.info("  %-20s %s", c, " ".join(f"{matriz[c, d]:>9}" for d in CATEGORIAS))
+        if len(ls) < 100:
+            continue
+        por_modelo: dict[str, list[dict]] = defaultdict(list)
+        for l in ls:
+            por_modelo[l["modelo_nome"]].append(l)
+        for nome, lm in sorted(por_modelo.items()):
+            km = kappa_cohen([l["pesquisador"] for l in lm], [l["llm"] for l in lm])
+            LOG.info("  %-30s n = %3d | kappa %s", nome, len(lm),
+                     "—" if km is None else f"{km:.3f}")
 
 
 def main(argv: Optional[list] = None) -> int:
@@ -362,6 +453,8 @@ def main(argv: Optional[list] = None) -> int:
             if args.listar_auxiliares:
                 _listar_auxiliares(cur)
                 return 0
+            if args.concordancia:
+                return _concordancia(cur)
 
             unidades, pares_sem_letra = carregar_unidades(cur)
             sem_cadeia = [u for u in unidades if not u["tem_cadeia"]]
@@ -384,6 +477,10 @@ def main(argv: Optional[list] = None) -> int:
                 return 2
 
             alvo = [u for u in unidades if u["tem_cadeia"]]
+            if args.so_amostra:
+                cur.execute("SELECT execucao_id FROM amostra_concordancia")
+                amostra = {r["execucao_id"] for r in cur.fetchall()}
+                alvo = [u for u in alvo if u["execucao_id"] in amostra]
             if args.modelo:
                 nomes = {n.lower() for n in args.modelo}
                 alvo = [u for u in alvo if u["modelo_nome"].lower() in nomes]
