@@ -402,7 +402,8 @@ def _concordancia(cur) -> int:
 
 def _concordancia_conjunto(cur, nome_conjunto: str, ids: list[int]) -> None:
     cur.execute("""
-        SELECT e.id AS execucao_id, m.nome AS modelo_nome, p.categoria::text AS pesquisador,
+        SELECT e.id AS execucao_id, m.nome AS modelo_nome,
+               coalesce(p.categoria_cega, p.categoria)::text AS pesquisador,
                x.nome AS auxiliar, l.categoria::text AS llm
         FROM   execucao e
         JOIN   modelo m   ON m.id = e.modelo_id

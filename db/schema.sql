@@ -293,6 +293,7 @@ CREATE TABLE classificacao_erro (
     id                 bigint   GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     execucao_id        bigint   NOT NULL REFERENCES resposta(execucao_id) ON DELETE CASCADE,
     categoria          categoria_erro  NOT NULL,
+    categoria_cega     categoria_erro,  -- rótulo às cegas, se a adjudicação o trocou
     classificado_por   autor_anotacao  NOT NULL,
     modelo_auxiliar_id smallint REFERENCES modelo_auxiliar(id),
     trecho_erro        text,            -- passagem da cadeia onde está o primeiro erro
@@ -312,6 +313,8 @@ COMMENT ON TABLE classificacao_erro IS
     'Categorização do erro a partir da cadeia de raciocínio (factual/lógica/semântica/não classificável).';
 COMMENT ON COLUMN classificacao_erro.categoria IS
     'nao_classificavel: a cadeia não tem passo em que o erro possa ser localizado.';
+COMMENT ON COLUMN classificacao_erro.categoria_cega IS
+    'Rótulo da anotação às cegas, preenchido só quando a adjudicação mudou a categoria. O kappa usa coalesce(categoria_cega, categoria).';
 
 -- ----------------------------------------------------------------------------
 -- amostra_concordancia  (erros que o pesquisador anota sem ver a proposta)
