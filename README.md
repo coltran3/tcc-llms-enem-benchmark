@@ -1,20 +1,70 @@
-# Benchmark de LLMs no ENEM — POC
+# Benchmark de LLMs no ENEM
 
-Prova de conceito do pipeline que transforma as provas oficiais do ENEM (PDFs do
+Pipeline que transforma as provas oficiais do ENEM (PDFs do
 INEP) num corpus de questões em PostgreSQL, base para avaliar o desempenho de
-modelos de linguagem (LLMs) no exame. Trabalho de Conclusão de Curso.
+modelos de linguagem (LLMs) no exame. Trabalho de Conclusão de Curso em Sistemas
+de Informação na Universidade do Estado da Bahia (UNEB).
 
-O pipeline tem cinco etapas, em dois blocos. O **ETL** (baixar → parsear →
+O corpus tem 1.766 questões das edições de 2016 a 2025. Sete modelos responderam a
+cada uma cinco vezes, em um total de 61.810 respostas (ver [Resultados](#resultados)).
+
+O pipeline tem seis etapas, em três blocos. O **ETL** (baixar → parsear →
 carregar) constrói um corpus de questões no PostgreSQL e é **reprodutível**: o
 banco é uma função pura dos PDFs (pinados por sha256), do código do parser e das
 revisões manuais versionadas. A **avaliação** (executar → analisar) submete esse
 corpus às LLMs e calcula as estatísticas — depende das APIs (não-determinística),
-por isso é idempotente e resumível, não reconstruível bit-a-bit.
+por isso é idempotente e resumível, não reconstruível bit-a-bit. A **categorização
+de erros** classifica o raciocínio das respostas erradas, com uma LLM auxiliar e
+anotação humana.
 
 ```
             ETL (corpus reprodutível)                avaliação
 INEP → download → parse → carregar_bd → PostgreSQL → executar_llms → estatisticas
         (manifest) (memória) (idempotente)  (corpus)  (LLMs→respostas)  (métricas)
+```
+
+## Resultados
+
+Acurácia e estabilidade dos sete modelos, sem o modo de raciocínio, nas 1.766
+questões (8.830 execuções por modelo):
+
+| Modelo | Acurácia média (%) | Acurácia pela maioria (%) | ASR |
+|---|---|---|---|
+| Gemini 3.6 Flash | 97,60 | 97,73 | 0,976 |
+| GPT-5.6 Sol | 97,55 | 97,79 | 0,976 |
+| DeepSeek Flash | 96,09 | 96,66 | 0,945 |
+| Kimi K2.6 | 95,98 | 96,32 | 0,951 |
+| Claude Haiku 4.5 | 92,96 | 93,77 | 0,898 |
+| Sabiazinho-4 | 92,88 | 94,05 | 0,878 |
+| GPT-4o mini | 83,20 | 83,86 | 0,768 |
+
+A acurácia média é a proporção de execuções corretas. Pela maioria, a questão conta
+como acerto quando ao menos 3 das 5 execuções estão corretas. ASR (*answer stability
+rate*) é a proporção de questões com a mesma resposta nas 5 execuções.
+
+Com o modo de raciocínio ligado, em 3 execuções por questão, o Claude Haiku 4.5 passa
+de 92,75% para 94,32% de acurácia média.
+
+Os dados estão em `data/snapshots/`:
+
+- `final-2016-2025.dump`: o banco completo (questões, respostas com a cadeia de
+  raciocínio e rótulos de erro), gerado com o `pg_dump` do PostgreSQL 18. As
+  observações em texto livre da anotação humana não estão incluídas.
+- `final-2016-2025_respostas.csv`: uma linha por execução, com a alternativa escolhida
+  e o gabarito, sem o texto da resposta. Inclui o Claude Haiku 4.5 com raciocínio.
+- `final-2016-2025_erros.csv`: os rótulos de erro da LLM auxiliar e da anotação humana.
+  `amostra_kappa` marca os 200 erros da amostra. Neles, `categoria_cega` é o rótulo
+  humano dado às cegas, usado no kappa, e `categoria_final` é o rótulo depois da
+  revisão das divergências. Os outros 20 rótulos humanos são do piloto.
+- `SHA256SUMS`: integridade dos arquivos.
+
+Para restaurar o banco e recalcular as métricas:
+
+```bash
+createdb enem_final
+pg_restore --no-owner -d enem_final data/snapshots/final-2016-2025.dump
+python scripts/estatisticas.py --dsn "dbname=enem_final" --inferencia
+python scripts/tabelas_categorizacao.py --dsn "dbname=enem_final"
 ```
 
 ## Requisitos
@@ -156,7 +206,7 @@ retoma de onde parou.
 python scripts/executar_llms.py --dry-run --limit 5      # testa o fluxo sem chave, custo nem efeito no banco
 python scripts/executar_llms.py --listar-modelos         # modelos do BD + se podem rodar
 export OPENAI_API_KEY=sk-...                             # chave do provedor
-python scripts/executar_llms.py --modelo "GPT-4o mini"   # roda só esse modelo (a POC)
+python scripts/executar_llms.py --modelo "GPT-4o mini"   # roda só esse modelo
 python scripts/executar_llms.py --only 2025 --area MT    # filtra ano/área
 ```
 
@@ -248,6 +298,23 @@ em [`docs/architecture.md`](docs/architecture.md) (ADR-007; a entropia, na ADR-0
 mede só variância de amostragem (execuções consecutivas) e não *temporal
 consistency* à la Onan2026.
 
+### 6. Categorização de erros — `classificar_erros.py`
+
+Classifica o primeiro erro da cadeia de raciocínio em imprecisão factual, falha lógica
+ou interpretação semântica equivocada (Zhang et al., 2025). A unidade é o par (questão,
+modelo) errado pela maioria das execuções.
+
+```bash
+python scripts/classificar_erros.py --auxiliar "Claude Sonnet 5.5"   # propostas da LLM auxiliar
+python scripts/classificar_erros.py --sortear-amostra 200            # amostra do kappa
+python scripts/anotar_erros.py                                       # anotação às cegas
+python scripts/classificar_erros.py --concordancia                   # kappa entre as duas
+python scripts/tabelas_categorizacao.py                              # frequências e intervalos
+```
+
+O kappa entre a LLM auxiliar e a anotação humana foi de 0,379. Por isso, as frequências
+vêm da anotação humana dos 200 erros da amostra.
+
 ## Revisão manual
 
 A extração heurística erra (frações empilhadas no PDF, texto-base ausente). As
@@ -306,8 +373,7 @@ Atributos derivados (ex.: `acerto`) ficam em **views**, não nas tabelas:
 
 > As tabelas `modelo`/`execucao`/`resposta` são populadas pela etapa 4
 > (`executar_llms.py`) e lidas pela etapa 5 (`estatisticas.py`, via
-> `vw_resposta_avaliada`). A `classificacao_erro` (taxonomia de erro) é o próximo
-> bloco — já modelada, ainda sem código.
+> `vw_resposta_avaliada`). A `classificacao_erro` é populada pela etapa 6.
 
 ## Estrutura do projeto
 
@@ -320,6 +386,10 @@ Atributos derivados (ex.: `acerto`) ficam em **views**, não nas tabelas:
 │   ├── carregar_bd.py        # etapa 3: carga idempotente no Postgres
 │   ├── executar_llms.py      # etapa 4: submete o corpus às LLMs → execucao/resposta
 │   ├── estatisticas.py       # etapa 5: acurácia, ASR e inferência (lê o BD, pandas)
+│   ├── classificar_erros.py  # etapa 6: categoria de erro pela LLM auxiliar e kappa
+│   ├── anotar_erros.py       # etapa 6: anotação humana às cegas (página local)
+│   ├── tabelas_categorizacao.py # etapa 6: frequências por área e por modelo
+│   ├── comparar_raciocinio.py # Claude Haiku 4.5 com e sem raciocínio
 │   ├── provedores/           # camada de integração (adaptadores de LLM, ADR-006)
 │   │   ├── base.py           #   contrato neutro à API (ProvedorLLM, Requisicao/Resposta) + ProvedorAPI (regras comuns)
 │   │   ├── openai_compat.py  #   adaptador OpenAI-compatível (6 dos 7 modelos)
@@ -330,16 +400,18 @@ Atributos derivados (ex.: `acerto`) ficam em **views**, não nas tabelas:
 │   └── overrides_urls.json   # URLs explícitas (anos sem fórmula)
 ├── tests/                    # testes das funções puras (unittest, sem rede/banco)
 ├── prompts/
-│   └── zero_shot_cot.txt     # template do prompt (zero-shot CoT)
+│   ├── zero_shot_cot.txt     # template do prompt (zero-shot CoT)
+│   └── classificacao_erro.txt # prompt da LLM auxiliar
 ├── db/
 │   └── schema.sql            # modelo relacional 3FN + views + seed (áreas, modelos)
 ├── data/
 │   ├── raw/                  # PDFs (ignorados) + manifest.json (versionado)
-│   └── revisoes/revisoes.json# revisões manuais (fonte de verdade versionada)
+│   ├── revisoes/revisoes.json# revisões manuais (fonte de verdade versionada)
+│   └── snapshots/            # resultados finais e prova de conceito
 ├── docs/
-│   ├── architecture.md       # decisões de design (ADRs) e avaliação
-│   └── code-review.md        # revisão de código
+│   └── architecture.md       # decisões de design (ADRs) e avaliação
 ├── revisao_grupo_a.md        # exemplo de checklist de revisão
+├── LICENSE
 └── requirements.txt
 ```
 
@@ -357,9 +429,9 @@ entradas. Isso vale para o **corpus** (etapas 1–3); os resultados da **execuç
 `resposta` são idempotentes e resumíveis, não reconstruíveis bit-a-bit. Decisões
 de arquitetura detalhadas em [`docs/architecture.md`](docs/architecture.md).
 
-## Histórico: POC (2015 + 2025)
+## Prova de conceito (2015 + 2025)
 
-A POC (corpus 2015 + 2025, 1350 execuções do GPT-4o mini) está congelada antes da
+A prova de conceito (corpus 2015 + 2025, 1350 execuções do GPT-4o mini) está congelada antes da
 troca de recorte para 2016–2025 (ADR-008):
 
 - **Código/corpus:** tag `poc-2015-2025` (`git checkout poc-2015-2025`).
@@ -378,4 +450,8 @@ python scripts/estatisticas.py --dsn "dbname=enem_benchmark_poc"
 ## Documentação relacionada
 
 - [`docs/architecture.md`](docs/architecture.md) — decisões de design (ADRs).
-- [`docs/code-review.md`](docs/code-review.md) — revisão de código e pendências.
+
+## Licença
+
+O código está sob a licença [MIT](LICENSE). Ela não cobre o conteúdo das provas do
+ENEM, que é do INEP e dos autores dos textos citados nas questões.

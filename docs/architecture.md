@@ -1,11 +1,11 @@
-# Arquitetura — POC do Benchmark de LLMs no ENEM
+# Arquitetura do Benchmark de LLMs no ENEM
 
 Avaliação da arquitetura do pipeline e registro das decisões de design (ADRs) que
-a sustentam. Acompanha o `code-review.md`.
+a sustentam.
 
 ## Visão geral
 
-A POC é um pipeline de cinco etapas: as três primeiras (ETL) transformam PDFs do
+O pipeline de avaliação tem cinco etapas: as três primeiras (ETL) transformam PDFs do
 INEP num corpus de questões em Postgres; a quarta submete esse corpus às LLMs e
 grava as respostas; a quinta lê essas respostas e calcula as estatísticas
 (acurácia, ASR).

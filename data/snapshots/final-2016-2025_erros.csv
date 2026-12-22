@@ -1,0 +1,1027 @@
+ano,area_codigo,numero,modelo,numero_execucao,classificado_por,modelo_auxiliar,categoria_cega,categoria_final,amostra_kappa
+2016,CH,13,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2016,LC,99,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2016,LC,105,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2016,LC,109,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2016,LC,109,Claude Haiku 4.5,1,pesquisador,,semantica,semantica,t
+2016,LC,110,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2016,LC,116,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2016,MT,152,Claude Haiku 4.5,2,llm_auxiliar,Claude Sonnet 5.5,,factual,f
+2016,MT,153,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2016,MT,156,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,factual,f
+2016,MT,158,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2016,MT,169,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2017,LC,20,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2017,LC,29,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,factual,f
+2017,LC,35,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2017,LC,39,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2017,LC,41,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2017,LC,43,Claude Haiku 4.5,2,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2017,MT,137,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2017,MT,147,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2017,MT,167,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,logica,t
+2017,MT,167,Claude Haiku 4.5,1,pesquisador,,logica,logica,t
+2017,MT,173,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,logica,t
+2017,MT,173,Claude Haiku 4.5,1,pesquisador,,logica,logica,t
+2018,CH,78,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,factual,f
+2018,CH,78,Claude Haiku 4.5,1,llm_auxiliar,Gemini 4 Hydrogen,,factual,f
+2018,CH,78,Claude Haiku 4.5,1,pesquisador,,,factual,f
+2018,CN,106,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2018,CN,118,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,factual,f
+2018,CN,131,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2018,LC,10,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2018,LC,17,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2018,LC,20,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2018,LC,23,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2018,LC,23,Claude Haiku 4.5,1,pesquisador,,semantica,semantica,t
+2018,LC,41,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2018,LC,44,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2018,LC,44,Claude Haiku 4.5,1,llm_auxiliar,Gemini 4 Hydrogen,,semantica,f
+2018,LC,44,Claude Haiku 4.5,1,pesquisador,,,semantica,f
+2018,MT,140,Claude Haiku 4.5,2,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2018,MT,157,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,logica,t
+2018,MT,157,Claude Haiku 4.5,1,pesquisador,,logica,logica,t
+2018,MT,169,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2019,CH,66,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2019,CH,74,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2019,CN,99,Claude Haiku 4.5,3,llm_auxiliar,Claude Sonnet 5.5,,factual,f
+2019,CN,105,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,factual,f
+2019,CN,106,Claude Haiku 4.5,2,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2019,CN,107,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2019,CN,110,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2019,CN,122,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,logica,t
+2019,CN,122,Claude Haiku 4.5,1,pesquisador,,logica,logica,t
+2019,LC,14,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2019,LC,32,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,factual,f
+2019,LC,43,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2019,MT,141,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,factual,f
+2019,MT,142,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2019,MT,142,Claude Haiku 4.5,1,pesquisador,,semantica,semantica,t
+2019,MT,143,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2019,MT,164,Claude Haiku 4.5,2,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2020,CH,71,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2020,CH,84,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,factual,f
+2020,CN,130,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,factual,f
+2020,LC,10,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2020,LC,14,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2020,LC,18,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2020,LC,19,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2020,LC,19,Claude Haiku 4.5,1,pesquisador,,semantica,semantica,t
+2020,LC,23,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2020,LC,34,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2020,LC,37,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2020,LC,39,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2020,MT,163,Claude Haiku 4.5,4,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2021,CH,65,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2021,CH,65,Claude Haiku 4.5,1,pesquisador,,semantica,semantica,t
+2021,CN,121,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2021,CN,135,Claude Haiku 4.5,2,llm_auxiliar,Claude Sonnet 5.5,,factual,t
+2021,CN,135,Claude Haiku 4.5,2,pesquisador,,semantica,semantica,t
+2021,LC,11,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2021,LC,16,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,factual,f
+2021,LC,19,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2021,LC,22,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2021,LC,30,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2021,LC,30,Claude Haiku 4.5,1,pesquisador,,semantica,semantica,t
+2021,LC,34,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2021,LC,34,Claude Haiku 4.5,1,pesquisador,,semantica,semantica,t
+2022,CH,67,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2022,CH,74,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,factual,f
+2022,CN,96,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,factual,t
+2022,CN,96,Claude Haiku 4.5,1,pesquisador,,factual,factual,t
+2022,CN,121,Claude Haiku 4.5,2,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2022,CN,127,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2022,LC,12,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2022,LC,21,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,factual,t
+2022,LC,21,Claude Haiku 4.5,1,pesquisador,,semantica,semantica,t
+2022,LC,29,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2022,LC,30,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2022,LC,34,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2022,LC,43,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2022,MT,155,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2022,MT,159,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,logica,t
+2022,MT,159,Claude Haiku 4.5,1,pesquisador,,logica,logica,t
+2022,MT,169,Claude Haiku 4.5,2,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2022,MT,169,Claude Haiku 4.5,2,pesquisador,,logica,logica,t
+2022,MT,171,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2022,MT,171,Claude Haiku 4.5,1,pesquisador,,logica,logica,t
+2022,MT,177,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2022,MT,178,Claude Haiku 4.5,5,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2022,MT,178,Claude Haiku 4.5,5,pesquisador,,logica,logica,t
+2022,MT,180,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2023,CN,112,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2023,LC,20,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2023,LC,24,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2023,LC,24,Claude Haiku 4.5,1,pesquisador,,semantica,semantica,t
+2023,MT,162,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2023,MT,176,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,logica,t
+2023,MT,176,Claude Haiku 4.5,1,pesquisador,,logica,logica,t
+2024,CH,56,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2024,CN,102,Claude Haiku 4.5,3,llm_auxiliar,Claude Sonnet 5.5,,factual,f
+2024,CN,104,Claude Haiku 4.5,2,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2024,CN,120,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,logica,t
+2024,CN,120,Claude Haiku 4.5,1,pesquisador,,logica,logica,t
+2024,LC,5,Claude Haiku 4.5,2,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2024,LC,22,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2024,LC,24,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2024,LC,29,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2024,LC,29,Claude Haiku 4.5,1,pesquisador,,semantica,semantica,t
+2024,MT,148,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2024,MT,148,Claude Haiku 4.5,1,pesquisador,,logica,logica,t
+2024,MT,177,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,logica,t
+2024,MT,177,Claude Haiku 4.5,1,pesquisador,,logica,logica,t
+2025,CH,88,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2025,CN,135,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,factual,f
+2025,LC,28,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2025,LC,31,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2025,LC,40,Claude Haiku 4.5,2,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2025,MT,169,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2025,MT,173,Claude Haiku 4.5,1,llm_auxiliar,Claude Sonnet 5.5,,logica,t
+2025,MT,173,Claude Haiku 4.5,1,pesquisador,,logica,logica,t
+2016,CH,13,Claude Haiku 4.5 (raciocínio),1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2016,LC,105,Claude Haiku 4.5 (raciocínio),1,llm_auxiliar,Claude Sonnet 5.5,,factual,f
+2016,LC,109,Claude Haiku 4.5 (raciocínio),2,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2016,LC,110,Claude Haiku 4.5 (raciocínio),1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2016,LC,113,Claude Haiku 4.5 (raciocínio),1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2016,LC,126,Claude Haiku 4.5 (raciocínio),2,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2016,MT,169,Claude Haiku 4.5 (raciocínio),1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2017,CH,81,Claude Haiku 4.5 (raciocínio),1,llm_auxiliar,Claude Sonnet 5.5,,factual,t
+2017,CH,81,Claude Haiku 4.5 (raciocínio),1,pesquisador,,factual,factual,t
+2017,LC,35,Claude Haiku 4.5 (raciocínio),1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2017,LC,35,Claude Haiku 4.5 (raciocínio),1,pesquisador,,semantica,semantica,t
+2017,LC,39,Claude Haiku 4.5 (raciocínio),1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2017,LC,41,Claude Haiku 4.5 (raciocínio),1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2017,LC,43,Claude Haiku 4.5 (raciocínio),2,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2017,MT,137,Claude Haiku 4.5 (raciocínio),1,llm_auxiliar,Claude Sonnet 5.5,,logica,t
+2017,MT,137,Claude Haiku 4.5 (raciocínio),1,pesquisador,,logica,logica,t
+2017,MT,147,Claude Haiku 4.5 (raciocínio),2,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2017,MT,161,Claude Haiku 4.5 (raciocínio),1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2018,CH,78,Claude Haiku 4.5 (raciocínio),1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2018,CN,106,Claude Haiku 4.5 (raciocínio),2,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2018,CN,106,Claude Haiku 4.5 (raciocínio),2,pesquisador,,logica,logica,t
+2018,CN,131,Claude Haiku 4.5 (raciocínio),1,llm_auxiliar,Claude Sonnet 5.5,,factual,f
+2018,LC,10,Claude Haiku 4.5 (raciocínio),1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2018,LC,10,Claude Haiku 4.5 (raciocínio),1,pesquisador,,semantica,semantica,t
+2018,LC,15,Claude Haiku 4.5 (raciocínio),1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2018,LC,17,Claude Haiku 4.5 (raciocínio),1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2018,LC,23,Claude Haiku 4.5 (raciocínio),1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2018,LC,44,Claude Haiku 4.5 (raciocínio),1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2018,LC,44,Claude Haiku 4.5 (raciocínio),1,pesquisador,,semantica,semantica,t
+2018,MT,140,Claude Haiku 4.5 (raciocínio),1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2018,MT,157,Claude Haiku 4.5 (raciocínio),1,llm_auxiliar,Claude Sonnet 5.5,,logica,t
+2018,MT,157,Claude Haiku 4.5 (raciocínio),1,pesquisador,,logica,logica,t
+2018,MT,169,Claude Haiku 4.5 (raciocínio),1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2019,CH,66,Claude Haiku 4.5 (raciocínio),1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2019,CH,74,Claude Haiku 4.5 (raciocínio),1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2019,CN,99,Claude Haiku 4.5 (raciocínio),1,llm_auxiliar,Claude Sonnet 5.5,,factual,f
+2019,CN,107,Claude Haiku 4.5 (raciocínio),1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2019,CN,112,Claude Haiku 4.5 (raciocínio),1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2019,CN,122,Claude Haiku 4.5 (raciocínio),3,llm_auxiliar,Claude Sonnet 5.5,,factual,f
+2019,CN,135,Claude Haiku 4.5 (raciocínio),2,llm_auxiliar,Claude Sonnet 5.5,,factual,t
+2019,CN,135,Claude Haiku 4.5 (raciocínio),2,pesquisador,,semantica,semantica,t
+2019,LC,14,Claude Haiku 4.5 (raciocínio),3,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2019,LC,14,Claude Haiku 4.5 (raciocínio),3,pesquisador,,semantica,semantica,t
+2019,LC,21,Claude Haiku 4.5 (raciocínio),1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2019,LC,32,Claude Haiku 4.5 (raciocínio),3,llm_auxiliar,Claude Sonnet 5.5,,factual,t
+2019,LC,32,Claude Haiku 4.5 (raciocínio),3,pesquisador,,factual,factual,t
+2019,LC,43,Claude Haiku 4.5 (raciocínio),1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2019,MT,142,Claude Haiku 4.5 (raciocínio),1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2019,MT,142,Claude Haiku 4.5 (raciocínio),1,pesquisador,,semantica,semantica,t
+2019,MT,143,Claude Haiku 4.5 (raciocínio),1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2019,MT,162,Claude Haiku 4.5 (raciocínio),1,llm_auxiliar,Claude Sonnet 5.5,,logica,t
+2019,MT,162,Claude Haiku 4.5 (raciocínio),1,pesquisador,,logica,logica,t
+2020,CH,68,Claude Haiku 4.5 (raciocínio),1,llm_auxiliar,Claude Sonnet 5.5,,factual,f
+2020,CH,71,Claude Haiku 4.5 (raciocínio),1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2020,CN,130,Claude Haiku 4.5 (raciocínio),1,llm_auxiliar,Claude Sonnet 5.5,,factual,f
+2020,LC,10,Claude Haiku 4.5 (raciocínio),2,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2020,LC,14,Claude Haiku 4.5 (raciocínio),1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2020,LC,18,Claude Haiku 4.5 (raciocínio),1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2020,LC,19,Claude Haiku 4.5 (raciocínio),1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2020,LC,21,Claude Haiku 4.5 (raciocínio),1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2020,LC,23,Claude Haiku 4.5 (raciocínio),1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2020,LC,34,Claude Haiku 4.5 (raciocínio),2,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2020,LC,34,Claude Haiku 4.5 (raciocínio),2,pesquisador,,logica,semantica,t
+2020,LC,37,Claude Haiku 4.5 (raciocínio),3,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2020,LC,37,Claude Haiku 4.5 (raciocínio),3,pesquisador,,semantica,semantica,t
+2020,LC,39,Claude Haiku 4.5 (raciocínio),1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2021,CN,132,Claude Haiku 4.5 (raciocínio),2,llm_auxiliar,Claude Sonnet 5.5,,factual,f
+2021,LC,11,Claude Haiku 4.5 (raciocínio),2,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2021,LC,16,Claude Haiku 4.5 (raciocínio),1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2021,LC,19,Claude Haiku 4.5 (raciocínio),1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2021,LC,19,Claude Haiku 4.5 (raciocínio),1,pesquisador,,semantica,semantica,t
+2021,LC,22,Claude Haiku 4.5 (raciocínio),1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2021,LC,29,Claude Haiku 4.5 (raciocínio),1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2021,LC,30,Claude Haiku 4.5 (raciocínio),1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2022,CH,67,Claude Haiku 4.5 (raciocínio),2,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2022,CH,67,Claude Haiku 4.5 (raciocínio),2,pesquisador,,semantica,semantica,t
+2022,CH,74,Claude Haiku 4.5 (raciocínio),2,llm_auxiliar,Claude Sonnet 5.5,,factual,f
+2022,LC,12,Claude Haiku 4.5 (raciocínio),2,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2022,LC,12,Claude Haiku 4.5 (raciocínio),2,pesquisador,,semantica,semantica,t
+2022,LC,21,Claude Haiku 4.5 (raciocínio),2,llm_auxiliar,Claude Sonnet 5.5,,factual,t
+2022,LC,21,Claude Haiku 4.5 (raciocínio),2,pesquisador,,semantica,semantica,t
+2022,LC,29,Claude Haiku 4.5 (raciocínio),1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2022,LC,30,Claude Haiku 4.5 (raciocínio),1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2022,LC,34,Claude Haiku 4.5 (raciocínio),1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2022,LC,37,Claude Haiku 4.5 (raciocínio),1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2022,LC,43,Claude Haiku 4.5 (raciocínio),1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2022,LC,43,Claude Haiku 4.5 (raciocínio),1,pesquisador,,semantica,semantica,t
+2022,MT,155,Claude Haiku 4.5 (raciocínio),3,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2022,MT,155,Claude Haiku 4.5 (raciocínio),3,pesquisador,,logica,logica,t
+2022,MT,169,Claude Haiku 4.5 (raciocínio),3,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2022,MT,171,Claude Haiku 4.5 (raciocínio),1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2022,MT,177,Claude Haiku 4.5 (raciocínio),2,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2022,MT,180,Claude Haiku 4.5 (raciocínio),3,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2023,CN,112,Claude Haiku 4.5 (raciocínio),2,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2023,LC,20,Claude Haiku 4.5 (raciocínio),1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2023,LC,24,Claude Haiku 4.5 (raciocínio),1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2023,MT,152,Claude Haiku 4.5 (raciocínio),2,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2023,MT,160,Claude Haiku 4.5 (raciocínio),1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2023,MT,162,Claude Haiku 4.5 (raciocínio),1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2024,LC,5,Claude Haiku 4.5 (raciocínio),1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2024,LC,5,Claude Haiku 4.5 (raciocínio),1,pesquisador,,semantica,semantica,t
+2024,LC,24,Claude Haiku 4.5 (raciocínio),1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2024,LC,29,Claude Haiku 4.5 (raciocínio),1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2024,LC,29,Claude Haiku 4.5 (raciocínio),1,pesquisador,,semantica,semantica,t
+2024,MT,177,Claude Haiku 4.5 (raciocínio),1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2025,CN,135,Claude Haiku 4.5 (raciocínio),1,llm_auxiliar,Claude Sonnet 5.5,,factual,t
+2025,CN,135,Claude Haiku 4.5 (raciocínio),1,pesquisador,,logica,logica,t
+2025,LC,28,Claude Haiku 4.5 (raciocínio),2,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2025,LC,30,Claude Haiku 4.5 (raciocínio),1,llm_auxiliar,Claude Sonnet 5.5,,logica,t
+2025,LC,30,Claude Haiku 4.5 (raciocínio),1,pesquisador,,semantica,semantica,t
+2025,LC,40,Claude Haiku 4.5 (raciocínio),1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2025,MT,156,Claude Haiku 4.5 (raciocínio),1,llm_auxiliar,Claude Sonnet 5.5,,logica,t
+2025,MT,156,Claude Haiku 4.5 (raciocínio),1,pesquisador,,logica,logica,t
+2025,MT,169,Claude Haiku 4.5 (raciocínio),3,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2025,MT,173,Claude Haiku 4.5 (raciocínio),1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2016,LC,99,DeepSeek Flash,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2016,LC,99,DeepSeek Flash,1,pesquisador,,semantica,semantica,t
+2016,LC,110,DeepSeek Flash,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2016,LC,110,DeepSeek Flash,1,pesquisador,,semantica,semantica,t
+2016,LC,129,DeepSeek Flash,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2016,LC,129,DeepSeek Flash,1,pesquisador,,logica,semantica,t
+2016,MT,153,DeepSeek Flash,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2016,MT,153,DeepSeek Flash,1,pesquisador,,semantica,semantica,t
+2017,CN,125,DeepSeek Flash,2,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2017,CN,125,DeepSeek Flash,2,pesquisador,,logica,logica,t
+2017,LC,10,DeepSeek Flash,2,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2017,LC,29,DeepSeek Flash,2,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2017,LC,35,DeepSeek Flash,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2017,LC,35,DeepSeek Flash,1,pesquisador,,semantica,semantica,t
+2017,LC,39,DeepSeek Flash,2,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2017,LC,39,DeepSeek Flash,2,pesquisador,,logica,logica,t
+2017,MT,137,DeepSeek Flash,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2017,MT,167,DeepSeek Flash,2,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2017,MT,167,DeepSeek Flash,2,pesquisador,,factual,semantica,t
+2018,CN,106,DeepSeek Flash,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2018,CN,106,DeepSeek Flash,1,pesquisador,,semantica,semantica,t
+2018,CN,131,DeepSeek Flash,1,llm_auxiliar,Claude Sonnet 5.5,,factual,t
+2018,CN,131,DeepSeek Flash,1,pesquisador,,logica,logica,t
+2018,LC,10,DeepSeek Flash,1,llm_auxiliar,Claude Sonnet 5.5,,logica,t
+2018,LC,10,DeepSeek Flash,1,pesquisador,,logica,logica,t
+2018,LC,16,DeepSeek Flash,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2018,LC,17,DeepSeek Flash,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2018,LC,17,DeepSeek Flash,1,pesquisador,,semantica,semantica,t
+2018,LC,23,DeepSeek Flash,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2018,LC,33,DeepSeek Flash,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2018,LC,38,DeepSeek Flash,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2019,CH,61,DeepSeek Flash,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2019,CH,66,DeepSeek Flash,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2019,CH,66,DeepSeek Flash,1,pesquisador,,semantica,semantica,t
+2019,CH,81,DeepSeek Flash,2,llm_auxiliar,Claude Sonnet 5.5,,logica,t
+2019,CH,81,DeepSeek Flash,2,pesquisador,,semantica,semantica,t
+2019,CN,105,DeepSeek Flash,1,llm_auxiliar,Claude Sonnet 5.5,,factual,f
+2019,CN,107,DeepSeek Flash,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2019,CN,107,DeepSeek Flash,1,pesquisador,,logica,logica,t
+2019,CN,122,DeepSeek Flash,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2019,LC,14,DeepSeek Flash,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2019,LC,32,DeepSeek Flash,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2019,MT,142,DeepSeek Flash,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2020,CN,115,DeepSeek Flash,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2020,LC,14,DeepSeek Flash,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2020,LC,18,DeepSeek Flash,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2020,LC,19,DeepSeek Flash,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2020,LC,21,DeepSeek Flash,2,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2020,LC,21,DeepSeek Flash,2,pesquisador,,semantica,semantica,t
+2020,LC,23,DeepSeek Flash,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2020,LC,31,DeepSeek Flash,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2020,LC,31,DeepSeek Flash,1,pesquisador,,semantica,semantica,t
+2020,LC,34,DeepSeek Flash,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2020,LC,34,DeepSeek Flash,1,pesquisador,,semantica,semantica,t
+2020,LC,37,DeepSeek Flash,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2020,LC,39,DeepSeek Flash,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2020,LC,39,DeepSeek Flash,1,pesquisador,,semantica,semantica,t
+2021,CN,132,DeepSeek Flash,1,llm_auxiliar,Claude Sonnet 5.5,,logica,t
+2021,CN,132,DeepSeek Flash,1,pesquisador,,factual,factual,t
+2021,LC,11,DeepSeek Flash,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2021,LC,16,DeepSeek Flash,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2021,LC,16,DeepSeek Flash,1,pesquisador,,semantica,semantica,t
+2021,LC,19,DeepSeek Flash,2,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2021,LC,22,DeepSeek Flash,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2021,LC,22,DeepSeek Flash,1,pesquisador,,semantica,semantica,t
+2021,LC,23,DeepSeek Flash,2,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2021,LC,23,DeepSeek Flash,2,pesquisador,,semantica,semantica,t
+2021,LC,29,DeepSeek Flash,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2022,CH,67,DeepSeek Flash,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2022,LC,12,DeepSeek Flash,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2022,LC,13,DeepSeek Flash,1,llm_auxiliar,Claude Sonnet 5.5,,logica,t
+2022,LC,13,DeepSeek Flash,1,pesquisador,,semantica,semantica,t
+2022,LC,29,DeepSeek Flash,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2022,LC,34,DeepSeek Flash,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2022,LC,34,DeepSeek Flash,1,pesquisador,,semantica,semantica,t
+2022,MT,169,DeepSeek Flash,2,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2022,MT,171,DeepSeek Flash,3,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2022,MT,180,DeepSeek Flash,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2023,LC,8,DeepSeek Flash,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2023,LC,24,DeepSeek Flash,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2024,CN,102,DeepSeek Flash,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2024,LC,21,DeepSeek Flash,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2024,LC,29,DeepSeek Flash,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2025,LC,39,DeepSeek Flash,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2016,LC,110,Gemini 3.6 Flash,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2016,LC,110,Gemini 3.6 Flash,1,pesquisador,,semantica,semantica,t
+2016,LC,113,Gemini 3.6 Flash,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2016,LC,113,Gemini 3.6 Flash,1,pesquisador,,semantica,semantica,t
+2016,MT,153,Gemini 3.6 Flash,2,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2017,LC,10,Gemini 3.6 Flash,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2017,LC,26,Gemini 3.6 Flash,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2017,LC,26,Gemini 3.6 Flash,1,pesquisador,,semantica,semantica,t
+2017,LC,35,Gemini 3.6 Flash,2,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2017,LC,35,Gemini 3.6 Flash,2,pesquisador,,semantica,semantica,t
+2017,MT,137,Gemini 3.6 Flash,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2017,MT,137,Gemini 3.6 Flash,1,pesquisador,,logica,logica,t
+2017,MT,147,Gemini 3.6 Flash,3,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2017,MT,147,Gemini 3.6 Flash,3,llm_auxiliar,Gemini 4 Hydrogen,,logica,f
+2017,MT,147,Gemini 3.6 Flash,3,pesquisador,,,logica,f
+2018,CN,106,Gemini 3.6 Flash,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2018,CN,106,Gemini 3.6 Flash,1,pesquisador,,logica,logica,t
+2018,CN,120,Gemini 3.6 Flash,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2018,CN,120,Gemini 3.6 Flash,1,pesquisador,,logica,logica,t
+2018,LC,23,Gemini 3.6 Flash,2,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2018,LC,23,Gemini 3.6 Flash,2,pesquisador,,semantica,semantica,t
+2018,LC,38,Gemini 3.6 Flash,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2018,LC,41,Gemini 3.6 Flash,2,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2018,LC,41,Gemini 3.6 Flash,2,pesquisador,,semantica,semantica,t
+2018,LC,44,Gemini 3.6 Flash,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2018,MT,157,Gemini 3.6 Flash,1,llm_auxiliar,Claude Sonnet 5.5,,logica,t
+2018,MT,157,Gemini 3.6 Flash,1,pesquisador,,logica,logica,t
+2019,CH,66,Gemini 3.6 Flash,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2019,CN,122,Gemini 3.6 Flash,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2019,MT,159,Gemini 3.6 Flash,3,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2020,CH,68,Gemini 3.6 Flash,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2020,CN,95,Gemini 3.6 Flash,3,llm_auxiliar,Claude Sonnet 5.5,,logica,t
+2020,CN,95,Gemini 3.6 Flash,3,pesquisador,,logica,logica,t
+2020,LC,14,Gemini 3.6 Flash,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2020,LC,14,Gemini 3.6 Flash,1,pesquisador,,semantica,semantica,t
+2020,LC,34,Gemini 3.6 Flash,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2020,LC,34,Gemini 3.6 Flash,1,pesquisador,,semantica,semantica,t
+2020,LC,37,Gemini 3.6 Flash,2,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2021,CN,121,Gemini 3.6 Flash,2,llm_auxiliar,Claude Sonnet 5.5,,logica,t
+2021,CN,121,Gemini 3.6 Flash,2,pesquisador,,logica,logica,t
+2021,LC,6,Gemini 3.6 Flash,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2021,LC,6,Gemini 3.6 Flash,1,pesquisador,,semantica,semantica,t
+2021,LC,16,Gemini 3.6 Flash,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2021,LC,29,Gemini 3.6 Flash,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2021,LC,29,Gemini 3.6 Flash,1,pesquisador,,semantica,semantica,t
+2022,CH,67,Gemini 3.6 Flash,2,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2022,CH,67,Gemini 3.6 Flash,2,pesquisador,,semantica,semantica,t
+2022,LC,29,Gemini 3.6 Flash,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2022,LC,29,Gemini 3.6 Flash,1,pesquisador,,semantica,semantica,t
+2022,LC,34,Gemini 3.6 Flash,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2022,LC,34,Gemini 3.6 Flash,1,pesquisador,,semantica,semantica,t
+2022,MT,169,Gemini 3.6 Flash,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2022,MT,171,Gemini 3.6 Flash,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2022,MT,171,Gemini 3.6 Flash,1,pesquisador,,logica,logica,t
+2022,MT,180,Gemini 3.6 Flash,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2023,CH,79,Gemini 3.6 Flash,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2023,LC,24,Gemini 3.6 Flash,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2023,LC,24,Gemini 3.6 Flash,1,pesquisador,,semantica,semantica,t
+2024,CN,103,Gemini 3.6 Flash,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2024,MT,140,Gemini 3.6 Flash,2,llm_auxiliar,Claude Sonnet 5.5,,logica,t
+2024,MT,140,Gemini 3.6 Flash,2,pesquisador,,logica,logica,t
+2025,CH,78,Gemini 3.6 Flash,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2025,CH,78,Gemini 3.6 Flash,1,pesquisador,,semantica,semantica,t
+2025,CH,88,Gemini 3.6 Flash,2,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2025,CH,88,Gemini 3.6 Flash,2,pesquisador,,semantica,semantica,t
+2025,LC,39,Gemini 3.6 Flash,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2025,LC,39,Gemini 3.6 Flash,1,pesquisador,,semantica,semantica,t
+2016,CH,13,GPT-4o mini,2,llm_auxiliar,Claude Sonnet 5.5,,factual,f
+2016,CH,25,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2016,CN,47,GPT-4o mini,3,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2016,CN,51,GPT-4o mini,2,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2016,CN,58,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2016,CN,68,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2016,CN,71,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2016,CN,74,GPT-4o mini,2,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2016,CN,86,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2016,LC,98,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2016,LC,103,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2016,LC,105,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2016,LC,105,GPT-4o mini,1,llm_auxiliar,Gemini 4 Hydrogen,,factual,f
+2016,LC,105,GPT-4o mini,1,pesquisador,,,semantica,f
+2016,LC,110,GPT-4o mini,2,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2016,LC,110,GPT-4o mini,2,pesquisador,,semantica,semantica,t
+2016,LC,116,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2016,LC,121,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2016,LC,121,GPT-4o mini,1,pesquisador,,logica,semantica,t
+2016,LC,122,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2016,LC,125,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2016,MT,140,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2016,MT,149,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,factual,f
+2016,MT,150,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2016,MT,152,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,t
+2016,MT,152,GPT-4o mini,1,pesquisador,,semantica,semantica,t
+2016,MT,153,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2016,MT,155,GPT-4o mini,2,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2016,MT,156,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2016,MT,156,GPT-4o mini,1,llm_auxiliar,Gemini 4 Hydrogen,,logica,f
+2016,MT,156,GPT-4o mini,1,pesquisador,,,logica,f
+2016,MT,157,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2016,MT,158,GPT-4o mini,2,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2016,MT,160,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2016,MT,162,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2016,MT,167,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2016,MT,167,GPT-4o mini,1,pesquisador,,logica,logica,t
+2016,MT,169,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2016,MT,170,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2016,MT,172,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2016,MT,177,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2016,MT,177,GPT-4o mini,1,pesquisador,,semantica,semantica,t
+2017,CH,68,GPT-4o mini,2,llm_auxiliar,Claude Sonnet 5.5,,factual,f
+2017,CH,70,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2017,CN,105,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2017,CN,108,GPT-4o mini,2,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2017,CN,116,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2017,CN,120,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,factual,f
+2017,CN,125,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2017,LC,10,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2017,LC,13,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2017,LC,16,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2017,LC,22,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2017,LC,22,GPT-4o mini,1,llm_auxiliar,Gemini 4 Hydrogen,,semantica,f
+2017,LC,22,GPT-4o mini,1,pesquisador,,,semantica,f
+2017,LC,25,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2017,LC,29,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2017,LC,35,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,t
+2017,LC,35,GPT-4o mini,1,pesquisador,,factual,logica,t
+2017,LC,36,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2017,LC,41,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2017,LC,43,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2017,MT,136,GPT-4o mini,2,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2017,MT,137,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2017,MT,143,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2017,MT,147,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2017,MT,149,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2017,MT,157,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2017,MT,161,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2017,MT,172,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2017,MT,173,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2017,MT,180,GPT-4o mini,2,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2018,CH,61,GPT-4o mini,2,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2018,CH,83,GPT-4o mini,2,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2018,CN,103,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2018,CN,104,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2018,CN,106,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2018,CN,108,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2018,CN,118,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,factual,f
+2018,LC,10,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2018,LC,17,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2018,LC,20,GPT-4o mini,2,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2018,LC,26,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,factual,f
+2018,LC,29,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2018,LC,33,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2018,LC,35,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2018,LC,38,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2018,LC,41,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2018,LC,43,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2018,LC,44,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2018,MT,136,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2018,MT,140,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,t
+2018,MT,140,GPT-4o mini,1,pesquisador,,logica,logica,t
+2018,MT,144,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2018,MT,145,GPT-4o mini,2,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2018,MT,147,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2018,MT,147,GPT-4o mini,1,pesquisador,,logica,logica,t
+2018,MT,151,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2018,MT,157,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2018,MT,158,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2018,MT,165,GPT-4o mini,2,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2018,MT,166,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2018,MT,169,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2019,CH,58,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,t
+2019,CH,58,GPT-4o mini,1,pesquisador,,semantica,logica,t
+2019,CH,61,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2019,CH,63,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,factual,f
+2019,CH,66,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2019,CH,70,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2019,CH,81,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,factual,f
+2019,CH,85,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2019,CH,86,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2019,CH,86,GPT-4o mini,1,pesquisador,,semantica,semantica,t
+2019,CN,97,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2019,CN,97,GPT-4o mini,1,llm_auxiliar,Gemini 4 Hydrogen,,logica,f
+2019,CN,97,GPT-4o mini,1,pesquisador,,,logica,f
+2019,CN,99,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2019,CN,101,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2019,CN,103,GPT-4o mini,2,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2019,CN,103,GPT-4o mini,2,llm_auxiliar,Gemini 4 Hydrogen,,semantica,f
+2019,CN,103,GPT-4o mini,2,pesquisador,,,semantica,f
+2019,CN,105,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,factual,f
+2019,CN,106,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2019,CN,112,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2019,CN,121,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2019,CN,121,GPT-4o mini,1,llm_auxiliar,Gemini 4 Hydrogen,,factual,f
+2019,CN,121,GPT-4o mini,1,pesquisador,,,factual,f
+2019,CN,130,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2019,CN,133,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2019,LC,14,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2019,LC,26,GPT-4o mini,2,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2019,LC,29,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2019,LC,29,GPT-4o mini,1,pesquisador,,semantica,semantica,t
+2019,LC,32,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2019,LC,35,GPT-4o mini,3,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2019,LC,39,GPT-4o mini,2,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2019,LC,43,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2019,MT,137,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,t
+2019,MT,137,GPT-4o mini,1,pesquisador,,logica,logica,t
+2019,MT,141,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,factual,f
+2019,MT,143,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2019,MT,159,GPT-4o mini,2,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2019,MT,164,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2019,MT,167,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2019,MT,170,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2019,MT,170,GPT-4o mini,1,llm_auxiliar,Gemini 4 Hydrogen,,semantica,f
+2019,MT,170,GPT-4o mini,1,pesquisador,,,logica,f
+2019,MT,172,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2019,MT,173,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2019,MT,174,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2020,CH,49,GPT-4o mini,2,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2020,CH,68,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2020,CH,71,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2020,CH,84,GPT-4o mini,3,llm_auxiliar,Claude Sonnet 5.5,,factual,f
+2020,CN,103,GPT-4o mini,2,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2020,CN,105,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2020,CN,113,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2020,CN,115,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2020,CN,123,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2020,CN,126,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2020,CN,128,GPT-4o mini,2,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2020,CN,130,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,factual,f
+2020,LC,4,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2020,LC,8,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2020,LC,10,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2020,LC,11,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2020,LC,18,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2020,LC,19,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2020,LC,20,GPT-4o mini,2,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2020,LC,21,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2020,LC,23,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2020,LC,29,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2020,LC,34,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2020,LC,39,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2020,LC,43,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,t
+2020,LC,43,GPT-4o mini,1,pesquisador,,semantica,semantica,t
+2020,LC,45,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2020,MT,136,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2020,MT,136,GPT-4o mini,1,pesquisador,,logica,logica,t
+2020,MT,146,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2020,MT,147,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2020,MT,149,GPT-4o mini,2,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2020,MT,152,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2020,MT,158,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,factual,f
+2020,MT,160,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2020,MT,162,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2020,MT,163,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2020,MT,167,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2020,MT,168,GPT-4o mini,2,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2021,CH,49,GPT-4o mini,3,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2021,CN,99,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2021,CN,110,GPT-4o mini,2,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2021,CN,121,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,factual,f
+2021,CN,126,GPT-4o mini,2,llm_auxiliar,Claude Sonnet 5.5,,logica,t
+2021,CN,126,GPT-4o mini,2,pesquisador,,semantica,semantica,t
+2021,CN,127,GPT-4o mini,3,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2021,CN,132,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2021,CN,135,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,factual,f
+2021,LC,6,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2021,LC,6,GPT-4o mini,1,pesquisador,,semantica,semantica,t
+2021,LC,11,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2021,LC,15,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2021,LC,16,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2021,LC,19,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2021,LC,25,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2021,LC,25,GPT-4o mini,1,llm_auxiliar,Gemini 4 Hydrogen,,semantica,f
+2021,LC,25,GPT-4o mini,1,pesquisador,,,semantica,f
+2021,LC,29,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2021,LC,30,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2021,LC,34,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2021,LC,37,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2021,MT,137,GPT-4o mini,2,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2021,MT,139,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2021,MT,140,GPT-4o mini,2,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2021,MT,155,GPT-4o mini,2,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2021,MT,157,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2021,MT,162,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2021,MT,167,GPT-4o mini,2,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2021,MT,172,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2021,MT,175,GPT-4o mini,2,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2021,MT,180,GPT-4o mini,2,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2022,CH,67,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2022,CH,67,GPT-4o mini,1,pesquisador,,semantica,semantica,t
+2022,CH,73,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2022,CN,92,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2022,CN,105,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,t
+2022,CN,105,GPT-4o mini,1,pesquisador,,logica,logica,t
+2022,CN,107,GPT-4o mini,2,llm_auxiliar,Claude Sonnet 5.5,,factual,f
+2022,CN,111,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,factual,f
+2022,CN,121,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2022,CN,125,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2022,CN,127,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,factual,f
+2022,LC,10,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2022,LC,12,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2022,LC,13,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2022,LC,13,GPT-4o mini,1,pesquisador,,semantica,semantica,t
+2022,LC,14,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2022,LC,21,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2022,LC,27,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2022,LC,28,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2022,MT,155,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2022,MT,156,GPT-4o mini,2,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2022,MT,159,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2022,MT,165,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2022,MT,168,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2022,MT,171,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2022,MT,175,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2022,MT,176,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2022,MT,177,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2022,MT,177,GPT-4o mini,1,llm_auxiliar,Gemini 4 Hydrogen,,logica,f
+2022,MT,177,GPT-4o mini,1,pesquisador,,,semantica,f
+2022,MT,178,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2022,MT,179,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2022,MT,180,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2022,MT,180,GPT-4o mini,1,pesquisador,,logica,logica,t
+2023,CH,79,GPT-4o mini,2,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2023,CN,105,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2023,CN,105,GPT-4o mini,1,llm_auxiliar,Gemini 4 Hydrogen,,factual,f
+2023,CN,105,GPT-4o mini,1,pesquisador,,,factual,f
+2023,CN,108,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2023,CN,108,GPT-4o mini,1,pesquisador,,logica,logica,t
+2023,CN,109,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2023,CN,109,GPT-4o mini,1,llm_auxiliar,Gemini 4 Hydrogen,,factual,f
+2023,CN,109,GPT-4o mini,1,pesquisador,,,semantica,f
+2023,CN,112,GPT-4o mini,2,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2023,CN,114,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2023,LC,8,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2023,LC,14,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2023,LC,20,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2023,LC,22,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2023,LC,24,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2023,MT,136,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,factual,f
+2023,MT,140,GPT-4o mini,2,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2023,MT,141,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,factual,t
+2023,MT,141,GPT-4o mini,1,pesquisador,,logica,logica,t
+2023,MT,143,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2023,MT,144,GPT-4o mini,3,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2023,MT,147,GPT-4o mini,2,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2023,MT,148,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2023,MT,152,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2023,MT,155,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2023,MT,156,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2023,MT,162,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2023,MT,167,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2023,MT,170,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2023,MT,179,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,factual,t
+2023,MT,179,GPT-4o mini,1,pesquisador,,logica,logica,t
+2024,CH,56,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2024,CH,56,GPT-4o mini,1,pesquisador,,semantica,semantica,t
+2024,CN,93,GPT-4o mini,2,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2024,CN,102,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2024,CN,103,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2024,CN,106,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2024,CN,108,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2024,CN,110,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2024,CN,113,GPT-4o mini,3,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2024,CN,113,GPT-4o mini,3,llm_auxiliar,Gemini 4 Hydrogen,,logica,f
+2024,CN,113,GPT-4o mini,3,pesquisador,,,logica,f
+2024,CN,116,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2024,CN,120,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2024,CN,122,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,factual,f
+2024,CN,128,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,factual,f
+2024,LC,21,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2024,LC,24,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2024,LC,29,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2024,MT,139,GPT-4o mini,2,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2024,MT,146,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2024,MT,147,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2024,MT,153,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2024,MT,154,GPT-4o mini,2,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2024,MT,157,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2024,MT,164,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2024,MT,169,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,nao_classificavel,f
+2024,MT,171,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2024,MT,177,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2025,CH,55,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2025,CH,55,GPT-4o mini,1,pesquisador,,semantica,semantica,t
+2025,CN,111,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2025,CN,112,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2025,CN,113,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,factual,f
+2025,CN,120,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2025,CN,127,GPT-4o mini,2,llm_auxiliar,Claude Sonnet 5.5,,factual,f
+2025,CN,132,GPT-4o mini,3,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2025,CN,134,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2025,CN,135,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2025,LC,2,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2025,LC,17,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2025,LC,18,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2025,LC,33,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2025,LC,40,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2025,MT,147,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2025,MT,156,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2025,MT,166,GPT-4o mini,2,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2025,MT,169,GPT-4o mini,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2016,LC,99,GPT-5.6 Sol,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2016,LC,99,GPT-5.6 Sol,1,pesquisador,,semantica,semantica,t
+2016,LC,105,GPT-5.6 Sol,2,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2016,LC,105,GPT-5.6 Sol,2,pesquisador,,semantica,semantica,t
+2016,LC,110,GPT-5.6 Sol,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2016,LC,110,GPT-5.6 Sol,1,pesquisador,,semantica,semantica,t
+2016,MT,153,GPT-5.6 Sol,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2017,LC,10,GPT-5.6 Sol,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2017,LC,10,GPT-5.6 Sol,1,pesquisador,,semantica,semantica,t
+2017,MT,167,GPT-5.6 Sol,2,llm_auxiliar,Claude Sonnet 5.5,,logica,t
+2017,MT,167,GPT-5.6 Sol,2,pesquisador,,factual,logica,t
+2018,CN,131,GPT-5.6 Sol,2,llm_auxiliar,Claude Sonnet 5.5,,logica,t
+2018,CN,131,GPT-5.6 Sol,2,pesquisador,,factual,logica,t
+2018,LC,17,GPT-5.6 Sol,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2018,LC,17,GPT-5.6 Sol,1,pesquisador,,semantica,semantica,t
+2018,LC,23,GPT-5.6 Sol,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2018,LC,38,GPT-5.6 Sol,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2018,LC,44,GPT-5.6 Sol,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2018,MT,140,GPT-5.6 Sol,1,llm_auxiliar,Claude Sonnet 5.5,,logica,t
+2018,MT,140,GPT-5.6 Sol,1,pesquisador,,logica,logica,t
+2018,MT,169,GPT-5.6 Sol,1,llm_auxiliar,Claude Sonnet 5.5,,logica,t
+2018,MT,169,GPT-5.6 Sol,1,pesquisador,,logica,logica,t
+2019,CH,61,GPT-5.6 Sol,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2019,CH,66,GPT-5.6 Sol,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2019,CH,66,GPT-5.6 Sol,1,pesquisador,,semantica,semantica,t
+2019,CH,74,GPT-5.6 Sol,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2019,CH,74,GPT-5.6 Sol,1,pesquisador,,factual,factual,t
+2019,CN,122,GPT-5.6 Sol,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2019,LC,14,GPT-5.6 Sol,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2019,LC,14,GPT-5.6 Sol,1,pesquisador,,logica,logica,t
+2019,LC,32,GPT-5.6 Sol,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2019,LC,32,GPT-5.6 Sol,1,pesquisador,,semantica,semantica,t
+2019,LC,43,GPT-5.6 Sol,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2019,LC,43,GPT-5.6 Sol,1,pesquisador,,logica,semantica,t
+2019,MT,142,GPT-5.6 Sol,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2019,MT,142,GPT-5.6 Sol,1,pesquisador,,semantica,semantica,t
+2019,MT,143,GPT-5.6 Sol,3,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2019,MT,143,GPT-5.6 Sol,3,pesquisador,,logica,logica,t
+2020,CH,68,GPT-5.6 Sol,2,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2020,CH,68,GPT-5.6 Sol,2,pesquisador,,factual,factual,t
+2020,LC,14,GPT-5.6 Sol,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2020,LC,14,GPT-5.6 Sol,1,pesquisador,,semantica,semantica,t
+2020,LC,34,GPT-5.6 Sol,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2020,LC,34,GPT-5.6 Sol,1,pesquisador,,semantica,semantica,t
+2020,LC,37,GPT-5.6 Sol,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2021,CN,132,GPT-5.6 Sol,1,llm_auxiliar,Claude Sonnet 5.5,,factual,t
+2021,CN,132,GPT-5.6 Sol,1,pesquisador,,factual,factual,t
+2021,LC,11,GPT-5.6 Sol,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2021,LC,16,GPT-5.6 Sol,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2021,LC,25,GPT-5.6 Sol,2,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2021,LC,25,GPT-5.6 Sol,2,pesquisador,,semantica,semantica,t
+2021,LC,29,GPT-5.6 Sol,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2021,LC,29,GPT-5.6 Sol,1,pesquisador,,semantica,semantica,t
+2022,LC,29,GPT-5.6 Sol,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2022,LC,34,GPT-5.6 Sol,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2022,MT,169,GPT-5.6 Sol,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2022,MT,169,GPT-5.6 Sol,1,pesquisador,,logica,logica,t
+2022,MT,171,GPT-5.6 Sol,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2022,MT,171,GPT-5.6 Sol,1,llm_auxiliar,Gemini 4 Hydrogen,,semantica,f
+2022,MT,171,GPT-5.6 Sol,1,pesquisador,,,semantica,f
+2022,MT,177,GPT-5.6 Sol,2,llm_auxiliar,Claude Sonnet 5.5,,logica,t
+2022,MT,177,GPT-5.6 Sol,2,pesquisador,,logica,logica,t
+2023,CH,79,GPT-5.6 Sol,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2025,LC,18,GPT-5.6 Sol,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2025,LC,18,GPT-5.6 Sol,1,pesquisador,,semantica,semantica,t
+2025,LC,39,GPT-5.6 Sol,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2016,CN,67,Kimi K2.6,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2016,CN,67,Kimi K2.6,1,pesquisador,,semantica,semantica,t
+2016,LC,105,Kimi K2.6,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2016,LC,110,Kimi K2.6,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2016,LC,110,Kimi K2.6,1,pesquisador,,factual,factual,t
+2017,CH,68,Kimi K2.6,1,llm_auxiliar,Claude Sonnet 5.5,,factual,t
+2017,CH,68,Kimi K2.6,1,pesquisador,,factual,factual,t
+2017,LC,10,Kimi K2.6,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2017,LC,26,Kimi K2.6,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2017,LC,26,Kimi K2.6,1,pesquisador,,semantica,semantica,t
+2017,LC,35,Kimi K2.6,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2017,LC,35,Kimi K2.6,1,pesquisador,,semantica,semantica,t
+2017,MT,137,Kimi K2.6,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2017,MT,137,Kimi K2.6,1,pesquisador,,logica,logica,t
+2017,MT,167,Kimi K2.6,2,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2017,MT,167,Kimi K2.6,2,pesquisador,,logica,semantica,t
+2018,CH,78,Kimi K2.6,1,llm_auxiliar,Claude Sonnet 5.5,,factual,f
+2018,CN,96,Kimi K2.6,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2018,CN,106,Kimi K2.6,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2018,CN,106,Kimi K2.6,1,llm_auxiliar,Gemini 4 Hydrogen,,semantica,f
+2018,CN,106,Kimi K2.6,1,pesquisador,,,semantica,f
+2018,CN,131,Kimi K2.6,1,llm_auxiliar,Claude Sonnet 5.5,,factual,f
+2018,LC,10,Kimi K2.6,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2018,LC,10,Kimi K2.6,1,pesquisador,,logica,semantica,t
+2018,LC,17,Kimi K2.6,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2018,LC,17,Kimi K2.6,1,pesquisador,,semantica,semantica,t
+2018,LC,38,Kimi K2.6,1,llm_auxiliar,Claude Sonnet 5.5,,factual,t
+2018,LC,38,Kimi K2.6,1,pesquisador,,semantica,semantica,t
+2018,LC,41,Kimi K2.6,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2018,MT,140,Kimi K2.6,3,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2018,MT,169,Kimi K2.6,5,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2019,CH,56,Kimi K2.6,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2019,CH,66,Kimi K2.6,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2019,CH,66,Kimi K2.6,1,pesquisador,,semantica,semantica,t
+2019,CH,74,Kimi K2.6,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2019,CH,81,Kimi K2.6,2,llm_auxiliar,Claude Sonnet 5.5,,factual,f
+2019,CN,91,Kimi K2.6,1,llm_auxiliar,Claude Sonnet 5.5,,nao_classificavel,f
+2019,CN,135,Kimi K2.6,1,llm_auxiliar,Claude Sonnet 5.5,,factual,t
+2019,CN,135,Kimi K2.6,1,pesquisador,,semantica,semantica,t
+2019,LC,14,Kimi K2.6,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2019,LC,32,Kimi K2.6,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2019,LC,43,Kimi K2.6,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2019,LC,43,Kimi K2.6,1,pesquisador,,logica,logica,t
+2019,MT,142,Kimi K2.6,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2019,MT,143,Kimi K2.6,2,llm_auxiliar,Claude Sonnet 5.5,,logica,t
+2019,MT,143,Kimi K2.6,2,pesquisador,,logica,logica,t
+2020,CH,50,Kimi K2.6,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2020,CH,68,Kimi K2.6,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2020,CH,71,Kimi K2.6,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2020,CN,130,Kimi K2.6,1,llm_auxiliar,Claude Sonnet 5.5,,factual,f
+2020,LC,14,Kimi K2.6,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2020,LC,14,Kimi K2.6,1,pesquisador,,semantica,semantica,t
+2020,LC,19,Kimi K2.6,2,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2020,LC,23,Kimi K2.6,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2020,LC,29,Kimi K2.6,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2020,LC,34,Kimi K2.6,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2020,LC,39,Kimi K2.6,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2021,CN,121,Kimi K2.6,2,llm_auxiliar,Claude Sonnet 5.5,,logica,t
+2021,CN,121,Kimi K2.6,2,pesquisador,,logica,logica,t
+2021,CN,132,Kimi K2.6,1,llm_auxiliar,Claude Sonnet 5.5,,factual,f
+2021,LC,11,Kimi K2.6,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2021,LC,11,Kimi K2.6,1,pesquisador,,semantica,semantica,t
+2021,LC,16,Kimi K2.6,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2021,LC,19,Kimi K2.6,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2021,LC,20,Kimi K2.6,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2021,LC,22,Kimi K2.6,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2021,LC,22,Kimi K2.6,1,pesquisador,,semantica,semantica,t
+2021,LC,25,Kimi K2.6,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2021,LC,25,Kimi K2.6,1,pesquisador,,semantica,semantica,t
+2021,LC,26,Kimi K2.6,2,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2021,LC,26,Kimi K2.6,2,pesquisador,,semantica,semantica,t
+2021,MT,140,Kimi K2.6,2,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2022,CH,47,Kimi K2.6,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2022,CH,67,Kimi K2.6,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2022,CH,67,Kimi K2.6,1,pesquisador,,semantica,semantica,t
+2022,LC,13,Kimi K2.6,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2022,LC,30,Kimi K2.6,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2022,LC,34,Kimi K2.6,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2022,LC,34,Kimi K2.6,1,pesquisador,,semantica,semantica,t
+2022,LC,37,Kimi K2.6,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2022,MT,169,Kimi K2.6,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2022,MT,180,Kimi K2.6,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2022,MT,180,Kimi K2.6,1,pesquisador,,logica,logica,t
+2023,LC,20,Kimi K2.6,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2023,LC,24,Kimi K2.6,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2024,LC,24,Kimi K2.6,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2024,LC,24,Kimi K2.6,1,pesquisador,,semantica,semantica,t
+2024,LC,29,Kimi K2.6,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2024,LC,29,Kimi K2.6,1,pesquisador,,semantica,semantica,t
+2025,LC,31,Kimi K2.6,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2025,LC,39,Kimi K2.6,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2025,LC,40,Kimi K2.6,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2016,CN,68,Sabiazinho-4,3,llm_auxiliar,Claude Sonnet 5.5,,logica,t
+2016,CN,68,Sabiazinho-4,3,pesquisador,,logica,logica,t
+2016,LC,105,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2016,LC,105,Sabiazinho-4,1,pesquisador,,semantica,semantica,t
+2016,LC,110,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2016,MT,156,Sabiazinho-4,5,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2016,MT,169,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2016,MT,170,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2017,CH,61,Sabiazinho-4,2,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2017,CH,61,Sabiazinho-4,2,pesquisador,,semantica,semantica,t
+2017,CN,125,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2017,LC,22,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2017,LC,26,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2017,LC,35,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2017,LC,35,Sabiazinho-4,1,llm_auxiliar,Gemini 4 Hydrogen,,semantica,f
+2017,LC,35,Sabiazinho-4,1,pesquisador,,,semantica,f
+2017,MT,137,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2017,MT,137,Sabiazinho-4,1,pesquisador,,logica,logica,t
+2017,MT,155,Sabiazinho-4,3,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2017,MT,156,Sabiazinho-4,5,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2018,CN,131,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,factual,f
+2018,LC,17,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2018,LC,38,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2018,LC,38,Sabiazinho-4,1,pesquisador,,factual,semantica,t
+2018,LC,41,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2018,LC,44,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2018,MT,140,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2018,MT,157,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2018,MT,161,Sabiazinho-4,3,llm_auxiliar,Claude Sonnet 5.5,,factual,f
+2018,MT,165,Sabiazinho-4,4,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2018,MT,169,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2019,CH,61,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2019,CH,66,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2019,CH,66,Sabiazinho-4,1,pesquisador,,logica,semantica,t
+2019,CH,81,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,factual,t
+2019,CH,81,Sabiazinho-4,1,pesquisador,,semantica,semantica,t
+2019,CN,91,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,factual,t
+2019,CN,91,Sabiazinho-4,1,pesquisador,,factual,factual,t
+2019,CN,105,Sabiazinho-4,3,llm_auxiliar,Claude Sonnet 5.5,,factual,f
+2019,CN,106,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2019,LC,14,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2019,LC,32,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2019,LC,35,Sabiazinho-4,2,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2019,MT,142,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,factual,f
+2019,MT,143,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2019,MT,162,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2020,CH,68,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2020,CH,68,Sabiazinho-4,1,pesquisador,,semantica,semantica,t
+2020,CN,106,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,factual,t
+2020,CN,106,Sabiazinho-4,1,pesquisador,,semantica,semantica,t
+2020,LC,4,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2020,LC,4,Sabiazinho-4,1,pesquisador,,semantica,semantica,t
+2020,LC,14,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2020,LC,18,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2020,LC,19,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2020,LC,20,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2020,LC,21,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,factual,f
+2020,LC,23,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,logica,t
+2020,LC,23,Sabiazinho-4,1,pesquisador,,semantica,semantica,t
+2020,LC,29,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2020,LC,39,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2020,MT,160,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2021,CN,135,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,factual,t
+2021,CN,135,Sabiazinho-4,1,pesquisador,,logica,logica,t
+2021,LC,6,Sabiazinho-4,2,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2021,LC,11,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2021,LC,16,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2021,LC,16,Sabiazinho-4,1,pesquisador,,semantica,semantica,t
+2021,LC,19,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2021,LC,22,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2021,LC,25,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2021,LC,29,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2021,LC,34,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2021,MT,155,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2022,CH,67,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2022,LC,10,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2022,LC,12,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2022,LC,14,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2022,LC,19,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2022,LC,28,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2022,LC,28,Sabiazinho-4,1,pesquisador,,semantica,semantica,t
+2022,LC,34,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2022,LC,34,Sabiazinho-4,1,pesquisador,,semantica,semantica,t
+2022,MT,169,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2022,MT,170,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2022,MT,171,Sabiazinho-4,2,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2022,MT,176,Sabiazinho-4,3,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2022,MT,177,Sabiazinho-4,2,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2022,MT,178,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,logica,t
+2022,MT,178,Sabiazinho-4,1,pesquisador,,logica,logica,t
+2022,MT,179,Sabiazinho-4,5,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2022,MT,180,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,nao_classificavel,f
+2023,CH,79,Sabiazinho-4,2,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2023,CH,79,Sabiazinho-4,2,llm_auxiliar,Gemini 4 Hydrogen,,semantica,f
+2023,CH,79,Sabiazinho-4,2,pesquisador,,,semantica,f
+2023,CN,97,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2023,CN,97,Sabiazinho-4,1,pesquisador,,semantica,semantica,t
+2023,CN,105,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2023,CN,105,Sabiazinho-4,1,pesquisador,,semantica,semantica,t
+2023,CN,109,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2023,CN,112,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2023,CN,112,Sabiazinho-4,1,pesquisador,,semantica,semantica,t
+2023,LC,20,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2023,LC,24,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2023,LC,24,Sabiazinho-4,1,pesquisador,,semantica,semantica,t
+2023,MT,141,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2024,CN,103,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2024,CN,122,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,factual,f
+2024,LC,6,Sabiazinho-4,2,llm_auxiliar,Claude Sonnet 5.5,,logica,f
+2024,LC,21,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2024,LC,24,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2024,LC,29,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2024,MT,148,Sabiazinho-4,3,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2024,MT,148,Sabiazinho-4,3,pesquisador,,logica,logica,t
+2025,CN,111,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2025,CN,111,Sabiazinho-4,1,pesquisador,,semantica,semantica,t
+2025,CN,112,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2025,LC,18,Sabiazinho-4,2,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2025,LC,18,Sabiazinho-4,2,pesquisador,,semantica,semantica,t
+2025,LC,23,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2025,LC,28,Sabiazinho-4,2,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2025,LC,31,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,t
+2025,LC,31,Sabiazinho-4,1,pesquisador,,semantica,semantica,t
+2025,LC,38,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2025,LC,40,Sabiazinho-4,2,llm_auxiliar,Claude Sonnet 5.5,,factual,f
+2025,MT,156,Sabiazinho-4,3,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
+2025,MT,156,Sabiazinho-4,3,llm_auxiliar,Gemini 4 Hydrogen,,logica,f
+2025,MT,156,Sabiazinho-4,3,pesquisador,,,semantica,f
+2025,MT,169,Sabiazinho-4,1,llm_auxiliar,Claude Sonnet 5.5,,semantica,f
